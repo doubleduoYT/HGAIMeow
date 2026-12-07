@@ -9,6 +9,7 @@
   sft        chat fine-tuning from a pretrained checkpoint
   eval       evaluation report + human rubric CSV
   approve    allow generated replies for users after human review
+  ask        answer a fixed diverse question set -> questions.md
   export     fp16 compact checkpoint for deployment
   bench      CPU speed benchmark (optionally int8)
   review     human review queue -> data/review/accepted.jsonl
@@ -32,7 +33,12 @@ def cmd_corpus(a):
     from hgai11.corpus import dedupe, iter_wiki_dump, local_documents, text_files, write_corpus
     sources = []
     if a.wiki:
-        sources.append(dedupe(iter_wiki_dump(a.wiki, max_docs=a.max_docs)))
+        wiki = iter_wiki_dump(a.wiki, max_docs=a.max_docs)
+        if a.max_minutes:
+            import time
+            deadline = time.time() + a.max_minutes * 60
+            wiki = itertools.takewhile(lambda _: time.time() < deadline, wiki)
+        sources.append(dedupe(wiki))
     if a.text_dir:
         sources.append(dedupe(text_files(a.text_dir)))
     if not a.no_local:
@@ -51,7 +57,7 @@ def cmd_tokenizer(a):
         if a.sft_dir:
             for r in read_jsonl(Path(a.sft_dir) / "train.jsonl"):
                 yield "\n".join(m["content"] for m in r["messages"]) + ("\n" + r["context"] if r.get("context") else "")
-    path = train_tokenizer(texts(), a.out, vocab_size=a.vocab_size)
+    path = train_tokenizer(texts(), a.out, vocab_size=a.vocab_size, max_sentences=a.max_sentences)
     from hgai11.tokenizer import Tokenizer
     print(json.dumps({"tokenizer": str(path), "vocab_size": Tokenizer(path).vocab_size}))
 
@@ -98,6 +104,11 @@ def cmd_approve(a):
     print(json.dumps(approve(a.checkpoint, Path(a.report) / "eval_report.json", Path(a.report) / "human_rubric.csv",
                              by=a.by, min_naturalness=a.min_naturalness, min_logprob=a.min_logprob, force=a.force),
                      ensure_ascii=False, indent=2))
+
+
+def cmd_ask(a):
+    from hgai11.ask import run_questions
+    print(json.dumps(run_questions(a.checkpoint, a.out, seed=a.seed), ensure_ascii=False))
 
 
 def cmd_export(a):
@@ -150,6 +161,7 @@ def main():
     p = sub.add_parser("corpus")
     p.add_argument("--wiki", help="kowiki-*-pages-articles.xml.bz2")
     p.add_argument("--max-docs", type=int, default=None)
+    p.add_argument("--max-minutes", type=float, default=0.0, help="stop reading the dump after this long")
     p.add_argument("--text-dir")
     p.add_argument("--no-local", action="store_true")
     p.add_argument("--local-repeat", type=int, default=3)
@@ -160,6 +172,7 @@ def main():
     p.add_argument("--corpus", default="data/build/corpus.jsonl")
     p.add_argument("--sft-dir", default="data/build/sft")
     p.add_argument("--vocab-size", type=int, default=16000)
+    p.add_argument("--max-sentences", type=int, default=2_000_000)
     p.add_argument("--out", default="data/build/hgai11_spm")
     p.set_defaults(fn=cmd_tokenizer)
 
@@ -197,6 +210,8 @@ def main():
         p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
         p.add_argument("--threads", type=int, default=0)
         p.add_argument("--max-minutes", type=float, default=0.0)
+        p.add_argument("--time-schedule", action="store_true",
+                       help="run for --max-minutes with the cosine LR plan spread over that time")
         p.add_argument("--log", default=None)
         p.set_defaults(fn=fn)
 
@@ -218,6 +233,12 @@ def main():
     p.add_argument("--min-logprob", type=float, default=None)
     p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_approve)
+
+    p = sub.add_parser("ask")
+    p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
+    p.add_argument("--out", default="reports/v11")
+    p.add_argument("--seed", type=int, default=11)
+    p.set_defaults(fn=cmd_ask)
 
     p = sub.add_parser("export")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")

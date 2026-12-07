@@ -48,6 +48,7 @@ class TrainArgs:
     device: str = "auto"
     threads: int = 0
     max_minutes: float = 0.0
+    time_schedule: bool = False     # cosine LR over --max-minutes instead of --steps
     log: str | None = None
 
 
@@ -131,10 +132,10 @@ class SFTData:
 
 # ---------------------------------------------------------------- training
 
-def lr_at(step, a: TrainArgs, total):
+def lr_at(step, a: TrainArgs, total, progress: float | None = None):
     if step < a.warmup:
         return a.lr * (step + 1) / a.warmup
-    p = min(1.0, (step - a.warmup) / max(1, total - a.warmup))
+    p = min(1.0, (step - a.warmup) / max(1, total - a.warmup)) if progress is None else min(1.0, progress)
     return a.lr * (a.min_lr_ratio + (1 - a.min_lr_ratio) * 0.5 * (1 + math.cos(math.pi * p)))
 
 
@@ -203,6 +204,12 @@ def train(a: TrainArgs, status=print):
     # --resume with --steps N extends it by N more steps.
     planned = int(ck.get("total_steps", 0)) if ck else 0
     total = planned if planned > start else start + a.steps
+    timed = bool(a.time_schedule and a.max_minutes and not ck)
+    if a.time_schedule and not timed:
+        status("time schedule ignored (needs --max-minutes and a fresh run)")
+    if timed:
+        total = 10 ** 9  # decided by the clock
+        t_train = None
     if getattr(data, "val_is_train", False):
         status("WARNING: validation split too small; val_loss below is measured on TRAINING data. "
                "Use a larger corpus or a smaller --val-every when packing.")
@@ -220,8 +227,18 @@ def train(a: TrainArgs, status=print):
         save_checkpoint(last_path, model, tok, step, extra, opt)
 
     while step < total:
+        progress = None
+        if timed:
+            if step == a.warmup:
+                t_train = time.time()  # cosine phase measured from the end of warmup
+            if t_train is not None:
+                budget = a.max_minutes * 60 - (t_train - t0)
+                progress = (time.time() - t_train) / max(1.0, budget)
+                if progress >= 1.0:
+                    total = step
+                    break
         for g in opt.param_groups:
-            g["lr"] = lr_at(step, a, total)
+            g["lr"] = lr_at(step, a, total, progress)
         loss_acc = 0.0
         for _ in range(a.grad_accum):
             x, y = data.batch("train", a.batch_size, rng)
@@ -238,7 +255,7 @@ def train(a: TrainArgs, status=print):
         opt.zero_grad(set_to_none=True)
         step += 1
         last_loss = loss_acc
-        out_of_time = a.max_minutes and (time.time() - t0) / 60 > a.max_minutes
+        out_of_time = (not timed) and a.max_minutes and (time.time() - t0) / 60 > a.max_minutes
         if step % a.eval_every == 0 or step == total or out_of_time:
             val = evaluate(model, data, a, device, ctx, a.seed + 99)
             if val < best:
@@ -255,6 +272,19 @@ def train(a: TrainArgs, status=print):
             if out_of_time:
                 status(f"time budget reached at step {step}; resume with --resume")
                 break
+    if timed:
+        total = step
+        val = evaluate(model, data, a, device, ctx, a.seed + 99)
+        if val < best:
+            best = val
+            save_checkpoint(out, model, tok, step, {"mode": a.mode, "best_val": best, "tokens_seen": tokens_seen})
+        rec = {"step": step, "train_loss": round(last_loss, 4), "val_loss": round(val, 4), "best_val": round(best, 4),
+               "lr": opt.param_groups[0]["lr"], "tokens_seen": tokens_seen,
+               "minutes": round((time.time() - t0) / 60, 2), "final": True}
+        status(json.dumps(rec))
+        if log:
+            log.write(json.dumps(rec) + "\n")
+        checkpoint(val=val)
     if log:
         log.close()
     return {"step": step, "total_steps": total, "best_val": best, "last_loss": last_loss,

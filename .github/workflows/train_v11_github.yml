@@ -1,0 +1,124 @@
+name: HGAI v11 one-job training (push TRAIN_V11_TRIGGER.json)
+
+# Trains a complete v11 model inside one 6-hour GitHub-hosted CPU job:
+# Korean Wikipedia (CC BY-SA 4.0) -> tokenizer -> time-boxed pretraining
+# -> chat SFT -> evaluation -> question report. Reports are committed back
+# to the triggering branch; checkpoints are uploaded as an artifact.
+# Start it by changing TRAIN_V11_TRIGGER.json (e.g. bump "run") and pushing.
+
+on:
+  push:
+    paths:
+      - TRAIN_V11_TRIGGER.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hgai-v11-github-train-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      OUT: data/build
+      CK: checkpoints
+      REPORT: reports/v11/github
+    steps:
+      - name: Start clock
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentencepiece numpy
+          nproc; free -g
+      - name: Read configuration
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import json
+          c = json.load(open("TRAIN_V11_TRIGGER.json"))
+          for k in ("preset", "vocab", "block", "batch", "max_docs", "corpus_minutes", "job_minutes", "reserve_minutes", "sft_steps"):
+              print(f"CFG_{k.upper()}={c[k]}")
+          PY
+
+      - name: Download Korean Wikipedia dump
+        run: |
+          curl -fL --retry 4 --retry-delay 20 -o kowiki.xml.bz2 \
+            https://dumps.wikimedia.org/kowiki/latest/kowiki-latest-pages-articles.xml.bz2
+          ls -lh kowiki.xml.bz2
+
+      - name: Build SFT data, corpus, tokenizer, token bins
+        run: |
+          python run_hgai11.py sft-data --out $OUT/sft
+          python run_hgai11.py corpus --wiki kowiki.xml.bz2 --max-docs $CFG_MAX_DOCS \
+            --max-minutes $CFG_CORPUS_MINUTES --out $OUT/corpus.jsonl
+          rm -f kowiki.xml.bz2
+          python run_hgai11.py tokenizer --corpus $OUT/corpus.jsonl --sft-dir $OUT/sft \
+            --vocab-size $CFG_VOCAB --max-sentences 1000000 --out $OUT/hgai11_spm
+          python run_hgai11.py pack --corpus $OUT/corpus.jsonl --tokenizer $OUT/hgai11_spm.model \
+            --out $OUT/pretrain --val-every 200
+          cat $OUT/pretrain.meta.json
+
+      - name: Pretrain (cosine LR spread over the remaining job time)
+        run: |
+          NOW=$(date +%s)
+          MIN=$(( CFG_JOB_MINUTES - (NOW - JOB_START) / 60 - CFG_RESERVE_MINUTES ))
+          echo "pretraining budget: $MIN minutes"
+          test "$MIN" -gt 20
+          mkdir -p $CK
+          python run_hgai11.py pretrain --data $OUT/pretrain --tokenizer $OUT/hgai11_spm.model \
+            --preset $CFG_PRESET --block-size $CFG_BLOCK --batch-size $CFG_BATCH --threads 4 \
+            --lr 1e-3 --warmup 300 --max-minutes $MIN --time-schedule --eval-every 500 \
+            --out $CK/hgai11_pretrain.pt --log $CK/pretrain_log.jsonl
+
+      - name: Chat SFT
+        run: |
+          python run_hgai11.py sft --data $OUT/sft --init $CK/hgai11_pretrain.pt --steps $CFG_SFT_STEPS \
+            --batch-size 16 --lr 2e-4 --threads 4 --eval-every 150 \
+            --out $CK/hgai11_sft.pt --log $CK/sft_log.jsonl
+
+      - name: Evaluate and ask questions
+        run: |
+          mkdir -p $REPORT
+          python run_hgai11.py eval --checkpoint $CK/hgai11_sft.pt --sft-dir $OUT/sft --out $REPORT --neural on
+          python run_hgai11.py ask --checkpoint $CK/hgai11_sft.pt --out $REPORT
+          python run_hgai11.py export --checkpoint $CK/hgai11_sft.pt --out $CK/hgai11_fp16.pt
+          python run_hgai11.py bench --checkpoint $CK/hgai11_sft.pt --int8 --threads 4 > $REPORT/bench.json
+          cp $CK/pretrain_log.jsonl $CK/sft_log.jsonl $OUT/pretrain.meta.json TRAIN_V11_TRIGGER.json $REPORT/
+          python - <<'PY'
+          import json, os
+          r = os.environ["REPORT"]
+          meta = {"run_id": os.environ["GITHUB_RUN_ID"], "sha": os.environ["GITHUB_SHA"],
+                  "artifact": "hgai11-github-model"}
+          json.dump(meta, open(f"{r}/RUN.json", "w"), indent=2)
+          PY
+          head -c 3000 $REPORT/questions.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload model artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hgai11-github-model
+          retention-days: 90
+          path: |
+            checkpoints/hgai11_fp16.pt
+            checkpoints/hgai11_sft.pt
+            checkpoints/hgai11_pretrain.pt
+            data/build/hgai11_spm.model
+
+      - name: Commit reports to the branch
+        if: always()
+        run: |
+          [ -d "$REPORT" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$REPORT"
+          git commit -m "Record HGAI v11 GitHub training run ${GITHUB_RUN_ID} [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 10; done

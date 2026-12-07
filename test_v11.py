@@ -218,6 +218,15 @@ class EngineNoModelTests(unittest.TestCase):
         self.assertIn("기억했다냥", self.e.reply("내 이름은 나비야"))
         self.assertIn("나비", self.e.reply("내 이름 기억해?"))
 
+    def test_question_report_without_model(self):
+        from hgai11.ask import run_questions
+        summary = run_questions(None, TMP / "ask")
+        self.assertGreaterEqual(summary["questions"], 45)
+        self.assertEqual(summary["model_neural_replies"], 0)
+        md = (TMP / "ask" / "questions.md").read_text(encoding="utf-8")
+        self.assertIn("Orsoniks", md)
+        self.assertIn("144", md)
+
     def test_followup_uses_history(self):
         self.e.reply("C:U의 OSPREY는 뭘 옮겨?")
         self.assertIn("건물 전체", self.e.reply("그 장비는 뭘 옮겨?"))

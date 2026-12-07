@@ -98,7 +98,12 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
 ### 어디서 학습하나
 
 - **GPU (권장)**: `notebooks/hgai11_colab.ipynb`. Colab/Kaggle 무료 T4로 `pi` 프리셋 약 3억 토큰을 몇 시간 안에 학습할 수 있다 (추정치).
-- **GitHub Actions**: `Train HGAI v11` 워크플로. 러너가 위키 덤프를 직접 받는다. CPU라 느리고 작업 하나가 6시간으로 제한되므로, 끝나면 `resume_run_id`에 이전 실행 ID를 넣어 다시 실행하는 식으로 이어간다. `pi` 프리셋을 제대로 학습하려면 여러 번 이어야 한다.
+- **GitHub Actions 한 번에 (추천: 바로 결과 확인)**: `TRAIN_V11_TRIGGER.json`의 `"run"` 숫자를 올려 푸시하면
+  `HGAI v11 one-job training` 워크플로가 6시간 작업 하나 안에서 위키 다운로드 → 토크나이저 → 남은 시간에 맞춘
+  사전학습 → SFT → 평가 → 질문 49개 답변까지 끝낸다. 결과는 `reports/v11/github/`(`questions.md`, `eval_report.json`,
+  `human_rubric.csv`, 학습 로그)로 브랜치에 자동 커밋되고, 모델은 `hgai11-github-model` artifact로 올라간다.
+  CPU 4코어 기준으로 `tiny`(약 6M 파라미터)가 이 시간 안에서 가장 많이 학습된다(약 1억 토큰 추정).
+- **GitHub Actions 이어 학습**: `Train HGAI v11` 워크플로. 러너가 위키 덤프를 직접 받는다. CPU라 느리고 작업 하나가 6시간으로 제한되므로, 끝나면 `resume_run_id`에 이전 실행 ID를 넣어 다시 실행하는 식으로 이어간다. `pi` 프리셋을 제대로 학습하려면 여러 번 이어야 한다.
 - **라즈베리파이**: 학습하지 말고 실행만 한다. `hgai11_fp16.pt`를 복사하고 `--int8`로 실행.
 
 ## 데이터 정책
