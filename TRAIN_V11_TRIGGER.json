@@ -1,8 +1,8 @@
 {
-  "run": 2,
-  "resume_run": "47816426267",
-  "lr": 6e-4,
-  "report_dir": "reports/v11/github/run2",
+  "run": 3,
+  "resume_run": "47886428030",
+  "lr": 0.0006,
+  "report_dir": "reports/v11/github/run3",
   "preset": "tiny",
   "vocab": 12000,
   "block": 256,
