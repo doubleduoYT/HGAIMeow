@@ -1,0 +1,10 @@
+{"step": 150, "train_loss": 3.3926, "val_loss": 3.4366, "best_val": 3.4366, "lr": 0.0001994564859909662, "tokens_seen": 76214, "minutes": 4.22}
+{"step": 300, "train_loss": 2.7334, "val_loss": 3.1294, "best_val": 3.1294, "lr": 0.00019117462083500676, "tokens_seen": 151611, "minutes": 8.36}
+{"step": 450, "train_loss": 1.9529, "val_loss": 3.0366, "best_val": 3.0366, "lr": 0.0001737822569095642, "tokens_seen": 225157, "minutes": 12.52}
+{"step": 600, "train_loss": 1.8816, "val_loss": 2.9954, "best_val": 2.9954, "lr": 0.00014923139729775993, "tokens_seen": 299616, "minutes": 16.75}
+{"step": 750, "train_loss": 1.8276, "val_loss": 2.973, "best_val": 2.973, "lr": 0.00012027746695855644, "tokens_seen": 372416, "minutes": 20.86}
+{"step": 900, "train_loss": 1.4168, "val_loss": 2.9862, "best_val": 2.973, "lr": 9.017006218219301e-05, "tokens_seen": 446391, "minutes": 25.01}
+{"step": 1050, "train_loss": 1.0128, "val_loss": 2.9773, "best_val": 2.973, "lr": 6.228823754688459e-05, "tokens_seen": 519803, "minutes": 29.16}
+{"step": 1200, "train_loss": 1.2693, "val_loss": 2.9732, "best_val": 2.973, "lr": 3.976126333955033e-05, "tokens_seen": 595220, "minutes": 33.33}
+{"step": 1350, "train_loss": 1.5122, "val_loss": 2.9708, "best_val": 2.9708, "lr": 2.511741710168012e-05, "tokens_seen": 669378, "minutes": 37.57}
+{"step": 1500, "train_loss": 1.3261, "val_loss": 2.9628, "best_val": 2.9628, "lr": 2.0000226597965145e-05, "tokens_seen": 745509, "minutes": 41.76}
