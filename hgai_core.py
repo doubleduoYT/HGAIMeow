@@ -188,9 +188,16 @@ def training_pairs(train_file,max_variants=12):
  en=Path(train_file).with_name("train_en.txt")
  if en.exists():base+=parse_pairs(en.read_text(encoding="utf-8"))
  return expand_pairs(base,max_variants=max_variants)
+VARIANT_SUFFIX=re.compile(r"\s*(?:좀 알려줘|에 대해 답해줘|에 대해 알려줘|쉽게 알려줘|쉽게 설명해줘|설명해줘|알려 줄래|알려줘|가 무슨 뜻이야|는 어떤 뜻이야|뜻이 뭐야|가 뭐야|이 뭐야|는 뭐야|은 뭐야|란 뭐야|뭐야|뭐임|무엇이야)\s*$")
+def base_question_key(q):
+ """Group paraphrase variants made by build_dataset.expand_pairs under one key."""
+ s=strip_wrap(q).rstrip("?!. ")
+ for _ in range(2):s=VARIANT_SUFFIX.sub("",s).rstrip("?!. ")
+ return normalize(s) or normalize(q)
 def split_pairs(pairs,pct=2):
+ """Deterministic split by base question, so variants of one question never leak into validation."""
  tr=[];va=[]
- for x in pairs:(va if int(hashlib.md5(x[0].encode()).hexdigest()[:8],16)%100<pct else tr).append(x)
+ for x in pairs:(va if int(hashlib.md5(base_question_key(x[0]).encode()).hexdigest()[:8],16)%100<pct else tr).append(x)
  return tr,va
 def example(tok,cfg,q,a,ctx=False):
  p=f"<|system|> {system_text_for_question(q)}<|end|>\n<|user|> {q}\n"+(f"<|context|> {a}<|end|>\n" if ctx else "")+"<|assistant|> ";t=f"{a}<|end|>";pi,ti=tok.encode(p),tok.encode(t);ids=pi+ti;labels=[-100]*len(pi)+ti;ex=max(0,len(ids)-cfg["block_size"]);return ids[ex:],labels[ex:]
@@ -281,7 +288,7 @@ class HGAIEngine:
   if a:self._save(q,a);return a
   if mode in ("hybrid","search"):
    # Explicitly refuse unsupported precise biographical/commercial assertions.
-   if re.search(r"출시일|발매일|출시\\s*연도|가격|비용|성우|나이|몇\\s*살|\\brelease\\s+date\\b|\\bprice\\b|\\bvoice\\s+actor\\b|\\bhow\\s+old\\b",resolved,re.I):
+   if re.search(r"출시일|발매일|출시\s*연도|가격|비용|성우|나이|몇\s*살|\brelease\s+date\b|\bprice\b|\bvoice\s+actor\b|\bhow\s+old\b",resolved,re.I):
     candidate=grounded_answer(resolved,unknown_policy="abstain")
     if candidate and candidate["route"]=="abstain":
      a=candidate["answer"];self._save(q,a);return a
