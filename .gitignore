@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+data/build/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.xml.bz2

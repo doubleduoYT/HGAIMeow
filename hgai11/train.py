@@ -1,0 +1,256 @@
+"""Trainer for pretraining (packed token bins) and chat SFT (masked dialogues).
+
+Features: gradient accumulation, warmup + cosine LR, bf16/fp16 autocast on
+CUDA, gradient clipping, periodic held-out eval, best/last checkpoints,
+exact resume (model/optimizer/step/RNG), and a wall-clock budget so long runs
+can be chained across GitHub Actions jobs.
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+import time
+from contextlib import nullcontext
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from . import VERSION
+from .chat_format import encode_dialogue, to_training_example
+from .model import HGAILM, ModelConfig, make_config
+from .tokenizer import Tokenizer
+
+
+@dataclass
+class TrainArgs:
+    mode: str  # "pretrain" | "sft"
+    out: str
+    tokenizer: str | None = None
+    data: str | None = None          # pretrain: bin prefix; sft: directory with train/val jsonl
+    preset: str = "pi"
+    init: str | None = None          # SFT starts from a pretrained checkpoint
+    resume: bool = False
+    steps: int = 1000
+    batch_size: int = 16
+    grad_accum: int = 1
+    block_size: int | None = None
+    lr: float = 6e-4
+    min_lr_ratio: float = 0.1
+    warmup: int = 100
+    weight_decay: float = 0.1
+    dropout: float = 0.0
+    eval_every: int = 200
+    eval_batches: int = 20
+    seed: int = 1337
+    device: str = "auto"
+    threads: int = 0
+    max_minutes: float = 0.0
+    log: str | None = None
+
+
+# ---------------------------------------------------------------- checkpoints
+
+def save_checkpoint(path, model, tok, step, extra=None, optimizer=None):
+    state = {
+        "version": VERSION,
+        "config": model.cfg.to_dict(),
+        "tokenizer": tok.proto,
+        "model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+        "step": step,
+    }
+    if optimizer is not None:
+        state["optimizer"] = optimizer.state_dict()
+    state.update(extra or {})
+    tmp = Path(str(path) + ".tmp")
+    torch.save(state, tmp)
+    tmp.replace(path)
+
+
+def load_checkpoint(path, device="cpu"):
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    if ck.get("version") != VERSION:
+        raise ValueError(f"{path} is not a {VERSION} checkpoint")
+    tok = Tokenizer(model_proto=ck["tokenizer"])
+    model = HGAILM(ModelConfig(**ck["config"]))
+    model.load_state_dict({k: v.float() for k, v in ck["model"].items()})
+    return model.to(device), tok, ck
+
+
+# ---------------------------------------------------------------- data
+
+class TokenBinData:
+    def __init__(self, prefix, block_size):
+        self.train = np.memmap(f"{prefix}.train.bin", dtype=np.uint16, mode="r")
+        self.val = np.memmap(f"{prefix}.val.bin", dtype=np.uint16, mode="r")
+        self.block = block_size
+        if len(self.train) <= block_size + 1:
+            raise ValueError("pretraining corpus is smaller than one block")
+
+    def batch(self, split, bs, rng: np.random.Generator):
+        data = self.train if split == "train" or len(self.val) <= self.block + 1 else self.val
+        ix = rng.integers(0, len(data) - self.block - 1, size=bs)
+        x = np.stack([data[i:i + self.block] for i in ix]).astype(np.int64)
+        y = np.stack([data[i + 1:i + 1 + self.block] for i in ix]).astype(np.int64)
+        return torch.from_numpy(x), torch.from_numpy(y)
+
+
+class SFTData:
+    def __init__(self, directory, tok, block_size):
+        from .sft_data import read_jsonl
+        self.pad = tok.pad
+        self.sets = {}
+        for split in ("train", "val"):
+            p = Path(directory) / f"{split}.jsonl"
+            recs = read_jsonl(p) if p.exists() else []
+            exs = []
+            for r in recs:
+                toks, mask = encode_dialogue(tok, r["messages"], r.get("context"), block_size=block_size + 1)
+                x, y = to_training_example(toks, mask)
+                if any(t != -100 for t in y):
+                    exs.append((x, y))
+            self.sets[split] = exs
+        if not self.sets["train"]:
+            raise ValueError(f"no SFT training examples in {directory}")
+
+    def batch(self, split, bs, rng: np.random.Generator):
+        pool = self.sets[split] or self.sets["train"]
+        picks = [pool[i] for i in rng.integers(0, len(pool), size=bs)]
+        T = max(len(x) for x, _ in picks)
+        xb = torch.full((bs, T), self.pad, dtype=torch.long)
+        yb = torch.full((bs, T), -100, dtype=torch.long)
+        for i, (x, y) in enumerate(picks):
+            xb[i, :len(x)] = torch.tensor(x)
+            yb[i, :len(y)] = torch.tensor(y)
+        return xb, yb
+
+
+# ---------------------------------------------------------------- training
+
+def lr_at(step, a: TrainArgs, total):
+    if step < a.warmup:
+        return a.lr * (step + 1) / a.warmup
+    p = min(1.0, (step - a.warmup) / max(1, total - a.warmup))
+    return a.lr * (a.min_lr_ratio + (1 - a.min_lr_ratio) * 0.5 * (1 + math.cos(math.pi * p)))
+
+
+@torch.no_grad()
+def evaluate(model, data, a: TrainArgs, device, ctx, seed):
+    model.eval()
+    rng = np.random.default_rng(seed)
+    losses = []
+    for _ in range(a.eval_batches):
+        x, y = data.batch("val", a.batch_size, rng)
+        with ctx:
+            _, loss = model(x.to(device), y.to(device))
+        losses.append(float(loss))
+    model.train()
+    return sum(losses) / len(losses)
+
+
+def train(a: TrainArgs, status=print):
+    t0 = time.time()
+    if a.threads > 0:
+        torch.set_num_threads(a.threads)
+    device = "cuda" if a.device in ("auto", "cuda") and torch.cuda.is_available() else "cpu"
+    random.seed(a.seed)
+    torch.manual_seed(a.seed)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    last_path = out.with_name(out.stem + ".last.pt")
+
+    ck = None
+    if a.resume and last_path.exists():
+        model, tok, ck = load_checkpoint(last_path, device)
+        start, best = int(ck["step"]), float(ck.get("best_val", 1e9))
+        status(f"resume from {last_path} step={start}")
+    elif a.init:
+        model, tok, init_ck = load_checkpoint(a.init, device)
+        from .model import Attention
+        for m in model.modules():
+            if isinstance(m, torch.nn.Dropout):
+                m.p = a.dropout
+            elif isinstance(m, Attention):
+                m.dropout = a.dropout
+        model.cfg.dropout = a.dropout
+        start, best = 0, 1e9
+        status(f"init from {a.init} (pretrain step {init_ck.get('step')})")
+    else:
+        tok = Tokenizer(a.tokenizer)
+        overrides = {"dropout": a.dropout}
+        if a.block_size:
+            overrides["block_size"] = a.block_size
+        model = HGAILM(make_config(a.preset, tok.vocab_size, **overrides)).to(device)
+        start, best = 0, 1e9
+
+    block = model.cfg.block_size
+    data = TokenBinData(a.data, block) if a.mode == "pretrain" else SFTData(a.data, tok, block)
+    opt = model.optimizer(a.lr, a.weight_decay)
+    if ck and "optimizer" in ck:
+        opt.load_state_dict(ck["optimizer"])
+    rng = np.random.default_rng(a.seed + start)
+    if ck and ck.get("np_rng"):
+        rng.bit_generator.state = ck["np_rng"]
+
+    amp_dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
+    ctx = torch.autocast("cuda", dtype=amp_dtype) if device == "cuda" else nullcontext()
+    scaler = torch.amp.GradScaler("cuda", enabled=(device == "cuda" and amp_dtype == torch.float16))
+    # A resumed run keeps its original LR plan; once that plan is finished,
+    # --resume with --steps N extends it by N more steps.
+    planned = int(ck.get("total_steps", 0)) if ck else 0
+    total = planned if planned > start else start + a.steps
+    status(f"{VERSION} {a.mode} params={model.num_params():,} block={block} device={device} "
+           f"steps {start}->{total} tokens/step={a.batch_size * a.grad_accum * block:,}")
+    log = open(a.log, "a", encoding="utf-8") if a.log else None
+    model.train()
+    step = start
+    tokens_seen = int(ck.get("tokens_seen", 0)) if ck else 0
+    last_loss = float("nan")
+
+    def checkpoint(final=False, val=None):
+        extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total,
+                 "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a)}
+        save_checkpoint(last_path, model, tok, step, extra, opt)
+
+    while step < total:
+        for g in opt.param_groups:
+            g["lr"] = lr_at(step, a, total)
+        loss_acc = 0.0
+        for _ in range(a.grad_accum):
+            x, y = data.batch("train", a.batch_size, rng)
+            x, y = x.to(device), y.to(device)
+            tokens_seen += int((y != -100).sum())
+            with ctx:
+                _, loss = model(x, y)
+            scaler.scale(loss / a.grad_accum).backward()
+            loss_acc += float(loss.detach()) / a.grad_accum
+        scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        scaler.step(opt)
+        scaler.update()
+        opt.zero_grad(set_to_none=True)
+        step += 1
+        last_loss = loss_acc
+        out_of_time = a.max_minutes and (time.time() - t0) / 60 > a.max_minutes
+        if step % a.eval_every == 0 or step == total or out_of_time:
+            val = evaluate(model, data, a, device, ctx, a.seed + 99)
+            if val < best:
+                best = val
+                save_checkpoint(out, model, tok, step, {"mode": a.mode, "best_val": best, "tokens_seen": tokens_seen})
+            rec = {"step": step, "train_loss": round(last_loss, 4), "val_loss": round(val, 4),
+                   "best_val": round(best, 4), "lr": opt.param_groups[0]["lr"],
+                   "tokens_seen": tokens_seen, "minutes": round((time.time() - t0) / 60, 2)}
+            status(json.dumps(rec))
+            if log:
+                log.write(json.dumps(rec) + "\n")
+                log.flush()
+            checkpoint(val=val)
+            if out_of_time:
+                status(f"time budget reached at step {step}; resume with --resume")
+                break
+    if log:
+        log.close()
+    return {"step": step, "total_steps": total, "best_val": best, "last_loss": last_loss,
+            "tokens_seen": tokens_seen, "params": model.num_params(), "checkpoint": str(out)}
