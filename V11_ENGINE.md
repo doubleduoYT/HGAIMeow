@@ -53,7 +53,25 @@ notebooks/hgai11_colab.ipynb  GPU 학습
    - 확신도: 생성 토큰의 평균 로그확률이 `min_logprob`(기본 -2.2)보다 낮으면 버림
    - 언어 일치, 반복, 길이
    - 근거 일치: 카드의 핵심어(영문 고유명사·숫자) 절반 이상 포함, 카드·질문·대화에 없는 고유명사·숫자를 만들어내면 버림
+   - 한국어 카드: 카드 단어의 앞 두 글자(조사·어미에 강함) 40% 이상이 답에 있어야 함 (유사 검색 카드는 25%)
 5. 두 번 실패하면 카드 원문(냥체)이나 기본 답으로 대체
+
+### 승인 게이트 (사용자에게 신경망 답을 내보내기 전)
+
+자동 지표만으로는 부족하다. 로컬 실험에서 과적합된 작은 모델은 엉터리 문장에도 높은 확신도를 보였다.
+그래서 체크포인트는 **사람이 검토하고 승인해야** 신경망 답이 사용자에게 나간다 (`--neural auto`, 기본값).
+승인 전에는 v10처럼 검색 결과와 카드 원문으로 답한다.
+
+```bash
+python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt      # 모델 자체 평가 (--neural on)
+# reports/v11/human_rubric.csv 의 naturalness/correctness/persona 칸을 1~5점으로 채운다
+python run_hgai11.py approve --checkpoint checkpoints/hgai11_sft.pt --by 덥듀
+python run_hgai11.py export  --checkpoint checkpoints/hgai11_sft.pt --out checkpoints/hgai11_fp16.pt  # 승인 정보 유지
+```
+
+`approve`는 자연스러움 평균 3.5 이상, 절반 이상 채점, 확인 불가 질문 전부 통과일 때만 승인한다.
+승인 정보(채점 결과, 평가 요약, 날짜, 검토자)는 체크포인트 안에 저장된다.
+`--neural on`은 진단용으로 항상 신경망을 쓰고, `--neural off`는 항상 끈다.
 
 `--trace`로 어느 경로가 답했는지 볼 수 있다 (`neural+free`, `neural+source`, `fallback-source`, `abstain` 등).
 
@@ -110,6 +128,6 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
 
 ## 현재 한계 (정직하게)
 
-- 이 레포에는 학습된 v11 가중치가 들어 있지 않다. 개발 환경에서는 위키 덤프를 받을 수 없어서, 레포 데이터만으로 tiny 모델을 학습해 **파이프라인이 끝까지 동작하는지만** 확인했다 (`reports/v11/local_tiny/`). 그 모델은 말을 잘 못한다. 자연스러운 대화는 위키 사전학습을 거친 `pi` 이상 모델에서 기대할 수 있다.
+- 이 레포에는 학습된 v11 가중치가 들어 있지 않다. 개발 환경에서는 위키 덤프를 받을 수 없어서, 레포 데이터만으로(사전학습 약 10만 토큰) tiny 모델을 학습해 **파이프라인이 끝까지 동작하는지만** 확인했다. 결과는 [`reports/v11/local_tiny/`](reports/v11/local_tiny/README.md)에 있다. 그 모델의 자유 대화는 단어를 이어 붙인 수준이라 승인하지 않았다. 자연스러운 대화는 위키 사전학습(수억 토큰)을 거친 `pi` 이상 모델에서 기대할 수 있고, 그것도 평가와 사람 검토로 확인해야 한다.
 - 2천만 파라미터 모델은 상식·추론에 한계가 있다. 사실 질문은 근거 카드에 의존하고, 카드가 없는 사실은 틀릴 수 있다.
 - `min_logprob` 기준값은 체크포인트마다 eval로 조정해야 한다.

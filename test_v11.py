@@ -159,18 +159,42 @@ class TrainEngineTests(unittest.TestCase):
         model, tok, ck = load_checkpoint(sft)
         self.assertEqual(ck["mode"], "sft")
 
-        eng = HGAIEngineV11(sft, seed=1)
+        eng = HGAIEngineV11(sft, seed=1)        # not approved -> neural replies stay off
+        self.assertFalse(eng.neural_enabled)
         tr = {}
         a = eng.reply("Gunsaw 개발자는 누구야?", trace=tr)
-        self.assertIn("Orsoniks", a)          # untrained model must fall back to the card
+        self.assertIn("Orsoniks", a)
+        self.assertEqual(tr["route"], "fallback-source")
+        eng = HGAIEngineV11(sft, seed=1, neural="on")
+        a = eng.reply("Gunsaw 개발자는 누구야?", trace=tr)
+        self.assertIn("Orsoniks", a)          # untrained model must fail the checks and fall back
         self.assertTrue(tr["route"].startswith(("fallback", "neural")))
         self.assertIn("계산하면 4", eng.reply("2+2"))
         a = eng.reply("아무 말이나 해봐")
         self.assertTrue(a)
 
+        from hgai11.evaluate import approve, run_eval
+        rep_dir = TMP / "rep"
+        run_eval(sft, None, rep_dir, seed=1)
+        with self.assertRaises(SystemExit):   # unscored rubric is refused
+            approve(sft, rep_dir / "eval_report.json", rep_dir / "human_rubric.csv", by="test")
+        import csv
+        path = rep_dir / "human_rubric.csv"
+        rows = list(csv.DictReader(path.open(encoding="utf-8")))
+        for r in rows:
+            r.update(naturalness_1to5="4", correctness_1to5="4", persona_1to5="4")
+        with path.open("w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        info = approve(sft, rep_dir / "eval_report.json", rep_dir / "human_rubric.csv", by="test")
+        self.assertTrue(info["neural"])
+        self.assertTrue(HGAIEngineV11(sft).neural_enabled)
+
         fp16 = TMP / "fp16.pt"
         export_fp16(sft, fp16)
         q = HGAIEngineV11(fp16, int8=True, seed=1)
+        self.assertTrue(q.neural_enabled)        # approval survives export
         self.assertTrue(q.reply("안녕"))
         self.assertTrue(quantize_int8(model) is not model)
 

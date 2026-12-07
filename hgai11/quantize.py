@@ -35,7 +35,7 @@ def quantize_int8(model: nn.Module) -> nn.Module:
 def export_fp16(checkpoint: str | Path, out: str | Path) -> dict:
     """Drop optimizer state and store weights as fp16 (half the download size)."""
     ck = torch.load(checkpoint, map_location="cpu", weights_only=False)
-    keep = {k: ck[k] for k in ("version", "config", "tokenizer", "step", "mode", "best_val", "tokens_seen") if k in ck}
+    keep = {k: ck[k] for k in ("version", "config", "tokenizer", "step", "mode", "best_val", "tokens_seen", "approved") if k in ck}
     keep["model"] = {k: (v.half() if v.is_floating_point() else v) for k, v in ck["model"].items()}
     torch.save(keep, out)
     return {"in_mb": round(Path(checkpoint).stat().st_size / 2**20, 2), "out_mb": round(Path(out).stat().st_size / 2**20, 2)}

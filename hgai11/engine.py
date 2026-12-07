@@ -29,15 +29,29 @@ FALLBACK = {"ko": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 
 UNSUPPORTED = re.compile(r"출시일|발매일|출시\s*연도|가격|비용|성우|나이|몇\s*살|판매량|"
                          r"\brelease\s+date\b|\bprice\b|\bcost\b|\bvoice\s+actor\b|\bhow\s+old\b|\bcopies\b", re.I)
 _SALIENT = re.compile(r"[A-Za-z][A-Za-z0-9:'!.\-]{1,}|\d+(?:\.\d+)?")
+_KO_STOP = {"다냥", "이다", "있다", "한다", "된다", "그리", "그런", "이런", "하는", "하고", "있는", "없다", "같은", "같다", "너무", "조금"}
 
 
 def salient(text: str) -> set[str]:
     return {m.group(0).strip(".:!-'").lower() for m in _SALIENT.finditer(text)} - {"", "meow", "hgai"}
 
 
+def ko_stems(text: str) -> set[str]:
+    """Two-syllable stems of Korean words: robust to particles and endings."""
+    return {w[:2] for w in re.findall(r"[가-힣]{2,}", text)} - _KO_STOP
+
+
+def is_approved(ck: dict) -> bool:
+    return bool((ck.get("approved") or {}).get("neural"))
+
+
 class HGAIEngineV11:
     def __init__(self, checkpoint: str | Path | None = None, device: str = "cpu", int8: bool = False,
-                 seed: int | None = None, threads: int = 0, min_logprob: float = -2.2):
+                 seed: int | None = None, threads: int = 0, min_logprob: float = -2.2,
+                 neural: str = "auto"):
+        """neural: "auto" uses generated replies only if the checkpoint was
+        approved (`run_hgai11.py approve`); "on" always (evaluation/diagnosis);
+        "off" never (retrieval and reference cards only, like v10)."""
         if threads:
             torch.set_num_threads(threads)
         self.device = device
@@ -51,9 +65,13 @@ class HGAIEngineV11:
         self.retriever = Retriever(load_pairs(BASE_DIR / "train.txt"))
         self.model = self.tok = None
         self.meta = {}
+        self.neural_enabled = False
         if checkpoint and Path(checkpoint).exists():
             self.model, self.tok, ck = load_checkpoint(checkpoint, device)
-            self.meta = {k: ck.get(k) for k in ("step", "mode", "best_val", "tokens_seen")}
+            self.meta = {k: ck.get(k) for k in ("step", "mode", "best_val", "tokens_seen", "approved")}
+            self.neural_enabled = neural == "on" or (neural == "auto" and is_approved(ck))
+            if (ck.get("approved") or {}).get("min_logprob") is not None and neural == "auto":
+                self.min_logprob = float(ck["approved"]["min_logprob"])
             if int8:
                 from .quantize import quantize_int8
                 self.model = quantize_int8(self.model)
@@ -113,8 +131,11 @@ class HGAIEngineV11:
         return True
 
     @staticmethod
-    def grounded_ok(text: str, cards: list[str], q: str, history_text: str) -> bool:
+    def grounded_ok(text: str, cards: list[str], q: str, history_text: str, min_ko_overlap: float = 0.4) -> bool:
         card_text = " ".join(cards)
+        need_ko = ko_stems(card_text) - ko_stems(q)
+        if len(need_ko) >= 3 and len(need_ko & ko_stems(text)) < min_ko_overlap * len(need_ko):
+            return False
         need = salient(card_text) - salient(q)
         got = salient(text)
         if need and len(need & got) < max(1, len(need) // 2):
@@ -149,11 +170,12 @@ class HGAIEngineV11:
             route = kind
             if kind == "abstain":
                 answer = fallback
-            elif self.model is not None:
+            elif self.model is not None and self.neural_enabled:
                 hist = " ".join(u + " " + a for u, a in self.history[-4:])
                 for attempt in range(2):
                     g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens)
-                    ok = logp >= self.min_logprob and self.quality_ok(g, q) and (not cards or kind == "retrieval" or self.grounded_ok(g, cards, q, hist))
+                    ok = (logp >= self.min_logprob and self.quality_ok(g, q)
+                          and (not cards or self.grounded_ok(g, cards, q, hist, 0.25 if kind == "retrieval" else 0.4)))
                     if ok:
                         answer, route = g, f"neural+{kind}"
                         break
@@ -167,6 +189,6 @@ class HGAIEngineV11:
         return styled
 
     def info(self):
-        return {"version": "hgai-v11", "model_loaded": self.model is not None,
+        return {"version": "hgai-v11", "model_loaded": self.model is not None, "neural_enabled": self.neural_enabled,
                 "params": self.model.num_params() if self.model is not None and hasattr(self.model, "num_params") else 0,
                 "checkpoint": self.meta, "device": self.device, "external_model_required": False}

@@ -1,0 +1,119 @@
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": false,
+    "params": 4430848,
+    "checkpoint": {
+      "step": 200,
+      "mode": "sft",
+      "best_val": 2.8495904564857484,
+      "tokens_seen": 78893,
+      "approved": null
+    },
+    "device": "cpu",
+    "external_model_required": false
+  },
+  "neural_mode": "auto",
+  "heldout_loss": 2.7743,
+  "facts": {
+    "pass": 144,
+    "total": 230,
+    "neural_share": 0.0,
+    "fails": [
+      {
+        "q": "테라리아와 마인크래프트는 뭐가 달라?",
+        "a": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "How is Terraria different from Minecraft?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "스타듀 밸리는 어떤 게임이야?",
+        "a": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Stardew Valley?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Why do seasons matter in Stardew Valley?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Can you play Stardew Valley together?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "언더테일은 어떤 게임이야?",
+        "a": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Undertale?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is the MERCY option in Undertale?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Does Undertale have different routes?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "델타룬은 무슨 게임이야?",
+        "a": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Deltarune?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Is Deltarune a sequel to Undertale?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "How does combat in Deltarune work?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "할로우 나이트는 어떤 게임이야?",
+        "a": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+        "route": "fallback-free"
+      }
+    ]
+  },
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 15,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.0,
+    "distinct1": 0.2286,
+    "distinct2": 0.2281,
+    "lang_match": 1.0,
+    "persona_rate": 1.0,
+    "unique_reply_rate": 0.3,
+    "avg_chars": 43.5
+  }
+}

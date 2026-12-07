@@ -8,6 +8,7 @@
   pretrain   causal LM pretraining
   sft        chat fine-tuning from a pretrained checkpoint
   eval       evaluation report + human rubric CSV
+  approve    allow generated replies for users after human review
   export     fp16 compact checkpoint for deployment
   bench      CPU speed benchmark (optionally int8)
   review     human review queue -> data/review/accepted.jsonl
@@ -87,8 +88,15 @@ def cmd_sft(a):
 
 def cmd_eval(a):
     from hgai11.evaluate import run_eval
-    rep = run_eval(a.checkpoint, a.sft_dir, a.out, int8=a.int8, seed=a.seed)
+    rep = run_eval(a.checkpoint, a.sft_dir, a.out, int8=a.int8, seed=a.seed, neural=a.neural)
     print(json.dumps({k: v for k, v in rep.items() if k != "facts"} | {"facts": {k: v for k, v in rep["facts"].items() if k != "fails"}},
+                     ensure_ascii=False, indent=2))
+
+
+def cmd_approve(a):
+    from hgai11.evaluate import approve
+    print(json.dumps(approve(a.checkpoint, Path(a.report) / "eval_report.json", Path(a.report) / "human_rubric.csv",
+                             by=a.by, min_naturalness=a.min_naturalness, min_logprob=a.min_logprob, force=a.force),
                      ensure_ascii=False, indent=2))
 
 
@@ -114,7 +122,7 @@ def cmd_review(a):
 
 def cmd_chat(a):
     from hgai11.engine import HGAIEngineV11
-    eng = HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads)
+    eng = HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural)
     if a.once is not None:
         tr = {}
         print(eng.reply(a.once, temperature=a.temperature, trace=tr))
@@ -198,7 +206,18 @@ def main():
     p.add_argument("--out", default="reports/v11")
     p.add_argument("--int8", action="store_true")
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--neural", default="on", choices=["on", "auto", "off"],
+                   help="on: measure the model itself; auto: measure what users get")
     p.set_defaults(fn=cmd_eval)
+
+    p = sub.add_parser("approve")
+    p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
+    p.add_argument("--report", default="reports/v11", help="directory with eval_report.json and scored human_rubric.csv")
+    p.add_argument("--by", required=True, help="reviewer name")
+    p.add_argument("--min-naturalness", type=float, default=3.5)
+    p.add_argument("--min-logprob", type=float, default=None)
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(fn=cmd_approve)
 
     p = sub.add_parser("export")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
@@ -223,6 +242,8 @@ def main():
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--trace", action="store_true")
+    p.add_argument("--neural", default="auto", choices=["auto", "on", "off"],
+                   help="auto: generated replies only for approved checkpoints")
     p.set_defaults(fn=cmd_chat)
 
     a = ap.parse_args()

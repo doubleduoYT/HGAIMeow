@@ -1,0 +1,22 @@
+{
+  "fp32": {
+    "prompt_tokens": 89,
+    "first_token_s": 0.0051,
+    "new_tokens": 64,
+    "tokens_per_s": 806.04,
+    "threads": 4,
+    "engine": "x86",
+    "machine": "x86_64",
+    "_": 1
+  },
+  "int8": {
+    "prompt_tokens": 89,
+    "first_token_s": 0.0051,
+    "new_tokens": 64,
+    "tokens_per_s": 638.56,
+    "threads": 4,
+    "engine": "fbgemm",
+    "machine": "x86_64",
+    "_": 1
+  }
+}

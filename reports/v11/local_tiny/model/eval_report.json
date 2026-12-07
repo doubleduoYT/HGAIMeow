@@ -1,0 +1,119 @@
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": true,
+    "params": 4430848,
+    "checkpoint": {
+      "step": 200,
+      "mode": "sft",
+      "best_val": 2.8495904564857484,
+      "tokens_seen": 78893,
+      "approved": null
+    },
+    "device": "cpu",
+    "external_model_required": false
+  },
+  "neural_mode": "on",
+  "heldout_loss": 2.7743,
+  "facts": {
+    "pass": 145,
+    "total": 230,
+    "neural_share": 0.552,
+    "fails": [
+      {
+        "q": "How is Terraria different from Minecraft?",
+        "a": "I page would on 3D action-purposees a platforms, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "스타듀 밸리는 어떤 게임이야?",
+        "a": "왜 그런 것 같다냥. ;w;",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Stardew Valley?",
+        "a": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Why do seasons matter in Stardew Valley?",
+        "a": "A hardware research memo describes the SAW-03D and 3D graphics, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Can you play Stardew Valley together?",
+        "a": "A hardware research memory for a smaller model using a model only only on their, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "언더테일은 어떤 게임이야?",
+        "a": "A survivor note rather thankg install이나 땐 ;w;",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Undertale?",
+        "a": "Applied-k about a model using interactive and running commands, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is the MERCY option in Undertale?",
+        "a": "A hardware research memory for that det in a model using a smaller model, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Does Undertale have different routes?",
+        "a": "Yes, meow. I would your model to the safested and page would, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "델타룬은 무슨 게임이야?",
+        "a": "IT 주제를 만든 시스템이다냥.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Deltarune?",
+        "a": "A hardware research memo describes the SAW-p-based only only connected uncertaintys an unintended underch as a model, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Is Deltarune a sequel to Undertale?",
+        "a": "A source for that detty is the mostedsted and many how players, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "How does combat in Deltarune work?",
+        "a": "A loop repeats a model using a platform for that det in a smaller model, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "할로우 나이트는 어떤 게임이야?",
+        "a": "헤헿 나도 여기 있다냥. ;w;",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Hollow Knight?",
+        "a": "A programming language is a 2D-s, meow.",
+        "route": "neural+free"
+      }
+    ]
+  },
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 15,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.7,
+    "distinct1": 0.6436,
+    "distinct2": 0.8571,
+    "lang_match": 1.0,
+    "persona_rate": 0.967,
+    "unique_reply_rate": 0.967,
+    "avg_chars": 45.0
+  }
+}

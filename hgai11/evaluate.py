@@ -62,11 +62,12 @@ def heldout_loss(engine: HGAIEngineV11, sft_dir: str | Path, max_examples: int =
     return round(sum(losses) / max(1, sum(weights)), 4) if weights else None
 
 
-def run_eval(checkpoint=None, sft_dir=None, out_dir="reports/v11", int8=False, seed=7, temperature=0.7):
+def run_eval(checkpoint=None, sft_dir=None, out_dir="reports/v11", int8=False, seed=7, temperature=0.7, neural="on"):
+    """neural="on" measures the model itself (default); "auto" measures what users get."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    engine = HGAIEngineV11(checkpoint, int8=int8, seed=seed)
-    report = {"model": engine.info()}
+    engine = HGAIEngineV11(checkpoint, int8=int8, seed=seed, neural=neural)
+    report = {"model": engine.info(), "neural_mode": neural}
     if sft_dir and not int8:
         report["heldout_loss"] = heldout_loss(engine, sft_dir)
 
@@ -132,3 +133,44 @@ def run_eval(checkpoint=None, sft_dir=None, out_dir="reports/v11", int8=False, s
         w.writerows(rows)
     (out_dir / "eval_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
+
+
+def rubric_scores(path):
+    rows = list(csv.DictReader(Path(path).open(encoding="utf-8")))
+    out = {}
+    for key in ("naturalness_1to5", "correctness_1to5", "persona_1to5"):
+        vals = [float(r[key]) for r in rows if (r.get(key) or "").strip()]
+        out[key] = round(sum(vals) / len(vals), 2) if vals else None
+    out["scored_rows"] = sum(bool((r.get("naturalness_1to5") or "").strip()) for r in rows)
+    out["rows"] = len(rows)
+    return out
+
+
+def approve(checkpoint, report_path, rubric_path, by: str, min_naturalness: float = 3.5,
+            min_logprob: float | None = None, force: bool = False) -> dict:
+    """Allow generated replies for users of this checkpoint (engine neural="auto").
+
+    Needs an eval report for this checkpoint and a human-scored rubric whose
+    mean naturalness reaches min_naturalness, unless force is set.
+    """
+    import datetime
+
+    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    ck = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    if report["model"]["checkpoint"].get("step") != ck.get("step"):
+        raise SystemExit("eval report is for a different checkpoint step; run eval again")
+    scores = rubric_scores(rubric_path)
+    nat = scores["naturalness_1to5"]
+    if not force:
+        if scores["scored_rows"] < scores["rows"] // 2:
+            raise SystemExit(f"score at least half of {rubric_path} first ({scores['scored_rows']}/{scores['rows']})")
+        if nat is None or nat < min_naturalness:
+            raise SystemExit(f"naturalness {nat} < {min_naturalness}; not approved")
+        if report["abstain"]["pass"] < report["abstain"]["total"]:
+            raise SystemExit("abstention check failed; not approved")
+    ck["approved"] = {"neural": True, "by": by, "date": datetime.date.today().isoformat(), "forced": force,
+                      "rubric": scores, "min_logprob": min_logprob,
+                      "eval": {k: report[k] for k in ("facts", "abstain", "regression", "free_chat", "heldout_loss") if k in report}}
+    ck["approved"]["eval"].get("facts", {}).pop("fails", None)
+    torch.save(ck, checkpoint)
+    return ck["approved"]
