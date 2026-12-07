@@ -152,6 +152,11 @@ class TrainEngineTests(unittest.TestCase):
         r2 = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre), steps=2, resume=True, **common),
                    status=lambda *_: None)
         self.assertEqual(r2["step"], 6)
+        pre2 = TMP / "pre2.pt"   # continued pretraining in a new job: --init, new LR plan, tokens carried
+        r2b = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre2), steps=2, init=str(pre), **common),
+                    status=lambda *_: None)
+        self.assertEqual(r2b["step"], 2)
+        self.assertGreater(r2b["tokens_seen"], load_checkpoint(pre)[2]["tokens_seen"])
         sft = TMP / "sft.pt"
         r3 = train(TrainArgs(mode="sft", data=str(TMP / "sft"), out=str(sft), steps=3, init=str(pre), **common),
                    status=lambda *_: None)

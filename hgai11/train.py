@@ -165,6 +165,7 @@ def train(a: TrainArgs, status=print):
     last_path = out.with_name(out.stem + ".last.pt")
 
     ck = None
+    init_tokens = 0
     if a.resume and last_path.exists():
         model, tok, ck = load_checkpoint(last_path, device)
         start, best = int(ck["step"]), float(ck.get("best_val", 1e9))
@@ -179,7 +180,9 @@ def train(a: TrainArgs, status=print):
                 m.dropout = a.dropout
         model.cfg.dropout = a.dropout
         start, best = 0, 1e9
-        status(f"init from {a.init} (pretrain step {init_ck.get('step')})")
+        # Continued pretraining from a pretrained model counts tokens cumulatively.
+        init_tokens = int(init_ck.get("tokens_seen", 0)) if init_ck.get("mode") == a.mode else 0
+        status(f"init from {a.init} ({init_ck.get('mode')} step {init_ck.get('step')}, tokens {init_tokens:,} carried)")
     else:
         tok = Tokenizer(a.tokenizer)
         overrides = {"dropout": a.dropout}
@@ -218,7 +221,7 @@ def train(a: TrainArgs, status=print):
     log = open(a.log, "a", encoding="utf-8") if a.log else None
     model.train()
     step = start
-    tokens_seen = int(ck.get("tokens_seen", 0)) if ck else 0
+    tokens_seen = int(ck.get("tokens_seen", 0)) if ck else init_tokens
     last_loss = float("nan")
 
     def checkpoint(final=False, val=None):

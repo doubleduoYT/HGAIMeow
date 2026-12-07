@@ -1,6 +1,8 @@
 {
-  "run": 1,
-  "purpose": "First real HGAI v11 training on GitHub Actions: Korean Wikipedia pretraining + chat SFT + question report",
+  "run": 2,
+  "resume_run": "47816426267",
+  "lr": 6e-4,
+  "report_dir": "reports/v11/github/run2",
   "preset": "tiny",
   "vocab": 12000,
   "block": 256,

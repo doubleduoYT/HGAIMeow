@@ -102,7 +102,9 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
   `HGAI v11 one-job training` 워크플로가 6시간 작업 하나 안에서 위키 다운로드 → 토크나이저 → 남은 시간에 맞춘
   사전학습 → SFT → 평가 → 질문 49개 답변까지 끝낸다. 결과는 `reports/v11/github/`(`questions.md`, `eval_report.json`,
   `human_rubric.csv`, 학습 로그)로 브랜치에 자동 커밋되고, 모델은 `hgai11-github-model` artifact로 올라간다.
-  CPU 4코어 기준으로 `tiny`(약 6M 파라미터)가 이 시간 안에서 가장 많이 학습된다(약 1억 토큰 추정).
+  CPU 4코어 기준으로 `tiny`(약 6M 파라미터)가 이 시간 안에서 가장 많이 학습된다(첫 실행: 약 4,600만 토큰).
+  이어서 학습하려면 `"resume_run"`에 이전 실행 ID를 넣고 `"report_dir"`을 새 폴더로 바꿔 푸시한다.
+  그 실행의 토크나이저와 사전학습 가중치를 받아 새 warmup + cosine 일정으로 사전학습을 더 하고, SFT와 평가를 다시 한다.
 - **GitHub Actions 이어 학습**: `Train HGAI v11` 워크플로. 러너가 위키 덤프를 직접 받는다. CPU라 느리고 작업 하나가 6시간으로 제한되므로, 끝나면 `resume_run_id`에 이전 실행 ID를 넣어 다시 실행하는 식으로 이어간다. `pi` 프리셋을 제대로 학습하려면 여러 번 이어야 한다.
 - **라즈베리파이**: 학습하지 말고 실행만 한다. `hgai11_fp16.pt`를 복사하고 `--int8`로 실행.
 

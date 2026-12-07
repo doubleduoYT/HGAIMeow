@@ -5,6 +5,9 @@ name: HGAI v11 one-job training (push TRAIN_V11_TRIGGER.json)
 # -> chat SFT -> evaluation -> question report. Reports are committed back
 # to the triggering branch; checkpoints are uploaded as an artifact.
 # Start it by changing TRAIN_V11_TRIGGER.json (e.g. bump "run") and pushing.
+# Continue training: set "resume_run" to an earlier run id. The job then
+# reuses that run's tokenizer and pretrained weights (--init) and spends this
+# job's time on more pretraining with a fresh warmup + cosine plan.
 
 on:
   push:
@@ -14,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: hgai-v11-github-train-${{ github.ref }}
@@ -26,7 +30,6 @@ jobs:
     env:
       OUT: data/build
       CK: checkpoints
-      REPORT: reports/v11/github
     steps:
       - name: Start clock
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -46,7 +49,19 @@ jobs:
           c = json.load(open("TRAIN_V11_TRIGGER.json"))
           for k in ("preset", "vocab", "block", "batch", "max_docs", "corpus_minutes", "job_minutes", "reserve_minutes", "sft_steps"):
               print(f"CFG_{k.upper()}={c[k]}")
+          print(f"CFG_RESUME_RUN={c.get('resume_run', '')}")
+          print(f"CFG_LR={c.get('lr', 1e-3)}")
+          print(f"REPORT={c.get('report_dir', 'reports/v11/github')}")
           PY
+
+      - name: Previous run (continued training)
+        if: env.CFG_RESUME_RUN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: hgai11-github-model
+          run-id: ${{ env.CFG_RESUME_RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: prev
 
       - name: Download Korean Wikipedia dump
         run: |
@@ -60,8 +75,13 @@ jobs:
           python run_hgai11.py corpus --wiki kowiki.xml.bz2 --max-docs $CFG_MAX_DOCS \
             --max-minutes $CFG_CORPUS_MINUTES --out $OUT/corpus.jsonl
           rm -f kowiki.xml.bz2
-          python run_hgai11.py tokenizer --corpus $OUT/corpus.jsonl --sft-dir $OUT/sft \
-            --vocab-size $CFG_VOCAB --max-sentences 1000000 --out $OUT/hgai11_spm
+          if [ -n "$CFG_RESUME_RUN" ]; then
+            ls -lR prev
+            cp "$(find prev -name hgai11_spm.model | head -1)" $OUT/hgai11_spm.model   # same vocabulary as the weights
+          else
+            python run_hgai11.py tokenizer --corpus $OUT/corpus.jsonl --sft-dir $OUT/sft \
+              --vocab-size $CFG_VOCAB --max-sentences 1000000 --out $OUT/hgai11_spm
+          fi
           python run_hgai11.py pack --corpus $OUT/corpus.jsonl --tokenizer $OUT/hgai11_spm.model \
             --out $OUT/pretrain --val-every 200
           cat $OUT/pretrain.meta.json
@@ -73,10 +93,14 @@ jobs:
           echo "pretraining budget: $MIN minutes"
           test "$MIN" -gt 20
           mkdir -p $CK
+          INIT=(); SEED=1337
+          if [ -n "$CFG_RESUME_RUN" ]; then
+            INIT=(--init "$(find prev -name hgai11_pretrain.pt | head -1)"); SEED=$(( 1337 + CFG_RESUME_RUN % 100000 ))
+          fi
           python run_hgai11.py pretrain --data $OUT/pretrain --tokenizer $OUT/hgai11_spm.model \
             --preset $CFG_PRESET --block-size $CFG_BLOCK --batch-size $CFG_BATCH --threads 4 \
-            --lr 1e-3 --warmup 300 --max-minutes $MIN --time-schedule --eval-every 500 \
-            --out $CK/hgai11_pretrain.pt --log $CK/pretrain_log.jsonl
+            --lr $CFG_LR --warmup 300 --max-minutes $MIN --time-schedule --eval-every 500 --seed $SEED \
+            --out $CK/hgai11_pretrain.pt --log $CK/pretrain_log.jsonl "${INIT[@]}"
 
       - name: Chat SFT
         run: |
@@ -96,7 +120,7 @@ jobs:
           import json, os
           r = os.environ["REPORT"]
           meta = {"run_id": os.environ["GITHUB_RUN_ID"], "sha": os.environ["GITHUB_SHA"],
-                  "artifact": "hgai11-github-model"}
+                  "artifact": "hgai11-github-model", "continued_from": os.environ.get("CFG_RESUME_RUN") or None}
           json.dump(meta, open(f"{r}/RUN.json", "w"), indent=2)
           PY
           head -c 3000 $REPORT/questions.md >> "$GITHUB_STEP_SUMMARY"
