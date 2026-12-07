@@ -1,0 +1,61 @@
+name: HGAI v11 tests
+
+on:
+  push:
+    paths:
+      - "hgai11/**"
+      - run_hgai11.py
+      - test_v11.py
+      - test_v10_fixes.py
+      - hgai_core.py
+      - hgaim_v16_grounded.py
+      - build_dataset.py
+      - data/dialogues/**
+      - .github/workflows/test_v11.yml
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hgai-v11-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch and SentencePiece
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentencepiece numpy
+      - name: All unit tests (v10 runtime + v11 engine)
+        run: |
+          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11
+      - name: v11 CLI smoke test without a checkpoint
+        run: |
+          python run_hgai11.py chat --checkpoint none.pt --once "Gunsaw 개발자는 누구야?" | tee /tmp/a.txt
+          grep -q Orsoniks /tmp/a.txt
+          python run_hgai11.py chat --checkpoint none.pt --once "12*12" | tee /tmp/b.txt
+          grep -q 144 /tmp/b.txt
+      - name: Tiny end-to-end pipeline (tokenizer -> pretrain -> SFT -> eval -> int8 bench)
+        env:
+          PRESET: tiny
+          VOCAB: "4000"
+          PRE_STEPS: "40"
+          SFT_STEPS: "40"
+          BATCH: "8"
+          ACCUM: "1"
+          THREADS: "4"
+          BLOCK: "128"
+        run: |
+          scripts/pipeline.sh
+          python -c "import json;r=json.load(open('reports/v11/eval_report.json'));print(json.dumps({k:r[k] for k in ('facts','abstain','regression')},ensure_ascii=False)[:600]);assert r['abstain']['pass']==r['abstain']['total']"

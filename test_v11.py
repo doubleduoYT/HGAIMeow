@@ -113,6 +113,21 @@ class DataTests(unittest.TestCase):
         for e in g[:50]:
             self.assertGreaterEqual(e["context"].count("\n"), 2)
 
+    def test_wiki_dump_stream(self):
+        import bz2
+        from hgai11.corpus import iter_wiki_dump
+        body = "고양이는 오랫동안 사람과 함께 살아온 작은 육식 동물로, 유연한 몸과 날카로운 감각을 가지고 있다. " * 4
+        xml = f"""<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/">
+<page><title>고양이</title><ns>0</ns><revision><text>{body}</text></revision></page>
+<page><title>괭이</title><ns>0</ns><revision><text>#넘겨주기 [[고양이]]</text></revision></page>
+<page><title>틀:x</title><ns>10</ns><revision><text>{body}</text></revision></page>
+</mediawiki>"""
+        path = TMP / "mini.xml.bz2"
+        path.write_bytes(bz2.compress(xml.encode("utf-8")))
+        docs = list(iter_wiki_dump(path))
+        self.assertEqual(len(docs), 1)
+        self.assertTrue(docs[0].startswith("고양이\n"))
+
     def test_clean_wikitext(self):
         raw = ("'''고양이'''는 {{틀|x}} [[식육목|식육목]]에 속하는 포유류로, 사람과 오래 함께 살아온 동물이다.<ref>출처</ref> "
                "고양이는 유연한 몸과 날카로운 발톱을 가지고 있다.\n== 각주 ==\n무시")

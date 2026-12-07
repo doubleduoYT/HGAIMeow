@@ -88,9 +88,11 @@ class TokenBinData:
         self.block = block_size
         if len(self.train) <= block_size + 1:
             raise ValueError("pretraining corpus is smaller than one block")
+        # Need several distinct windows for a meaningful held-out estimate.
+        self.val_is_train = len(self.val) < 4 * (block_size + 1)
 
     def batch(self, split, bs, rng: np.random.Generator):
-        data = self.train if split == "train" or len(self.val) <= self.block + 1 else self.val
+        data = self.train if split == "train" or self.val_is_train else self.val
         ix = rng.integers(0, len(data) - self.block - 1, size=bs)
         x = np.stack([data[i:i + self.block] for i in ix]).astype(np.int64)
         y = np.stack([data[i + 1:i + 1 + self.block] for i in ix]).astype(np.int64)
@@ -201,6 +203,9 @@ def train(a: TrainArgs, status=print):
     # --resume with --steps N extends it by N more steps.
     planned = int(ck.get("total_steps", 0)) if ck else 0
     total = planned if planned > start else start + a.steps
+    if getattr(data, "val_is_train", False):
+        status("WARNING: validation split too small; val_loss below is measured on TRAINING data. "
+               "Use a larger corpus or a smaller --val-every when packing.")
     status(f"{VERSION} {a.mode} params={model.num_params():,} block={block} device={device} "
            f"steps {start}->{total} tokens/step={a.batch_size * a.grad_accum * block:,}")
     log = open(a.log, "a", encoding="utf-8") if a.log else None

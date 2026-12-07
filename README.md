@@ -1,4 +1,18 @@
-# HGAI v10 Practical Standalone Engine
+# HGAI
+
+> **새 엔진: HGAI v11** — 자연스럽게 말하는 자체 언어모델. 한국어 위키백과 사전학습 → 고양이 대화 SFT →
+> 근거 카드 기반 생성 → 라즈베리파이용 int8 실행. 실행할 때 외부 LLM은 필요 없다.
+> 설계, 명령어, 데이터 정책, 한계는 **[V11_ENGINE.md](V11_ENGINE.md)** 참고.
+>
+> ```bash
+> pip install -r requirements-v11.txt
+> scripts/pipeline.sh                      # WIKI=kowiki-...xml.bz2 로 위키 사전학습
+> python run_hgai11.py chat --checkpoint checkpoints/hgai11_sft.pt --trace
+> ```
+>
+> 아래는 기존 v10 엔진 문서다. v10의 `run_hgai.py`와 체크포인트는 그대로 동작한다.
+
+## HGAI v10 Practical Standalone Engine
 
 HGAI v10은 외부 LLM을 런타임 의존성으로 사용하지 않는 자체 한국어 고양이 AI 엔진이다.
 

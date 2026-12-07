@@ -182,7 +182,8 @@ def read_corpus(path: str | Path) -> Iterator[str]:
 def pack_tokens(tok, docs: Iterable[str], out_prefix: str | Path, val_every: int = 200) -> dict:
     """Tokenize documents into uint16 train/val .bin files separated by EOS.
 
-    Every `val_every`-th document goes to validation (document-level split).
+    About 1/`val_every` of documents go to validation, chosen by content hash,
+    so repeated copies of a document always land in the same split.
     """
     assert tok.vocab_size < 65535
     out_prefix = Path(out_prefix)
@@ -190,8 +191,9 @@ def pack_tokens(tok, docs: Iterable[str], out_prefix: str | Path, val_every: int
     counts = {"train": 0, "val": 0}
     files = {k: open(f"{out_prefix}.{k}.bin", "wb") for k in counts}
     try:
-        for i, d in enumerate(docs):
-            split = "val" if val_every and i % val_every == val_every - 1 else "train"
+        for d in docs:
+            h = int(hashlib.md5(d.encode("utf-8")).hexdigest()[:8], 16)
+            split = "val" if val_every and h % val_every == 0 else "train"
             ids = np.asarray(tok.encode(d) + [tok.eos], dtype=np.uint16)
             files[split].write(ids.tobytes())
             counts[split] += len(ids)

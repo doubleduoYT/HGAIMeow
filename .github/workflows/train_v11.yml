@@ -1,0 +1,136 @@
+name: Train HGAI v11 (Korean Wikipedia pretraining + chat SFT)
+
+# Runs on GitHub's CPU runners, which can download the Wikipedia dump.
+# One job is limited to 6 hours, so long pretraining is chained:
+# start a run, then dispatch again with resume_run_id=<previous run id>.
+# For real model quality use a GPU (see notebooks/hgai11_colab.ipynb).
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: "tiny (~5M) | pi (~20M) | base (~42M)"
+        default: pi
+      dump_date:
+        description: "kowiki dump date (YYYYMMDD) or latest"
+        default: latest
+      max_docs:
+        description: "max Wikipedia articles (0 = all)"
+        default: "150000"
+      pre_steps:
+        description: "total pretraining steps (LR plan)"
+        default: "20000"
+      sft_steps:
+        description: "SFT steps after pretraining completes"
+        default: "3000"
+      batch:
+        default: "16"
+      accum:
+        default: "2"
+      max_minutes:
+        description: "pretraining time budget per job"
+        default: "290"
+      resume_run_id:
+        description: "continue from this run's hgai11 artifact (optional)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      OUT: data/build
+      CK: checkpoints
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentencepiece numpy
+
+      - name: Previous run artifact
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: hgai11-${{ inputs.preset }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: prev
+
+      - name: Cache Wikipedia dump
+        uses: actions/cache@v4
+        with:
+          path: kowiki.xml.bz2
+          key: kowiki-${{ inputs.dump_date }}
+
+      - name: Download kowiki dump (CC BY-SA 4.0)
+        run: |
+          if [ ! -s kowiki.xml.bz2 ]; then
+            curl -fL --retry 4 -o kowiki.xml.bz2 "https://dumps.wikimedia.org/kowiki/${{ inputs.dump_date }}/kowiki-${{ inputs.dump_date }}-pages-articles.xml.bz2"
+          fi
+          ls -lh kowiki.xml.bz2
+
+      - name: Build SFT data and corpus
+        run: |
+          python run_hgai11.py sft-data --out $OUT/sft
+          MAX=${{ inputs.max_docs }}
+          ARGS=(--wiki kowiki.xml.bz2 --out $OUT/corpus.jsonl)
+          [ "$MAX" != "0" ] && ARGS+=(--max-docs "$MAX")
+          python run_hgai11.py corpus "${ARGS[@]}"
+
+      - name: Tokenizer (reuse on resume)
+        run: |
+          mkdir -p $CK
+          if [ -f prev/hgai11_spm.model ]; then
+            cp prev/hgai11_spm.model $OUT/hgai11_spm.model
+            cp prev/*.pt $CK/ 2>/dev/null || true
+            cp prev/*_log.jsonl $CK/ 2>/dev/null || true
+          else
+            python run_hgai11.py tokenizer --corpus $OUT/corpus.jsonl --sft-dir $OUT/sft --vocab-size 16000 --out $OUT/hgai11_spm
+          fi
+          python run_hgai11.py pack --corpus $OUT/corpus.jsonl --tokenizer $OUT/hgai11_spm.model --out $OUT/pretrain
+
+      - name: Pretrain (time-boxed, resumable)
+        run: |
+          RESUME=""; [ -f $CK/hgai11_pretrain.last.pt ] && RESUME="--resume"
+          python run_hgai11.py pretrain --data $OUT/pretrain --tokenizer $OUT/hgai11_spm.model \
+            --preset ${{ inputs.preset }} --steps ${{ inputs.pre_steps }} --batch-size ${{ inputs.batch }} \
+            --grad-accum ${{ inputs.accum }} --threads 4 --eval-every 250 --max-minutes ${{ inputs.max_minutes }} \
+            --out $CK/hgai11_pretrain.pt --log $CK/pretrain_log.jsonl $RESUME
+          python - <<'EOF'
+          import torch, os
+          ck = torch.load("checkpoints/hgai11_pretrain.last.pt", map_location="cpu", weights_only=False)
+          done = ck["step"] >= ck["total_steps"]
+          print(f"pretrain step {ck['step']}/{ck['total_steps']} tokens={ck.get('tokens_seen'):,} done={done}")
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"PRETRAIN_DONE={'1' if done else '0'}\n")
+          EOF
+
+      - name: SFT, export, evaluate
+        if: env.PRETRAIN_DONE == '1'
+        run: |
+          python run_hgai11.py sft --data $OUT/sft --init $CK/hgai11_pretrain.pt --steps ${{ inputs.sft_steps }} \
+            --batch-size 16 --threads 4 --eval-every 200 --out $CK/hgai11_sft.pt --log $CK/sft_log.jsonl
+          python run_hgai11.py export --checkpoint $CK/hgai11_sft.pt --out $CK/hgai11_fp16.pt
+          python run_hgai11.py eval --checkpoint $CK/hgai11_sft.pt --sft-dir $OUT/sft --out reports/v11
+          python run_hgai11.py bench --checkpoint $CK/hgai11_sft.pt --int8 --threads 4 | tee reports/v11/bench.json
+
+      - name: Upload checkpoint artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hgai11-${{ inputs.preset }}
+          retention-days: 30
+          path: |
+            data/build/hgai11_spm.model
+            checkpoints/*.pt
+            checkpoints/*_log.jsonl
+            reports/v11/
+            data/build/pretrain.meta.json
