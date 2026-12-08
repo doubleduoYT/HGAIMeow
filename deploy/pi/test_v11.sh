@@ -5,6 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; . "$HERE/lib.sh"
 FMT="${1:-}"; [ "$FMT" = --format ] && FMT="$2"; FMT="${FMT:-${HEALTH_FORMAT:-plain}}"
+mkdir -p "$(dirname "$HGAIM_TEST_SOCKET")"  # /run is emptied at boot
 rm -f "$HGAIM_TEST_SOCKET"
 HGAIM_SOCKET_OVERRIDE="$HGAIM_TEST_SOCKET" bash -c "set -a; . '$CONF'; set +a; exec '$APP/current/deploy/pi/run_server.sh'" \
   >"$STATE_DIR/test_server.log" 2>&1 &

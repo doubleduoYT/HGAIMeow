@@ -72,7 +72,7 @@ for u in hgaim-v11.service hgaim-v11-rollback.service hgaim-v11-watchdog.service
       -e "s/OPENBLAS_NUM_THREADS=[0-9]*/OPENBLAS_NUM_THREADS=${HGAIM_THREADS}/; s/OMP_NUM_THREADS=[0-9]*/OMP_NUM_THREADS=${HGAIM_THREADS}/" \
       "$HERE/$u" > "$unit_dir/$u"
 done
-mkdir -p "$(dirname "$HGAIM_TEST_SOCKET")"; chown "$HGAIM_USER:$HGAIM_GROUP" "$(dirname "$HGAIM_TEST_SOCKET")" 2>/dev/null || true
+mkdir -p "$ROOT$(dirname "$HGAIM_TEST_SOCKET")"; chown "$HGAIM_USER:$HGAIM_GROUP" "$ROOT$(dirname "$HGAIM_TEST_SOCKET")" 2>/dev/null || true
 chown -R "$HGAIM_USER:$HGAIM_GROUP" "$STATE_DIR" 2>/dev/null || true
 $SYSTEMCTL daemon-reload
 "$PYTHON" "$APP/current/run_hgai11.py" status --checkpoint "$APP/models/current.npz" || true
