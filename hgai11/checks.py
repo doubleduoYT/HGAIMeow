@@ -1,0 +1,232 @@
+"""Lightweight reply checks (no model, no torch): relevance, repetition,
+abnormal sentences and unsupported claims.
+
+The neural reply is shown only if every check passes; otherwise the runtime
+falls back to the v10 engine. Each failed check adds a short reason code so
+traces and reports show *why* a reply was rejected.
+
+Calibrated on the GitHub run 1-3 question reports (see test_v11_checks.py):
+e.g. "태양계에서 가장 큰 행성은?" -> "속상하겠다냥..." (unrelated comfort),
+"잠이은 꿈 준비 중 골라라냥" (broken particles), TCP/UDP answers that repeat
+the same clause, "I runn't in my reference system" (malformed English).
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+_SALIENT = re.compile(r"[A-Za-z][A-Za-z0-9:'!.\-]{1,}|\d+(?:\.\d+)?")
+# Persona/style words the model may always use.
+ALLOWED_NAMES = {"meow", "hgai", "hg", "company", "ai", "ok", "owo", "ㅋㅋ", "hgaim"}
+_KO_STOP = {"다냥", "이다", "있다", "한다", "된다", "그리", "그런", "이런", "하는", "하고", "있는", "없다", "같은",
+            "같다", "너무", "조금", "오늘", "지금", "그냥", "정말", "진짜", "나는", "너는", "내가", "네가", "우리",
+            "그건", "이건", "뭐야", "뭐가", "어떤", "어떻", "어디", "누구", "언제", "얼마", "알려", "설명", "쉽게",
+            "해줘", "해봐", "있어", "없어", "좋아", "이야", "거야", "건데", "는데", "할까", "하면", "좋을", "좋다"}
+
+INTENTS = {
+    "sad": r"힘들|우울|슬퍼|슬프|속상|망했|망한|망쳤|짜증|외로|지쳤|지친|싸웠|싸움|눈물|울었|울고|아파|아프|걱정|불안|무서|"
+           r"스트레스|자책|위로|토닥|괜찮아질|마음이 흐린|내가 여기 있|곁에 있|무슨 일인지|\brough\b|\bsad\b|\bupset\b|\blonely\b|\bdepress|\bworried\b|\bstress",
+    "happy": r"칭찬|기뻐|기쁘|기쁜|신나|합격|축하|성공|이겼|잘했|뿌듯|\bhappy\b|\bcongrat|\bproud\b|\bpassed\b",
+    "sleep": r"잠이|잠을|잠 |자야|잘 자|자고|불면|졸려|졸리|꿈|\bsleep|\bdream|\bbed\b|good night",
+    "health": r"약사|의사|병원|증상|진료|약을|\bdoctor\b|\bmedicine\b",
+    "food": r"배고|배불|밥|먹|간식|치킨|라면|요리|\bhungry\b|\bfood\b|\beat\b|\bdinner\b|\blunch\b",
+    "greet": r"안녕|반가|좋은 아침|하이|\bhello\b|\bhi\b|\bhey\b|good morning",
+    "play": r"심심|놀자|놀까|놀아|게임 추천|뭐 하고 놀|\bbored\b|\bplay\b",
+    "identity": r"너는 누구|넌 누구|너 누구|누가 (?:너|널)|널 만든|너를 만든|정체|다른 ai|너 ai|\bwho are you\b|\byour name\b|"
+                r"\bwho made you\b|나는 hgai|hg company|덥듀가 만든|고양이 ai|i am hgai|i'm hgai",
+    "thanks": r"고마|감사|\bthank",
+}
+_INTENT_RE = {k: re.compile(v, re.I) for k, v in INTENTS.items()}
+# Info-seeking questions need evidence; without it the reply is a guess.
+INFO_Q = re.compile(r"뭐야|뭔가요|무엇|뭘까|뭐지|뭐가 달라|차이|어디|누구|언제|몇\s*(?:도|살|개|명|년|시|번|층|kg|km)|얼마|"
+                    r"왜\s|어떻게|어떤 (?:일|게임|언어|뜻)|설명해|알려줘|뜻이|의미|정의|수도|가장 큰|가장 높은|"
+                    r"\bwhat\b|\bwho\b|\bwhere\b|\bwhen\b|\bwhy\b|\bhow (?:many|much|old|does|do|is)\b|\bwhich\b|\bexplain\b", re.I)
+SOCIAL_INFO_OK = re.compile(r"너는 누구|넌 누구|누가 너|기분 어때|뭐 하고 놀|뭐 하면 좋을|어떻게 지내|하면 좋을까|어떻게 (?:하면|해야|시작)|"
+                            r"추천|방법|팁|how are you|any tips|how (?:should|can) i", re.I)
+# Strong topics: a reply that brings one up unprompted is off-topic ("속상하겠다냥" to a science question).
+STRONG = {"sad", "happy", "sleep", "food", "health"}
+EMOTICON = re.compile(r"[:;]-?[3DPpwW]\b|[-^>;][wWoO][-^<;]|OwO|UwU|:3|ㅠㅠ|ㅜㅜ")
+ABSTAIN = re.compile(r"근거가 없|확인할 수 없|확인해 줄 수 없|자료에 없|모르겠|지어내지 않|알 수 없|not sure|don't have|"
+                     r"won't guess|can't confirm|no verified", re.I)
+_EN_NT_OK = {"do", "does", "did", "is", "are", "was", "were", "ca", "could", "would", "should", "have", "has", "had",
+             "wo", "ai", "must", "need", "might", "do", "don", "doesn", "isn", "aren", "wasn", "weren", "haven",
+             "hasn", "hadn", "couldn", "wouldn", "shouldn", "won", "can"}
+# A particle stacked on a particle ("잠이은", "나는을"); needs a syllable before it ("가을" is a word).
+_PARTICLE_STACK = re.compile(r"(?<=[가-힣])(?:이|가|는|를|도|의)(?:은|을)(?=[\s.,!?~냥]|$)")
+_JAMO = re.compile(r"(?<![ㅋㅎㅠㅜ])[ㄱ-ㅎㅏ-ㅣ](?![ㅋㅎㅠㅜ])")
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|(?<=냥)\s+|(?<=meow)[,.]?\s+")
+
+
+def salient(text: str, casual_numbers: bool = False) -> set[str]:
+    """Latin names and numbers. casual_numbers drops small numbers without a
+    factual unit ("5분만 해보자") that are not claims."""
+    text = EMOTICON.sub(" ", text)
+    out = set()
+    for m in _SALIENT.finditer(text):
+        tok = m.group(0).strip(".:!-'").lower()
+        if casual_numbers and tok.replace(".", "").isdigit() and float(tok) < 100 \
+                and not re.match(r"\s*(?:년|원|달러|%|명|만|억|km|kg|도|위)", text[m.end():]):
+            continue
+        out.add(tok)
+    return out - {""} - ALLOWED_NAMES
+
+
+def ko_stems(text: str) -> set[str]:
+    """Two-syllable stems of Korean words: robust to particles and endings."""
+    return {w[:2] for w in re.findall(r"[가-힣]{2,}", text)} - _KO_STOP
+
+
+def en_words(text: str) -> set[str]:
+    stop = {"the", "a", "an", "is", "are", "to", "of", "and", "you", "your", "me", "my", "i", "it", "in", "on", "for",
+            "do", "what", "who", "how", "why", "when", "where", "that", "this", "with", "be", "can", "meow", "was"}
+    return {w for w in re.findall(r"[a-z]{3,}", text.lower())} - stop
+
+
+def intents(text: str) -> set[str]:
+    return {k for k, r in _INTENT_RE.items() if r.search(text)}
+
+
+def is_info_question(q: str) -> bool:
+    return bool(INFO_Q.search(q)) and not SOCIAL_INFO_OK.search(q)
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[\s.,!?~:;()'\"\-]+|냥|meow", "", s.lower())
+
+
+@dataclass
+class CheckResult:
+    ok: bool
+    reasons: list[str] = field(default_factory=list)
+
+    def __bool__(self):
+        return self.ok
+
+
+def repetition_reasons(text: str) -> list[str]:
+    out = []
+    sents = [_norm(s) for s in _SENT_SPLIT.split(text) if len(_norm(s)) >= 4]
+    if len(sents) != len(set(sents)):
+        out.append("repeated_sentence")
+    words = re.findall(r"[가-힣A-Za-z0-9]+", text)
+    grams = [" ".join(words[i:i + 3]) for i in range(len(words) - 2)]
+    # Two-word phrases repeat too ("무리하지 말고, 내일은 무리하지 말고") when they are long enough to matter.
+    pairs = [(a, b) for a, b in zip(words, words[1:]) if len(a) >= 2 and len(b) >= 2 and len(a) + len(b) >= 6]
+    if len(grams) != len(set(grams)) or len(pairs) != len(set(pairs)):
+        out.append("repeated_phrase")
+    if re.search(r"(.{3,20}?)\1\1", text):
+        out.append("repeated_chars")
+    # "Gunsaw는 Gunsaw를", "나비는 나비야": the same word restarted right away.
+    for a, b in zip(words, words[1:]):
+        if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
+            out.append("stutter")
+            break
+        if len(a) >= 2 and len(b) >= 2 and a != b and (a[:-1] == b[:-1] or a[:3] == b[:3]) and len(a[:-1]) >= 2:
+            out.append("stutter")
+            break
+    return out
+
+
+def abnormal_reasons(text: str, q: str) -> list[str]:
+    out = []
+    if _PARTICLE_STACK.search(text):
+        out.append("broken_particles")
+    if _JAMO.search(text):
+        out.append("stray_jamo")
+    for m in re.finditer(r"\b([A-Za-z]+)n't\b", text):
+        if m.group(1).lower() not in _EN_NT_OK:
+            out.append("malformed_english")
+            break
+    if re.search(r"[가-힣]냥[가-힣]{2,}", text) and not re.search(r"고양|냥이|냥냥|냥펀치", text):
+        out.append("misplaced_nyang")
+    if text.count("냥") > max(4, len(text) // 12):
+        out.append("too_much_nyang")
+    if re.search(r"\.{5,}|[!?]{4,}|(?:[.!?…]\s+){4,}", text):
+        out.append("punctuation_run")
+    return out
+
+
+def relevance_reasons(q: str, text: str, cards: list[str], history_text: str, kind: str) -> list[str]:
+    out = []
+    qi, ai = intents(q), intents(text)
+    hist_i = intents(history_text) if history_text else set()
+    info = is_info_question(q)
+    sentences = [x for x in _SENT_SPLIT.split(text) if _norm(x)]
+    only_abstain = bool(sentences) and all(ABSTAIN.search(x) or re.search(r"공식|출처|확인|자료|official|source", x, re.I)
+                                           for x in sentences)
+    if info and kind == "free" and not only_abstain:
+        out.append("ungrounded_info")  # needs a reference card; v10 handles it
+    ctx_i = qi | hist_i
+    if "sad" in ai and not ({"sad", "sleep"} & ctx_i):
+        out.append("unrelated_comfort")
+    if (ai & STRONG) - ctx_i - {"sad"} and not (ai & ctx_i):
+        out.append("unrelated_topic")
+    if qi and not (qi & ai):
+        extra = ai - qi - {"greet", "thanks", "identity"}
+        if extra:
+            out.append("intent_mismatch")
+    if q.rstrip().endswith("?") and len(_norm(text)) <= 4 and not (qi & ai):
+        out.append("non_answer")
+    # Content overlap with the question (or the recent conversation).
+    if not ABSTAIN.search(text):
+        q_ko, a_ko = ko_stems(q), ko_stems(text)
+        q_en, a_en = en_words(q), en_words(text)
+        ctx_ko = ko_stems(" ".join(cards) + " " + history_text)
+        content = (q_ko | q_en)
+        hangul = "".join(re.findall(r"[가-힣]+", text))
+        shared = {st for st in q_ko if st in hangul} | (q_en & a_en) | (a_ko & ctx_ko & q_ko)
+        if len(content) >= 2 and not shared and not (qi & ai) and len(_norm(text)) > 6:
+            out.append("off_topic")
+        # Echo: the reply only repeats the user's words ("고양이이다냥 오늘은 고양이다냥").
+        if a_ko and a_ko <= q_ko | {"오늘"} and not (ai - {"greet"}) and len(_norm(text)) > 3 \
+                and not re.search(r"좋다|좋아|그렇|맞아|알겠|축하|고마", text):
+            out.append("echo")
+    return out
+
+
+def claim_reasons(text: str, q: str, cards: list[str], history_text: str) -> list[str]:
+    """Names and numbers must come from the question, the cards or the conversation."""
+    card_text = " ".join(cards)
+    invented = salient(text, casual_numbers=not cards) - salient(card_text) - salient(q) - salient(history_text)
+    return ["invented_names_or_numbers"] if invented else []
+
+
+def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: float) -> list[str]:
+    if not cards:
+        return []
+    card_text = " ".join(cards)
+    out = []
+    need_ko = ko_stems(card_text) - ko_stems(q)
+    if len(need_ko) >= 3 and len(need_ko & ko_stems(text)) < min_ko_overlap * len(need_ko):
+        out.append("drops_card_content")
+    need = salient(card_text) - salient(q)
+    if need and len(need & salient(text)) < max(1, len(need) // 2):
+        out.append("drops_card_names")
+    return out
+
+
+def language_reasons(text: str, q: str) -> list[str]:
+    english_q = bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q)
+    if not text or len(text) < 2 or len(text) > 700:
+        return ["bad_length"]
+    if english_q and re.search(r"[가-힣]", text):
+        return ["language_mismatch"]
+    if not english_q and not re.search(r"[가-힣]", text):
+        return ["language_mismatch"]
+    return []
+
+
+def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
+                logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4) -> CheckResult:
+    cards = list(cards)
+    reasons = []
+    if logprob is not None and logprob < min_logprob:
+        reasons.append("low_confidence")
+    reasons += language_reasons(text, q)
+    reasons += repetition_reasons(text)
+    reasons += abnormal_reasons(text, q)
+    reasons += relevance_reasons(q, text, cards, history_text, kind)
+    reasons += claim_reasons(text, q, cards, history_text)
+    reasons += card_coverage_reasons(text, cards, q, min_ko_overlap)
+    reasons = list(dict.fromkeys(reasons))
+    return CheckResult(not reasons, reasons)

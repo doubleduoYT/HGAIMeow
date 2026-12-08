@@ -1,0 +1,131 @@
+{
+ "model": "run2_int8.npz",
+ "questions": 42,
+ "neural_attempted": 36,
+ "neural_passed": 15,
+ "routes": {
+  "fallback": 21,
+  "neural+free": 6,
+  "neural+exact": 5,
+  "neural+retrieval": 1,
+  "neural+knowledge": 2,
+  "neural+source": 1,
+  "abstain": 3,
+  "rule": 3
+ },
+ "fail_reasons": [
+  [
+   "drops_card_content",
+   17
+  ],
+  [
+   "invented_names_or_numbers",
+   15
+  ],
+  [
+   "drops_card_names",
+   14
+  ],
+  [
+   "off_topic",
+   13
+  ],
+  [
+   "repeated_phrase",
+   11
+  ],
+  [
+   "stutter",
+   4
+  ],
+  [
+   "repeated_sentence",
+   4
+  ],
+  [
+   "unrelated_topic",
+   3
+  ],
+  [
+   "repeated_chars",
+   2
+  ],
+  [
+   "misplaced_nyang",
+   2
+  ],
+  [
+   "ungrounded_info",
+   2
+  ],
+  [
+   "low_confidence",
+   1
+  ]
+ ],
+ "latency_p50_s": 0.274,
+ "latency_max_s": 1.3,
+ "rss_mb": 136.4,
+ "samples": [
+  {
+   "q": "안녕! 오늘 기분 어때?",
+   "route": "fallback-free",
+   "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3"
+  },
+  {
+   "q": "심심한데 뭐 하고 놀까?",
+   "route": "neural+free",
+   "reply": "뭐 하고 놀 거냐냥?"
+  },
+  {
+   "q": "주말에 뭐 하면 좋을까?",
+   "route": "fallback-free",
+   "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3"
+  },
+  {
+   "q": "배고파",
+   "route": "neural+exact",
+   "reply": "굶지 마라냥 맛있는 거 챙겨 먹고 힘내자냥 :3"
+  },
+  {
+   "q": "잘 자",
+   "route": "fallback-exact",
+   "reply": "좋은 꿈 꿔라냥 고로롱 -w-"
+  },
+  {
+   "q": "오늘 너무 힘들었어",
+   "route": "neural+free",
+   "reply": "혼자가 아니다냥 내가 여기 있다냥 ;w;"
+  },
+  {
+   "q": "시험 망한 것 같아",
+   "route": "neural+exact",
+   "reply": "아직 완전히 망한 건 아니다냥 그래도 결과 나오기 전까지 너무 자책하지 말자냥"
+  },
+  {
+   "q": "친구랑 싸웠어",
+   "route": "fallback-retrieval",
+   "reply": "서로 미안하다고 하면 금방 풀릴 거다냥"
+  },
+  {
+   "q": "요즘 잠이 잘 안 와",
+   "route": "fallback-free",
+   "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3"
+  },
+  {
+   "q": "나 오늘 칭찬받았어!",
+   "route": "neural+free",
+   "reply": "오늘도 버틴 것만으로도 충분히 잘했다냥 이제 쉬어도 된다냥 ^w^"
+  },
+  {
+   "q": "너는 누구야?",
+   "route": "neural+exact",
+   "reply": "나는 HG Company에서 태어난 작은 한국어 고양이 챗봇이다냥"
+  },
+  {
+   "q": "누가 너를 만들었어?",
+   "route": "neural+retrieval",
+   "reply": "나를 만든 사람은 덥듀다냥! HG Company에서 태어난 작은 고양이 AI다냥."
+  }
+ ]
+}

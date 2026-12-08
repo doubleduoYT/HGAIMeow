@@ -6,6 +6,10 @@ on:
       - "hgai11/**"
       - run_hgai11.py
       - test_v11.py
+      - test_v11_runtime.py
+      - scripts/**
+      - deploy/**
+      - data/knowledge/**
       - test_v10_fixes.py
       - hgai_core.py
       - hgaim_v16_grounded.py
@@ -39,7 +43,7 @@ jobs:
           pip install sentencepiece numpy
       - name: All unit tests (v10 runtime + v11 engine)
         run: |
-          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11
+          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime
       - name: v11 CLI smoke test without a checkpoint
         run: |
           python run_hgai11.py chat --checkpoint none.pt --once "Gunsaw 개발자는 누구야?" | tee /tmp/a.txt

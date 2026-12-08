@@ -1,0 +1,228 @@
+{
+  "updated": "2026-12-08",
+  "summary": "tiny preset (6.3M) trained three times on GitHub Actions. All three trained successfully; none is quality-approved; deploy_allowed is false for all. Continued training of the tiny model is stopped (run 3 pretrain val 3.730 vs run 2 3.729: plateau). Next model: pi preset (~20M) on Colab GPU (scripts/colab_train.py).",
+  "definitions": {
+    "training.succeeded": "the run finished with a finite held-out loss (hgai11/status.py)",
+    "quality.approved": "a person scored human_rubric.csv and `run_hgai11.py approve` accepted it (not --force)",
+    "deploy_allowed": "training.succeeded and quality.approved and not forced; deploy/pi/switch_to_v11.sh refuses otherwise"
+  },
+  "runs": [
+    {
+      "run": "run1",
+      "actions_run_id": "47816426267",
+      "commit": "4b58f9fb63867f93bed0c6d21dca9606008fbadb",
+      "continued_from": null,
+      "release": "none (artifact expired / not released)",
+      "preset": "tiny",
+      "params": 6285568,
+      "training": {
+        "succeeded": true,
+        "pretrain_steps": 11126,
+        "pretrain_tokens": 45572096,
+        "pretrain_val_loss": 3.9277,
+        "sft_best_step": 1500,
+        "sft_best_val": 2.9628,
+        "meaning": "finished with a finite held-out loss"
+      },
+      "quality": {
+        "approved": false,
+        "human_rubric": null,
+        "measured": {
+          "heldout_loss": 2.8779,
+          "facts": {
+            "pass": 145,
+            "total": 230,
+            "neural_share": 0.622
+          },
+          "abstain": {
+            "pass": 5,
+            "total": 5
+          },
+          "regression": {
+            "pass": 13,
+            "total": 18
+          },
+          "free_chat": {
+            "n": 30,
+            "neural_share": 0.767,
+            "distinct1": 0.6771,
+            "distinct2": 0.814,
+            "lang_match": 1.0,
+            "persona_rate": 1.0,
+            "unique_reply_rate": 0.967,
+            "avg_chars": 42.3
+          }
+        }
+      },
+      "deploy_allowed": false
+    },
+    {
+      "run": "run2",
+      "actions_run_id": "47886428030",
+      "commit": "b16480c42ac51f84c5555a2ed417cf37706dd11a",
+      "continued_from": "47816426267",
+      "release": "v11.0.0-github-run2 (pre-release)",
+      "preset": "tiny",
+      "params": 6285568,
+      "training": {
+        "succeeded": true,
+        "pretrain_steps": 24965,
+        "pretrain_tokens": 147828736,
+        "pretrain_val_loss": 3.7287,
+        "sft_best_step": 1350,
+        "sft_best_val": 2.9583,
+        "meaning": "finished with a finite held-out loss"
+      },
+      "quality": {
+        "approved": false,
+        "human_rubric": null,
+        "measured": {
+          "heldout_loss": 2.8514,
+          "facts": {
+            "pass": 145,
+            "total": 230,
+            "neural_share": 0.635
+          },
+          "abstain": {
+            "pass": 5,
+            "total": 5
+          },
+          "regression": {
+            "pass": 14,
+            "total": 18
+          },
+          "free_chat": {
+            "n": 30,
+            "neural_share": 0.767,
+            "distinct1": 0.7021,
+            "distinct2": 0.7977,
+            "lang_match": 1.0,
+            "persona_rate": 1.0,
+            "unique_reply_rate": 0.933,
+            "avg_chars": 42.9
+          }
+        },
+        "checker_gate_x86_int8": {
+          "questions": 42,
+          "neural_attempted": 36,
+          "neural_passed": 15,
+          "routes": {
+            "fallback": 21,
+            "neural+free": 6,
+            "neural+exact": 5,
+            "neural+retrieval": 1,
+            "neural+knowledge": 2,
+            "neural+source": 1,
+            "abstain": 3,
+            "rule": 3
+          },
+          "fail_reasons": [
+            [
+              "drops_card_content",
+              17
+            ],
+            [
+              "invented_names_or_numbers",
+              15
+            ],
+            [
+              "drops_card_names",
+              14
+            ],
+            [
+              "off_topic",
+              13
+            ],
+            [
+              "repeated_phrase",
+              11
+            ],
+            [
+              "stutter",
+              4
+            ],
+            [
+              "repeated_sentence",
+              4
+            ],
+            [
+              "unrelated_topic",
+              3
+            ],
+            [
+              "repeated_chars",
+              2
+            ],
+            [
+              "misplaced_nyang",
+              2
+            ],
+            [
+              "ungrounded_info",
+              2
+            ],
+            [
+              "low_confidence",
+              1
+            ]
+          ],
+          "latency_p50_s": 0.274,
+          "latency_max_s": 1.3,
+          "rss_mb": 136.4
+        }
+      },
+      "deploy_allowed": false
+    },
+    {
+      "run": "run3",
+      "actions_run_id": "47946003885",
+      "commit": "b87c1ac51f81fb9c02a9cc0091ecdf5ab8d6de5b",
+      "continued_from": "47886428030",
+      "release": "none",
+      "preset": "tiny",
+      "params": 6285568,
+      "training": {
+        "succeeded": true,
+        "pretrain_steps": 13293,
+        "pretrain_tokens": 200372224,
+        "pretrain_val_loss": 3.7303,
+        "sft_best_step": 600,
+        "sft_best_val": 2.9395,
+        "meaning": "finished with a finite held-out loss"
+      },
+      "quality": {
+        "approved": false,
+        "human_rubric": null,
+        "measured": {
+          "heldout_loss": 2.848,
+          "facts": {
+            "pass": 145,
+            "total": 230,
+            "neural_share": 0.604
+          },
+          "abstain": {
+            "pass": 5,
+            "total": 5
+          },
+          "regression": {
+            "pass": 14,
+            "total": 18
+          },
+          "free_chat": {
+            "n": 30,
+            "neural_share": 0.767,
+            "distinct1": 0.5847,
+            "distinct2": 0.7706,
+            "lang_match": 1.0,
+            "persona_rate": 1.0,
+            "unique_reply_rate": 0.967,
+            "avg_chars": 35.0
+          }
+        }
+      },
+      "deploy_allowed": false
+    }
+  ],
+  "tiny_continuation": "stopped by owner decision after run 3; TRAIN_V11_TRIGGER.json must not be bumped for tiny again",
+  "production": "not deployed. v10 keeps serving. v10 and v11.0.0-github-run2 releases are kept unchanged."
+}

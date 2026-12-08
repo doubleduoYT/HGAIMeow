@@ -1,0 +1,35 @@
+[Unit]
+Description=HGAIM v11 chat server (drop-in for the v10 Unix socket)
+After=network.target
+# Only one of v10 / v11 may own the socket.
+Conflicts=hgaim.service
+OnFailure=hgaim-v11-rollback.service
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=notify
+NotifyAccess=main
+EnvironmentFile=/etc/hgaim-v11.conf
+User=doubleduo
+Group=doubleduo
+WorkingDirectory=/opt/hgaim-v11/current
+Environment=PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=3 OMP_NUM_THREADS=3 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/hgaim-v11/current/deploy/pi/run_server.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+WatchdogSec=90
+# Raspberry Pi 3B (1 GB): keep v11 well below the bots' needs.
+MemoryHigh=260M
+MemoryMax=320M
+MemorySwapMax=64M
+OOMScoreAdjust=600
+Nice=5
+CPUQuota=300%
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=no
+
+[Install]
+WantedBy=multi-user.target

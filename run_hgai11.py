@@ -11,9 +11,13 @@
   approve    allow generated replies for users after human review
   ask        answer a fixed diverse question set -> questions.md
   export     fp16 compact checkpoint for deployment
-  bench      CPU speed benchmark (optionally int8)
+  export-npz PyTorch-free runtime file (int8 by default) for the Raspberry Pi
+  bench      CPU speed benchmark (optionally int8; .npz uses the numpy backend)
   review     human review queue -> data/review/accepted.jsonl
   chat       talk to the model (--once for a single reply)
+  serve      Unix-socket server, drop-in for the v10 `run_hgai.py --serve`
+  healthcheck  ask a running server a few questions (exit 1 on failure)
+  status     training result vs quality approval of a checkpoint
 
 The v10 CLI (run_hgai.py) and its checkpoints are unchanged.
 """
@@ -22,6 +26,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -69,11 +74,14 @@ def cmd_pack(a):
 
 
 def cmd_sft_data(a):
-    from hgai11.sft_data import build_sft, write_jsonl
-    train, val, stats = build_sft(seed=a.seed)
+    from hgai11.sft_data import build_sft, write_jsonl, write_mix
+    train, val, stats, info = build_sft(seed=a.seed, with_stats=True)
     write_jsonl(train, Path(a.out) / "train.jsonl")
     write_jsonl(val, Path(a.out) / "val.jsonl")
-    print(json.dumps({"train": len(train), "val": len(val), "sources": stats}, ensure_ascii=False))
+    write_mix(a.out, info)
+    print(json.dumps({"train": len(train), "val": len(val), "sources": stats, "mix": info["mix"],
+                      "dropped_by_cap": info["dropped_by_cap"],
+                      "after": {k: v for k, v in info["after"].items() if k != "top_sentences"}}, ensure_ascii=False))
 
 
 def _train_args(a, mode):
@@ -116,7 +124,17 @@ def cmd_export(a):
     print(json.dumps(export_fp16(a.checkpoint, a.out)))
 
 
+def cmd_export_npz(a):
+    from hgai11.npmodel import export_npz
+    print(json.dumps(export_npz(a.checkpoint, a.out, quant=a.quant)))
+
+
 def cmd_bench(a):
+    if str(a.checkpoint).endswith(".npz"):
+        from hgai11.npmodel import benchmark as npbench
+        res = {"numpy_" + w: npbench(a.checkpoint, weights=w, threads=a.threads) for w in ("fp32", "int8")}
+        print(json.dumps(res, indent=2))
+        return
     from hgai11.quantize import benchmark, quantize_int8
     from hgai11.train import load_checkpoint
     model, tok, _ = load_checkpoint(a.checkpoint)
@@ -131,9 +149,78 @@ def cmd_review(a):
     print(json.dumps(review(a.queue)))
 
 
-def cmd_chat(a):
+def _engine(a):
     from hgai11.engine import HGAIEngineV11
-    eng = HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural)
+    return HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural,
+                         backend=a.backend, v10_model=a.v10_model)
+
+
+def cmd_serve(a):
+    import signal
+    from hgai11.server import HGAIServer, rss_mb
+    if a.min_free_mb:
+        free = _mem_available_mb()
+        if free is not None and free < a.min_free_mb:
+            sys.exit(f"not enough free memory: {free:.0f} MB < {a.min_free_mb} MB")
+    srv = HGAIServer(_engine(a), a.socket, keep_alive=a.keep_alive, idle=a.idle, socket_mode=int(a.socket_mode, 8),
+                     temperature=a.temperature, soft_memory_mb=a.soft_memory_mb,
+                     log=lambda m: print(m, file=sys.stderr, flush=True))
+    signal.signal(signal.SIGTERM, lambda *_: srv.stop())
+    print(f"loaded, rss {rss_mb():.0f} MB", file=sys.stderr, flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        srv.stop()
+
+
+def _mem_available_mb():
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024
+    except OSError:
+        return None
+
+
+def cmd_healthcheck(a):
+    import time
+    from hgai11.server import request
+    t0 = time.time()
+    problems = []
+    try:
+        info = json.loads(request(a.socket, "", fmt="json", timeout=a.timeout, extra={"cmd": "info"}).decode())
+    except Exception as exc:  # noqa: BLE001
+        print(json.dumps({"ok": False, "error": f"no answer: {exc!r}"}))
+        sys.exit(1)
+    rss = (info.get("info") or {}).get("rss_mb")
+    if a.max_rss_mb and rss and rss > a.max_rss_mb:
+        problems.append(f"rss {rss:.0f} MB > {a.max_rss_mb}")
+    answers = {}
+    for q in a.question or ["안녕!", "Gunsaw 개발자는 누구야?", "12*12는?"]:
+        t = time.time()
+        try:
+            r = request(a.socket, q, fmt=a.format, timeout=a.timeout).decode("utf-8", "replace").strip()
+        except Exception as exc:  # noqa: BLE001
+            r = ""
+            problems.append(f"{q}: {exc!r}")
+        if not r:
+            problems.append(f"{q}: empty reply")
+        if time.time() - t > a.timeout:
+            problems.append(f"{q}: slow")
+        answers[q] = r[:200]
+    out = {"ok": not problems, "problems": problems, "rss_mb": rss, "seconds": round(time.time() - t0, 2),
+           "answers": answers}
+    print(json.dumps(out, ensure_ascii=False))
+    sys.exit(0 if not problems else 1)
+
+
+def cmd_status(a):
+    from hgai11.status import model_status
+    print(json.dumps(model_status(a.checkpoint, a.report, a.out), ensure_ascii=False, indent=2))
+
+
+def cmd_chat(a):
+    eng = _engine(a)
     if a.once is not None:
         tr = {}
         print(eng.reply(a.once, temperature=a.temperature, trace=tr))
@@ -213,6 +300,9 @@ def main():
         p.add_argument("--time-schedule", action="store_true",
                        help="run for --max-minutes with the cosine LR plan spread over that time")
         p.add_argument("--log", default=None)
+        p.add_argument("--save-every-minutes", type=float, default=0.0,
+                       help="write the resumable .last.pt at least this often (0 = only at evals)")
+        p.add_argument("--keep-every", type=int, default=0, help="keep a weights-only .stepN.pt snapshot every N steps")
         p.set_defaults(fn=fn)
 
     p = sub.add_parser("eval")
@@ -245,6 +335,12 @@ def main():
     p.add_argument("--out", default="checkpoints/hgai11_fp16.pt")
     p.set_defaults(fn=cmd_export)
 
+    p = sub.add_parser("export-npz")
+    p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
+    p.add_argument("--out", default="checkpoints/hgai11_int8.npz")
+    p.add_argument("--quant", default="int8", choices=["int8", "fp16", "fp32"])
+    p.set_defaults(fn=cmd_export_npz)
+
     p = sub.add_parser("bench")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
     p.add_argument("--int8", action="store_true")
@@ -255,17 +351,46 @@ def main():
     p.add_argument("queue")
     p.set_defaults(fn=cmd_review)
 
+    def engine_args(p):
+        p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt", help=".pt (PyTorch) or .npz (numpy, no PyTorch)")
+        p.add_argument("--backend", default="auto", choices=["auto", "torch", "numpy"])
+        p.add_argument("--int8", action="store_true", help="int8 weights in memory (torch: dynamic quantization)")
+        p.add_argument("--temperature", type=float, default=0.7)
+        p.add_argument("--seed", type=int, default=None)
+        p.add_argument("--threads", type=int, default=0)
+        p.add_argument("--neural", default="auto", choices=["auto", "on", "off"],
+                       help="auto: generated replies only for approved checkpoints")
+        p.add_argument("--v10-model", default=None, help="v10 checkpoint for the fallback engine (optional)")
+
     p = sub.add_parser("chat")
-    p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
+    engine_args(p)
     p.add_argument("--once")
-    p.add_argument("--int8", action="store_true")
-    p.add_argument("--temperature", type=float, default=0.7)
-    p.add_argument("--seed", type=int, default=None)
-    p.add_argument("--threads", type=int, default=0)
     p.add_argument("--trace", action="store_true")
-    p.add_argument("--neural", default="auto", choices=["auto", "on", "off"],
-                   help="auto: generated replies only for approved checkpoints")
     p.set_defaults(fn=cmd_chat)
+
+    p = sub.add_parser("serve")
+    engine_args(p)
+    p.add_argument("--socket", default=os.environ.get("HGAIM_SOCKET", "/tmp/hgaim.sock"))
+    p.add_argument("--socket-mode", default="660", help="octal permissions of the socket file")
+    p.add_argument("--keep-alive", action="store_true", help="several newline-delimited requests per connection")
+    p.add_argument("--idle", type=float, default=0.3, help="seconds of silence that end a request without newline")
+    p.add_argument("--soft-memory-mb", type=float, default=0, help="clear stored conversations above this RSS")
+    p.add_argument("--min-free-mb", type=float, default=0, help="refuse to start with less available memory")
+    p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("healthcheck")
+    p.add_argument("--socket", default=os.environ.get("HGAIM_SOCKET", "/tmp/hgaim.sock"))
+    p.add_argument("--format", default="plain", choices=["plain", "line", "json", "json-line", "length"])
+    p.add_argument("--question", action="append")
+    p.add_argument("--timeout", type=float, default=30)
+    p.add_argument("--max-rss-mb", type=float, default=0)
+    p.set_defaults(fn=cmd_healthcheck)
+
+    p = sub.add_parser("status")
+    p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
+    p.add_argument("--report", default=None, help="directory with eval_report.json (optional)")
+    p.add_argument("--out", default=None, help="write the status JSON here")
+    p.set_defaults(fn=cmd_status)
 
     a = ap.parse_args()
     a.fn(a)

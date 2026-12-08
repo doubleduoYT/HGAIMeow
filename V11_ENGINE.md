@@ -49,12 +49,14 @@ notebooks/hgai11_colab.ipynb  GPU 학습
 1. 규칙: 이름 기억, "내가 방금 뭐라고 했지", 계산기
 2. 근거 찾기: 검토된 게임 사실 카드 → 확인 불가 질문(출시일·가격·나이·성우)은 바로 "모른다" → 정확히 같은 질문 → 유사 검색
 3. 신경망 생성: 근거 카드를 `<|context|>`로 넣고 최근 4턴 대화와 함께 생성
-4. 검사
-   - 확신도: 생성 토큰의 평균 로그확률이 `min_logprob`(기본 -2.2)보다 낮으면 버림
-   - 언어 일치, 반복, 길이
-   - 근거 일치: 카드의 핵심어(영문 고유명사·숫자) 절반 이상 포함, 카드·질문·대화에 없는 고유명사·숫자를 만들어내면 버림
-   - 한국어 카드: 카드 단어의 앞 두 글자(조사·어미에 강함) 40% 이상이 답에 있어야 함 (유사 검색 카드는 25%)
-5. 두 번 실패하면 카드 원문(냥체)이나 기본 답으로 대체
+4. 검사 (`checks.py`, 모델 없이 정규식과 단어 비교만 하는 경량 검사기). 실패하면 이유 코드를 남긴다.
+   - 확신도: 생성 토큰의 평균 로그확률이 `min_logprob`(기본 -2.2)보다 낮으면 `low_confidence`
+   - 언어: `language_mismatch`
+   - 반복: 같은 문장(`repeated_sentence`), 같은 구절(`repeated_phrase`), 같은 글자 묶음(`repeated_chars`), 같은 단어 연속(`stutter`)
+   - 비정상 문장: 조사 겹침(`broken_particles`, "잠이은"), 낱자모(`stray_jamo`), 잘못된 영어 축약, 단어 중간의 냥(`misplaced_nyang`), 냥 과다, 문장부호 연속
+   - 관련성: 질문과 상관없는 위로(`unrelated_comfort`), 질문 의도(인사·위로·코딩·게임·지식)와 다른 답(`intent_mismatch`, `unrelated_topic`), 질문을 되풀이하거나(`echo`) 답하지 않는 답(`non_answer`), 질문 핵심어와 겹치지 않는 답(`off_topic`)
+   - 근거: 정보 질문인데 근거 카드가 없으면 "모른다" 계열만 허용(`ungrounded_info`), 카드·질문·대화에 없는 고유명사·숫자(`invented_names_or_numbers`), 카드 핵심어 누락(`drops_card_content`, `drops_card_names`)
+5. 두 번 실패하거나 승인되지 않은 모델이면 **v10 엔진(`HGAIEngine.reply`)이 답한다.** 일반 상식 카드(`data/knowledge/`)에 걸린 질문은 v10에 그 카드가 없으므로 검토된 카드 원문으로 답한다. `--trace`의 `fallback`이 `v10` 또는 `card`로 남는다.
 
 ### 승인 게이트 (사용자에게 신경망 답을 내보내기 전)
 
@@ -97,7 +99,12 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
 
 ### 어디서 학습하나
 
-- **GPU (권장)**: `notebooks/hgai11_colab.ipynb`. Colab/Kaggle 무료 T4로 `pi` 프리셋 약 3억 토큰을 몇 시간 안에 학습할 수 있다 (추정치).
+- **GPU (권장)**: `notebooks/hgai11_colab.ipynb` → `scripts/colab_train.py`. `pi` 프리셋(약 20M) 기준.
+  모든 결과를 Google Drive(`--work`)에 남기고, 끝난 단계는 `state.json`에 기록해 다시 실행하면 건너뛴다.
+  재개용 `.last.pt`(모델+옵티마이저+step+RNG)를 10분마다와 평가마다 쓰고, 2,500 step마다 가중치 스냅샷을 남긴다.
+  SIGTERM/Ctrl-C에도 저장하고 멈춘다. 세션이 끊기면 같은 셀을 다시 실행하면 이어진다.
+  `--release-tag`로 **새** GitHub pre-release를 만든다(`scripts/github_release.py`, 기존 태그는 절대 수정하지 않음).
+  T4 예상: 사전학습 10,000 step(약 3.3억 토큰) 2~3시간 (추정치).
 - **GitHub Actions 한 번에 (추천: 바로 결과 확인)**: `TRAIN_V11_TRIGGER.json`의 `"run"` 숫자를 올려 푸시하면
   `HGAI v11 one-job training` 워크플로가 6시간 작업 하나 안에서 위키 다운로드 → 토크나이저 → 남은 시간에 맞춘
   사전학습 → SFT → 평가 → 질문 49개 답변까지 끝낸다. 결과는 `reports/v11/github/`(`questions.md`, `eval_report.json`,
@@ -106,7 +113,62 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
   이어서 학습하려면 `"resume_run"`에 이전 실행 ID를 넣고 `"report_dir"`을 새 폴더로 바꿔 푸시한다.
   그 실행의 토크나이저와 사전학습 가중치를 받아 새 warmup + cosine 일정으로 사전학습을 더 하고, SFT와 평가를 다시 한다.
 - **GitHub Actions 이어 학습**: `Train HGAI v11` 워크플로. 러너가 위키 덤프를 직접 받는다. CPU라 느리고 작업 하나가 6시간으로 제한되므로, 끝나면 `resume_run_id`에 이전 실행 ID를 넣어 다시 실행하는 식으로 이어간다. `pi` 프리셋을 제대로 학습하려면 여러 번 이어야 한다.
-- **라즈베리파이**: 학습하지 말고 실행만 한다. `hgai11_fp16.pt`를 복사하고 `--int8`로 실행.
+- **tiny 이어 학습은 중단했다** (3차에서 사전학습 val loss 3.729 → 3.730, 정체). `TRAIN_V11_TRIGGER.json`을 더 올리지 않는다.
+- **라즈베리파이**: 학습하지 말고 실행만 한다. `hgai11_int8.npz`를 복사해 numpy 백엔드로 실행(위 절 참고).
+
+## 라즈베리파이 실행: PyTorch 없이 (`npmodel.py`, `server.py`, `deploy/pi/`)
+
+Pi 3B(1GB, ARM64, Debian 13)에서 PyTorch 설치는 메모리 부족으로 시스템이 멈출 수 있다. 그래서 실행 전용으로
+**numpy 백엔드**를 만들었다. 필요한 것은 apt 패키지 `python3-numpy`, `python3-sentencepiece`뿐이다 (pip 없음).
+
+```bash
+# 학습한 PC/Colab에서: int8 .npz로 내보내기 (행별 대칭 int8 + fp32 scale, 토크나이저·승인 정보 포함)
+python run_hgai11.py export-npz --checkpoint checkpoints/hgai11_sft.pt --out checkpoints/hgai11_int8.npz
+# Pi에서: 설치만 한다 (서비스는 시작하지 않는다)
+sudo deploy/pi/install_v11.sh --model hgai11_int8.npz --sums SHA256SUMS
+deploy/pi/detect_v10.sh                              # 지금 v10이 쓰는 소켓 경로·서비스 확인
+sudo deploy/pi/test_v11.sh                           # 임시 소켓에서 v11을 띄워 v10과 응답 형식 비교
+sudo deploy/pi/switch_to_v11.sh                      # 승인(deploy_allowed)된 모델만 교체, 실패하면 자동 롤백
+sudo deploy/pi/rollback.sh                           # 수동으로 v10 복귀
+```
+
+- **INT8 추론**: `.npz`에 `--int8`을 주면 int8 가중치를 그대로 메모리에 두고 곱할 때 scale을 적용한다(가중치 메모리 1/4).
+  기본은 로드할 때 한 번 fp32로 푸는 방식(빠름). PyTorch가 있으면 `--backend torch --int8`(동적 양자화)도 된다.
+- **소켓 서버** `run_hgai11.py serve --socket /tmp/hgaim.sock`: v10 서버 코드가 Pi에만 있어 프로토콜을 직접 볼 수 없었으므로,
+  요청 형식을 자동 판별한다. 평문, 줄 단위, JSON(`message`/`text`/`content`/`prompt`/`question` 키), 줄 단위 JSON,
+  4바이트 길이 접두 모두 받고 **받은 형식 그대로** 답한다(JSON이면 `reply`/`response`/`answer`/`text` 키를 모두 넣음).
+  `user_id`/`session`/`channel_id` 키별로 대화 기억을 따로 둔다. `ping`/`info`/`reset` 제어 명령, systemd notify·watchdog 지원.
+  **교체 전에 Pi에서 `scripts/hgaim_socket_probe.py compare`로 v10과 응답 형식이 같은지 반드시 확인한다.**
+- **메모리 제한**: `hgaim-v11.service`는 `MemoryHigh=260M`, `MemoryMax=320M`, `OOMScoreAdjust`, `CPUQuota`,
+  시작 시 남은 메모리 검사(`--min-free-mb`), RSS가 높으면 저장된 대화를 비우는 `--soft-memory-mb`를 쓴다.
+- **자동 롤백**: v11 서비스가 실패하면 `OnFailure=hgaim-v11-rollback.service`가 v10 서비스를 다시 켠다.
+  `hgaim-v11-watchdog.timer`가 주기적으로 healthcheck(소켓 응답, RSS)를 하고 실패가 이어지면 롤백한다.
+  v11 유닛은 `Conflicts=hgaim.service`라서 둘이 동시에 소켓을 잡지 않는다. 기존 `hgaim.service`, `bot.service`,
+  `botpro.service`와 v10 `--serve` 파일은 수정하지 않는다.
+- **자동 배포 없음**: `switch_to_v11.sh`는 `run_hgai11.py status`의 `deploy_allowed`가 true일 때만 진행한다(아니면 종료 코드 3).
+
+### ONNX Runtime 검토 결과: 쓰지 않음
+
+| | ONNX Runtime | numpy 백엔드 (채택) |
+|---|---|---|
+| Pi 설치 | Debian 13에 apt 패키지 없음. pip 휠은 PEP 668 때문에 venv 필요, 휠 약 15MB + 의존성 | `apt install python3-numpy python3-sentencepiece` |
+| 내보내기 | KV 캐시를 입력/출력으로 풀어 쓴 그래프 두 개(prefill, decode)가 필요, RoPE 위치 처리 복잡 | 가중치만 저장, 코드는 PyTorch 모델과 1:1 |
+| INT8 | 동적 양자화 지원(빠를 수 있음) | 행별 int8, 정확도 테스트로 PyTorch와 일치 확인 |
+| 위험 | 버전 조합 문제 시 Pi에서 디버깅 어려움 | 순수 Python, 디버깅 쉬움 |
+
+20M 모델은 numpy로도 대화 한 번에 1초 안팎이 예상되어(ARM 실측은 아직 없음) 설치 위험이 큰 ONNX를 택하지 않았다.
+Pi에서 너무 느리면 그때 ONNX를 다시 검토한다.
+
+## 학습 성공과 품질 승인의 구분 (`status.py`)
+
+`python run_hgai11.py status --checkpoint X --report DIR`는 세 가지를 따로 기록한다.
+
+- `training.succeeded`: 학습이 끝나고 held-out loss가 유한한 값이다. **품질 판정이 아니다.**
+- `quality.approved`: 사람이 `human_rubric.csv`를 채점했고 `approve`가 통과시켰다. `--force` 승인은 `forced`로 남는다.
+- `deploy_allowed`: 위 둘이 참이고 강제 승인이 아닐 때만 true. Pi 교체 스크립트가 이 값을 확인한다.
+
+지금까지의 기록: [`reports/v11/MODEL_STATUS_V11.json`](reports/v11/MODEL_STATUS_V11.json),
+검증 수치: [`reports/v11/validation/README.md`](reports/v11/validation/README.md).
 
 ## 데이터 정책
 
@@ -114,6 +176,12 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
 - SFT: 레포의 기존 문답, `knowledge.json`, `game_facts_v13.json`, 직접 쓴 대화 `data/dialogues/*.jsonl`.
 - 교사 모델: `teacher_reference.py`가 만든 제안은 **검토 큐일 뿐**이다. `python run_hgai11.py review teacher_suggestions.jsonl`로 사람이 승인하거나 고친 것만 `data/review/accepted.jsonl`에 들어가고 SFT에 반영된다. 실행할 때 교사 모델은 쓰지 않는다.
 - 대화 추가: `scripts/seed_dialogues_src.py`를 고치고 실행하면 `data/dialogues/seed_v11.jsonl`이 다시 만들어진다.
+- 보강 데이터(v12 빌더): 자연스러운 일상 대화, 문맥 이해 대화, 영어 대화, 일반 상식·프로그래밍 지식 카드(`scripts/knowledge_src.py`),
+  선택적 공개 데이터셋(Dolly 15k 한/영, OASST2, MBPP — `scripts/fetch_open_datasets.py`가 받을 때 라이선스 확인).
+  **출처와 라이선스는 [`data/SOURCES.md`](data/SOURCES.md)에 기록한다.**
+- 반복 억제: SFT는 출처 묶음별 비율(`mix.json`)로 뽑는다. 같은 최종 답은 3번, 같은 문장은 6번까지만 남기고,
+  이모티콘은 85% 확률로 지우며 냥은 문장 끝에만 가볍게 붙인다. "모른다" 답 문장도 여러 형태로 바꿨다.
+  같은 seed에서 문장 최대 반복 46회 → 6회, 이모티콘 비율 13% → 1.5%, 한 턴당 냥 1.44 → 1.11.
 
 ## 평가 지표 (`reports/v11/eval_report.json`)
 
@@ -135,6 +203,10 @@ python run_hgai11.py eval --checkpoint checkpoints/hgai11_sft.pt
 
 ## 현재 한계 (정직하게)
 
+- GitHub Actions로 tiny(6.3M) 모델을 세 번 학습했다. 셋 다 학습은 성공했지만 **품질 승인은 없다**.
+  Run 2를 검사기에 통과시키면 신경망 답 36개 중 15개만 통과하고 나머지는 v10으로 넘어간다(`reports/v11/validation/`).
+- 라즈베리파이(ARM) 실측 성능은 아직 없다. 기록된 속도·메모리는 x86 개발 환경 값이다.
+- v10 소켓 프로토콜은 Pi의 서버 코드를 보지 못한 채 형식을 추정해 맞췄다. 교체 전 Pi에서 비교 검사가 필요하다.
 - 이 레포에는 학습된 v11 가중치가 들어 있지 않다. 개발 환경에서는 위키 덤프를 받을 수 없어서, 레포 데이터만으로(사전학습 약 10만 토큰) tiny 모델을 학습해 **파이프라인이 끝까지 동작하는지만** 확인했다. 결과는 [`reports/v11/local_tiny/`](reports/v11/local_tiny/README.md)에 있다. 그 모델의 자유 대화는 단어를 이어 붙인 수준이라 승인하지 않았다. 자연스러운 대화는 위키 사전학습(수억 토큰)을 거친 `pi` 이상 모델에서 기대할 수 있고, 그것도 평가와 사람 검토로 확인해야 한다.
 - 2천만 파라미터 모델은 상식·추론에 한계가 있다. 사실 질문은 근거 카드에 의존하고, 카드가 없는 사실은 틀릴 수 있다.
 - `min_logprob` 기준값은 체크포인트마다 eval로 조정해야 한다.

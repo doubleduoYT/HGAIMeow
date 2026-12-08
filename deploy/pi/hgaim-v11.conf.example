@@ -1,0 +1,24 @@
+# /etc/hgaim-v11.conf  (installed by install_v11.sh; edit, then `systemctl restart hgaim-v11`)
+# The service runs as the same user as the v10 server so the bots can use the socket.
+HGAIM_USER=doubleduo
+HGAIM_GROUP=doubleduo
+# Must be the SAME path the bots already use for v10 (see `deploy/pi/detect_v10.sh`).
+HGAIM_SOCKET=/home/doubleduo/bot/hgaim.sock
+# Socket used for tests before switching (bots never see it).
+HGAIM_TEST_SOCKET=/run/hgaim-v11/test.sock
+HGAIM_SOCKET_MODE=660
+# v10 service that is stopped while v11 serves and restarted on rollback.
+V10_SERVICE=hgaim.service
+# Model: numpy runtime file (no PyTorch). int8 keeps weights int8 in RAM (~1 byte/param).
+HGAIM_MODEL=/opt/hgaim-v11/models/current.npz
+HGAIM_WEIGHTS_INT8=1
+HGAIM_THREADS=3
+HGAIM_NEURAL=auto
+HGAIM_EXTRA_ARGS=
+# Memory: refuse to start below MIN_FREE, drop stored chats above SOFT; systemd MemoryMax is the hard limit.
+HGAIM_MIN_FREE_MB=150
+HGAIM_SOFT_MEMORY_MB=220
+HEALTH_MAX_RSS_MB=280
+HEALTH_FORMAT=plain
+# Watchdog: roll back to v10 after this many failed health checks in a row.
+WATCHDOG_FAILS=3

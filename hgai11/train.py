@@ -50,6 +50,8 @@ class TrainArgs:
     max_minutes: float = 0.0
     time_schedule: bool = False     # cosine LR over --max-minutes instead of --steps
     log: str | None = None
+    save_every_minutes: float = 0.0  # also write the resumable .last.pt between evals
+    keep_every: int = 0              # keep a weights-only snapshot every N steps
 
 
 # ---------------------------------------------------------------- checkpoints
@@ -101,26 +103,52 @@ class TokenBinData:
 
 
 class SFTData:
+    """Chat examples. If the directory has mix.json ({family: weight}), training
+    batches sample a source family by weight first, then an example in it, so
+    small hand-written sets are not drowned out and need no duplication."""
+
     def __init__(self, directory, tok, block_size):
-        from .sft_data import read_jsonl
+        from .sft_data import family_of, read_jsonl
         self.pad = tok.pad
         self.sets = {}
+        self.families = {}
         for split in ("train", "val"):
             p = Path(directory) / f"{split}.jsonl"
             recs = read_jsonl(p) if p.exists() else []
             exs = []
+            fams = []
             for r in recs:
                 toks, mask = encode_dialogue(tok, r["messages"], r.get("context"), block_size=block_size + 1)
                 x, y = to_training_example(toks, mask)
                 if any(t != -100 for t in y):
                     exs.append((x, y))
+                    fams.append(r.get("family") or family_of(r.get("source", "legacy")))
             self.sets[split] = exs
+            self.families[split] = fams
         if not self.sets["train"]:
             raise ValueError(f"no SFT training examples in {directory}")
+        self.mix = None
+        mp = Path(directory) / "mix.json"
+        if mp.exists():
+            weights = json.loads(mp.read_text(encoding="utf-8"))
+            idx = {}
+            for i, f in enumerate(self.families["train"]):
+                idx.setdefault(f, []).append(i)
+            fams = [f for f in weights if f in idx and weights[f] > 0]
+            if fams:
+                w = np.array([weights[f] for f in fams], dtype=np.float64)
+                self.mix = (fams, w / w.sum(), {f: np.array(idx[f]) for f in fams})
+
+    def _pick(self, split, bs, rng):
+        pool = self.sets[split] or self.sets["train"]
+        if split != "train" or self.mix is None:
+            return [pool[i] for i in rng.integers(0, len(pool), size=bs)]
+        fams, w, idx = self.mix
+        chosen = rng.choice(len(fams), size=bs, p=w)
+        return [pool[int(rng.choice(idx[fams[c]]))] for c in chosen]
 
     def batch(self, split, bs, rng: np.random.Generator):
-        pool = self.sets[split] or self.sets["train"]
-        picks = [pool[i] for i in rng.integers(0, len(pool), size=bs)]
+        picks = self._pick(split, bs, rng)
         T = max(len(x) for x, _ in picks)
         xb = torch.full((bs, T), self.pad, dtype=torch.long)
         yb = torch.full((bs, T), -100, dtype=torch.long)
@@ -224,12 +252,34 @@ def train(a: TrainArgs, status=print):
     tokens_seen = int(ck.get("tokens_seen", 0)) if ck else init_tokens
     last_loss = float("nan")
 
+    last_save = time.time()
+
     def checkpoint(final=False, val=None):
+        nonlocal last_save
         extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total,
                  "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a)}
         save_checkpoint(last_path, model, tok, step, extra, opt)
+        last_save = time.time()
+
+    # A terminated session (Colab disconnect, systemd stop, Ctrl-C) saves once before exiting.
+    stop = {"signal": None}
+
+    def _on_signal(signum, frame):
+        stop["signal"] = signum
+
+    import signal as _signal
+    old_handlers = {}
+    for sig in (_signal.SIGTERM, _signal.SIGINT):
+        try:
+            old_handlers[sig] = _signal.signal(sig, _on_signal)
+        except ValueError:  # not in the main thread
+            pass
 
     while step < total:
+        if stop["signal"] is not None:
+            checkpoint()
+            status(f"stopped by signal {stop['signal']} at step {step}; saved {last_path}, resume with --resume")
+            break
         progress = None
         if timed:
             if step == a.warmup:
@@ -258,6 +308,11 @@ def train(a: TrainArgs, status=print):
         opt.zero_grad(set_to_none=True)
         step += 1
         last_loss = loss_acc
+        if a.keep_every and step % a.keep_every == 0:
+            snap = out.with_name(f"{out.stem}.step{step}.pt")
+            save_checkpoint(snap, model, tok, step, {"mode": a.mode, "tokens_seen": tokens_seen})
+        if a.save_every_minutes and (time.time() - last_save) / 60 >= a.save_every_minutes:
+            checkpoint()
         out_of_time = (not timed) and a.max_minutes and (time.time() - t0) / 60 > a.max_minutes
         if step % a.eval_every == 0 or step == total or out_of_time:
             val = evaluate(model, data, a, device, ctx, a.seed + 99)
@@ -290,5 +345,7 @@ def train(a: TrainArgs, status=print):
         checkpoint(val=val)
     if log:
         log.close()
+    for sig, h in old_handlers.items():
+        _signal.signal(sig, h)
     return {"step": step, "total_steps": total, "best_val": best, "last_loss": last_loss,
             "tokens_seen": tokens_seen, "params": model.num_params(), "checkpoint": str(out)}

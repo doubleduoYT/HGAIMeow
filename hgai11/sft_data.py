@@ -13,6 +13,18 @@ Differences from the v10 pair dataset:
 - Multi-turn: hand-written dialogues and stitched conversations.
 - Reviewed teacher/human data from data/review/accepted.jsonl only.
 - Validation split by answer group, so val answers are unseen in training.
+
+v12 data balance (see stats.json written next to train.jsonl):
+- Reviewed knowledge cards (data/knowledge/*.jsonl): grounded + closed-book QA.
+- Open datasets from scripts/fetch_open_datasets.py (data/external/*.jsonl),
+  only those whose license was verified at download time.
+- No duplication-based oversampling: each source gets a sampling weight
+  (mix.json), so a few hand-written dialogues no longer appear 4x.
+- Caps: the same assistant answer at most `max_same_answer` times and the
+  same sentence at most `max_same_sentence` times across training.
+- Style: emoticons mostly removed and "냥" kept mainly at the end of a reply.
+  The runtime adds the cat style anyway (nyang_style_v14), so the model can
+  spend its capacity on content instead of repeating stock phrases.
 """
 from __future__ import annotations
 
@@ -36,11 +48,23 @@ UNKNOWN_ASKS_KO = ["{g} 출시일 정확히 언제야?", "{g} 가격 얼마야?"
 UNKNOWN_ASKS_EN = ["What is the exact release date of {g}?", "How much does {g} cost?",
                    "How old is the developer of {g}?", "Who is the voice actor in {g}?",
                    "How many copies has {g} sold?"]
-UNKNOWN_KO = ["지금 가진 자료에는 그 내용이 없어서 확인해 줄 수 없다냥. 공식 출처를 알려주면 같이 볼 수 있다냥.",
-              "그건 확실한 근거가 없어서 지어내지 않을게다냥. 공식 사이트나 스토어 페이지를 확인하는 게 좋겠다냥.",
-              "음, 그 정보는 내 자료에 없다냥. 틀린 걸 말하는 것보다 모른다고 하는 게 낫다냥."]
+UNKNOWN_KO = ["지금 가진 자료에는 그 내용이 없어서 확인해 줄 수 없다냥. 공식 출처를 알려주면 같이 볼 수 있다.",
+              "그건 확실한 근거가 없어서 지어내지 않을게. 공식 사이트나 스토어 페이지를 확인하는 게 좋겠다냥.",
+              "음, 그 정보는 내 자료에 없다. 틀린 걸 말하는 것보다 모른다고 하는 게 낫다냥.",
+              "{g}의 그 부분은 내가 가진 자료로는 확인이 안 된다냥.",
+              "그건 정확한 기록을 못 찾았어. 추측으로 말하면 틀릴 수 있어서 넘어갈게냥.",
+              "{g}에 대한 자료는 있지만 그 질문에 대한 내용은 없다냥.",
+              "아쉽지만 그건 모르겠다. 공식 발표를 확인해 보는 게 제일 정확하다냥.",
+              "내 자료에는 그 숫자가 없어. 대충 짐작해서 말하진 않을게냥.",
+              "확인된 정보가 없어서 답하기 어렵다냥. 개발사 공지를 찾아보는 걸 추천해.",
+              "그건 나도 모른다냥. 대신 {g}의 다른 건 알려줄 수 있어."]
 UNKNOWN_EN = ["I don't have a verified source for that detail, meow. An official page would be the safest place to check.",
-              "That isn't in my reference material, so I won't guess, meow."]
+              "That isn't in my reference material, so I won't guess, meow.",
+              "I couldn't find that in my notes about {g}, so I'd rather not make it up.",
+              "I'm not sure about that one. The developer's official announcements would know, meow.",
+              "My notes on {g} don't cover that detail, meow.",
+              "I don't know that, and guessing could be wrong. Check an official source, meow."]
+EMOTICON = re.compile(r"\s*(?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU|>w<|-w-|;w;|\^w\^|ㅠㅠ|ㅜㅜ)(?=\s|$|냥|[.!?])")
 CONCEPT_ASKS_KO = ["{t}가 뭐야?", "{t} 쉽게 설명해줘", "{t}에 대해 알려줘", "{t}는 어디에 써?"]
 
 
@@ -110,7 +134,7 @@ def game_examples(rng: random.Random, distractors: int = 2):
             name = GAME_KO.get(game, game) if lang == "ko" else game
             for ask in rng.sample(asks, 2):
                 cards = [card_line(f["game"], f["a_" + lang]) for f in same[:2]]
-                out.append(_single(ask.format(g=name), rng.choice(replies), "abstain",
+                out.append(_single(ask.format(g=name), rng.choice(replies).format(g=name), "abstain",
                                    _context(cards, rng), f"abstain:{lang}:{rng.randrange(3)}"))
     return out
 
@@ -171,24 +195,180 @@ def stitch(examples, rng: random.Random, n: int):
     return out
 
 
-def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.25, dialogue_repeat: int = 4):
+def knowledge_examples(rng: random.Random, grounded_prob: float = 0.6, distractors: int = 2):
+    """Reviewed knowledge cards: grounded (card + distractors in context) and closed-book."""
+    out = []
+    cards_by_lang = defaultdict(list)
+    rows = []
+    for p in sorted((BASE_DIR / "data" / "knowledge").glob("*.jsonl")):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if r.get("reviewed", True):
+                    rows.append(r)
+                    cards_by_lang[r["lang"]].append(r)
+    for r in rows:
+        group = "knowledge:" + r["id"]
+        answer = light_nyang(r["answer"], r["lang"])
+        for q in r["questions"]:
+            if rng.random() < grounded_prob:
+                others = [o for o in cards_by_lang[r["lang"]] if o is not r]
+                cards = [card_line(None, r["answer"])] + [card_line(None, o["answer"])
+                                                         for o in rng.sample(others, min(distractors, len(others)))]
+                out.append(_single(q, answer, "knowledge-grounded", _context(cards, rng), group))
+            else:
+                out.append(_single(q, answer, "knowledge", None, group))
+    return out
+
+
+def external_examples(max_per_source: int | None = None):
+    """Open datasets fetched with a verified license (scripts/fetch_open_datasets.py)."""
+    out = []
+    ext = BASE_DIR / "data" / "external"
+    for p in sorted(ext.glob("*.jsonl")):
+        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines()):
+            if max_per_source and i >= max_per_source:
+                break
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            lang = r.get("lang") or "ko"
+            src = f"external-{lang}"
+            out.append(_rec(r["messages"], src, r.get("context"), f"{p.stem}:{i}") | {"license": r.get("license")})
+    return out
+
+
+def light_nyang(text: str, lang: str = "ko") -> str:
+    """Keep the cat style but only once, at the end (the runtime styles replies anyway)."""
+    if lang != "ko":
+        return text
+    t = _strip_nyang(text).rstrip()
+    if not t:
+        return text
+    end = t[-1] if t[-1] in ".!?" else ""
+    body = t[:-1] if end else t
+    if re.search(r"[가-힣]$", body):
+        body += "냥"
+    return body + (end or "")
+
+
+def tone_down(text: str, rng: random.Random, emoticon_keep: float = 0.15, nyang_light: float = 0.5) -> str:
+    if rng.random() > emoticon_keep:
+        text = EMOTICON.sub("", text).strip()
+    if rng.random() < nyang_light and "냥" in text:
+        text = light_nyang(text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
+_SENT = re.compile(r"(?<=[.!?])\s+|(?<=냥)\s+")
+
+
+def _sentences(text: str):
+    return [x for x in (re.sub(r"[\s.!?~,]+|냥|meow", "", s.lower()) for s in _SENT.split(text)) if len(x) >= 5]
+
+
+def cap_repetition(examples, max_same_answer: int = 3, max_same_sentence: int = 6, protect=("dialogue", "reviewed")):
+    """Drop examples whose final answer or sentences are already over-represented.
+    Hand-written/reviewed dialogues are never dropped, only counted."""
+    ans, sent = defaultdict(int), defaultdict(int)
+    kept, dropped = [], defaultdict(int)
+    order = sorted(range(len(examples)), key=lambda i: examples[i]["source"] not in protect)
+    for i in order:
+        e = examples[i]
+        final = e["messages"][-1]["content"]
+        key = re.sub(r"\W+", "", final.lower())
+        ss = [x for m in e["messages"] if m["role"] == "assistant" for x in _sentences(m["content"])]
+        if e["source"] not in protect and (ans[key] >= max_same_answer or any(sent[x] >= max_same_sentence for x in ss)):
+            dropped[e["source"]] += 1
+            continue
+        ans[key] += 1
+        for x in ss:
+            sent[x] += 1
+        kept.append(e)
+    return kept, dict(dropped)
+
+
+# Sampling weights per source family (renormalized over the families present).
+DEFAULT_MIX = {"dialogue": 0.20, "knowledge": 0.16, "game": 0.10, "legacy": 0.12, "concept": 0.05,
+               "stitched": 0.05, "external-ko": 0.20, "external-en": 0.12}
+FAMILY = {"dialogue": "dialogue", "reviewed": "dialogue", "knowledge": "knowledge", "knowledge-grounded": "knowledge",
+          "game-grounded": "game", "abstain": "game", "legacy": "legacy", "concept": "concept",
+          "concept-grounded": "concept", "identity": "concept", "stitched": "stitched",
+          "external-ko": "external-ko", "external-en": "external-en"}
+
+
+def family_of(source: str) -> str:
+    return FAMILY.get(source, "external-ko" if source.startswith("external") else "legacy")
+
+
+def sft_stats(examples) -> dict:
+    n = ny = emo = 0
+    sent = defaultdict(int)
+    finals = set()
+    for e in examples:
+        for m in e["messages"]:
+            if m["role"] != "assistant":
+                continue
+            n += 1
+            ny += m["content"].count("냥")
+            emo += bool(EMOTICON.search(m["content"]))
+            for x in _sentences(m["content"]):
+                sent[x] += 1
+        finals.add(e["messages"][-1]["content"])
+    top = sorted(sent.items(), key=lambda kv: -kv[1])[:10]
+    return {"examples": len(examples), "assistant_turns": n, "nyang_per_turn": round(ny / max(1, n), 2),
+            "emoticon_share": round(emo / max(1, n), 3), "distinct_final_answers": len(finals),
+            "max_sentence_repeats": top[0][1] if top else 0, "top_sentences": top}
+
+
+def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
+              max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False):
     rng = random.Random(seed)
-    base = legacy_examples(rng=rng) + game_examples(rng) + concept_examples(rng) + dialogue_examples()
+    base = (legacy_examples(rng=rng) + game_examples(rng) + concept_examples(rng) + dialogue_examples()
+            + knowledge_examples(rng) + external_examples())
+    before = sft_stats(base) if with_stats else None
     val_groups = {g for g in {e["group"] for e in base}
                   if int(hashlib.md5(g.encode()).hexdigest()[:8], 16) % 100 < val_pct}
     # Grounded examples stay in training: they test card selection, not memorization.
-    is_val = lambda e: e["group"] in val_groups and e["source"] in ("legacy", "concept", "dialogue")
+    held = ("legacy", "concept", "dialogue", "knowledge", "external-ko", "external-en")
+    is_val = lambda e: e["group"] in val_groups and e["source"] in held
     train = [e for e in base if not is_val(e)]
     val = [e for e in base if is_val(e)]
+    if tone:
+        for e in train + val:
+            if e["source"] in ("legacy", "concept", "identity", "stitched", "dialogue", "reviewed"):
+                for m in e["messages"]:
+                    if m["role"] == "assistant":
+                        m["content"] = tone_down(m["content"], rng)
+    train, dropped = cap_repetition(train, max_same_answer, max_same_sentence)
     train += stitch(train, rng, int(len(train) * stitch_ratio))
-    # Hand-written / reviewed multi-turn dialogues are few but carry the
-    # natural conversational style: oversample them.
-    train += [e for e in train if e["source"] in ("dialogue", "reviewed")] * (dialogue_repeat - 1)
+    # Stitched conversations reuse sentences; cap again (stitched ones are dropped first).
+    train, dropped2 = cap_repetition(train, max_same_answer + 1, max_same_sentence)
+    for k, v in dropped2.items():
+        dropped[k] = dropped.get(k, 0) + v
     rng.shuffle(train)
+    mix = dict(mix or DEFAULT_MIX)
+    present = {family_of(e["source"]) for e in train}
+    weights = {k: v for k, v in mix.items() if k in present}
+    total = sum(weights.values()) or 1.0
+    weights = {k: round(v / total, 4) for k, v in weights.items()}
+    for e in train:
+        e["family"] = family_of(e["source"])
     stats = defaultdict(int)
     for e in train:
         stats[e["source"]] += 1
-    return train, val, dict(stats)
+    stats = dict(stats)
+    if with_stats:
+        return train, val, stats, {"mix": weights, "dropped_by_cap": dropped, "before": before,
+                                   "after": sft_stats(train)}
+    return train, val, stats
+
+
+def write_mix(directory, info: dict):
+    d = Path(directory)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "mix.json").write_text(json.dumps(info["mix"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (d / "stats.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def write_jsonl(records, path):
