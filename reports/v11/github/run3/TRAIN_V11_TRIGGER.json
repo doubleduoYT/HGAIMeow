@@ -1,0 +1,15 @@
+{
+  "run": 3,
+  "resume_run": "47886428030",
+  "lr": 0.0006,
+  "report_dir": "reports/v11/github/run3",
+  "preset": "tiny",
+  "vocab": 12000,
+  "block": 256,
+  "batch": 16,
+  "max_docs": 300000,
+  "corpus_minutes": 35,
+  "job_minutes": 340,
+  "reserve_minutes": 35,
+  "sft_steps": 1500
+}

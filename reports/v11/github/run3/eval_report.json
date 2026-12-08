@@ -1,0 +1,119 @@
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": true,
+    "params": 6285568,
+    "checkpoint": {
+      "step": 600,
+      "mode": "sft",
+      "best_val": 2.9395070672035217,
+      "tokens_seen": 299616,
+      "approved": null
+    },
+    "device": "cpu",
+    "external_model_required": false
+  },
+  "neural_mode": "on",
+  "heldout_loss": 2.848,
+  "facts": {
+    "pass": 145,
+    "total": 230,
+    "neural_share": 0.604,
+    "fails": [
+      {
+        "q": "How is Terraria different from Minecraft?",
+        "a": "Terraria difference material, meow. I work -when in my reputed to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "스타듀 밸리는 어떤 게임이야?",
+        "a": "스타듀 밸리는 스타듀 밸리는 날이구나냥. 오늘의 핵심 밸리다냥.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Stardew Valley?",
+        "a": "Stardew Valley to check, meow. I don't have a verified, meow. An official page would you speed to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Why do seasons matter in Stardew Valley?",
+        "a": "I don't have a verified that detail, meow. An official page would to changes, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Can you play Stardew Valley together?",
+        "a": "A measure for a larn give would, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "언더테일은 어떤 게임이야?",
+        "a": "언더테일은 여러 IT 주제를 다루거나 특이한 거 개발도 하는 회사다냥",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Undertale?",
+        "a": "Undertale is a larn players to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is the MERCY option in Undertale?",
+        "a": "I that have a verified to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Does Undertale have different routes?",
+        "a": "I different routes, a verified to reference, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "델타룬은 무슨 게임이야?",
+        "a": "델타룬은 델타룬은 델타룬을 만들고, 틀린 걸 말하는 것보다 모른다고 하는 게 좋다냥.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Deltarune?",
+        "a": "Deltarune is a model patterns instally with a process, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Is Deltarune a sequel to Undertale?",
+        "a": "A sequel to chat detail, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "How does combat in Deltarune work?",
+        "a": "A programming combated rather, meow. An official page would be the safest to you represent and informed source for a connected to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "할로우 나이트는 어떤 게임이야?",
+        "a": "스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸리 모드는 샌드박스 게임으로, 스타듀밸냥",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Hollow Knight?",
+        "a": "Hollow Knight is an help in my reference, meow.",
+        "route": "neural+free"
+      }
+    ]
+  },
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 14,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.767,
+    "distinct1": 0.5847,
+    "distinct2": 0.7706,
+    "lang_match": 1.0,
+    "persona_rate": 1.0,
+    "unique_reply_rate": 0.967,
+    "avg_chars": 35.0
+  }
+}
