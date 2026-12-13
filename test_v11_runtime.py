@@ -65,6 +65,28 @@ class NumpyBackendTests(unittest.TestCase):
         self.assertEqual(generate(model, ids, set(), max_new_tokens=12, temperature=0),
                          nm.generate(ids, set(), max_new_tokens=12, temperature=0))
 
+    def test_stays_float32_and_respects_deadline(self):
+        import time as _t
+
+        import numpy as np
+
+        from hgai11.npmodel import NpKVCache, NumpyLM
+        _, npz = _tiny_npz()
+        nm = NumpyLM(npz)
+        cache = NpKVCache(nm.cfg.n_layer)
+        self.assertEqual(nm.forward([5, 6, 7], cache).dtype, np.float32)  # float64 creep made decode 6x slower
+        out = nm.generate([5, 6, 7], set(), max_new_tokens=100, temperature=0, deadline=_t.monotonic() - 1)
+        self.assertEqual(out, [])
+
+    def test_engine_time_budget_falls_back(self):
+        from hgai11.engine import HGAIEngineV11
+        _, npz = _tiny_npz()
+        eng = HGAIEngineV11(npz, neural="on", backend="numpy", max_seconds=1e-6)
+        tr = {}
+        eng.reply("심심한데 뭐 하고 놀까?", trace=tr)
+        self.assertTrue(tr["route"].startswith("fallback"), tr)
+        self.assertIn("time_budget", tr["attempts"][-1]["reasons"])
+
     def test_int8_file_is_small(self):
         pt, npz = _tiny_npz()
         self.assertLess(npz.stat().st_size, 0.4 * pt.stat().st_size)

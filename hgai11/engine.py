@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import random
 import re
+import time
 from pathlib import Path
 
 from hgai_core import HGAIEngine, calculator_reply, clean_text
@@ -78,10 +79,10 @@ class TorchBackend:
         self.model.eval()
         self.block_size = self.model.cfg.block_size
 
-    def generate(self, prompt, stop, max_new_tokens, temperature, seed):
+    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
         from .generate import generate
         return generate(self.model, prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                        seed=seed, device=self.device, return_logprob=True)
+                        seed=seed, device=self.device, return_logprob=True, deadline=deadline)
 
     def num_params(self):
         return sum(p.numel() for p in self.model.parameters()) if hasattr(self.model, "parameters") else 0
@@ -98,9 +99,9 @@ class NumpyBackend:
         self.weights = weights
         self.block_size = self.model.cfg.block_size
 
-    def generate(self, prompt, stop, max_new_tokens, temperature, seed):
+    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                                   seed=seed, return_logprob=True)
+                                   seed=seed, return_logprob=True, deadline=deadline)
 
     def num_params(self):
         return self.model.num_params()
@@ -121,7 +122,7 @@ class HGAIEngineV11:
     def __init__(self, checkpoint: str | Path | None = None, device: str = "cpu", int8: bool = False,
                  seed: int | None = None, threads: int = 0, min_logprob: float = -2.2,
                  neural: str = "auto", backend: str = "auto", v10_model: str | Path | None = None,
-                 v10_load_model: bool | None = None):
+                 v10_load_model: bool | None = None, max_seconds: float = 0.0, max_new_tokens: int = 120):
         """neural: "auto" uses generated replies only if the checkpoint was
         approved (`run_hgai11.py approve`); "on" always (evaluation/diagnosis);
         "off" never (the v10 engine answers everything except rules).
@@ -134,6 +135,10 @@ class HGAIEngineV11:
         # Mean token log-prob below this means the model is guessing; the
         # reply is discarded. Calibrate with `run_hgai11.py eval` per checkpoint.
         self.min_logprob = min_logprob
+        # Slow hardware (Pi 3B): neural generation gets this many seconds per reply in total;
+        # a reply cut off by the budget counts as failed and the v10 engine answers instead.
+        self.max_seconds = float(max_seconds or 0)
+        self.max_new_tokens = int(max_new_tokens)
         self.history: list[tuple[str, str]] = []
         self.user_name: str | None = None
         v10_model = Path(v10_model) if v10_model else BASE_DIR / "hgai_model_v10.pth"
@@ -208,7 +213,7 @@ class HGAIEngineV11:
         return not card_coverage_reasons(text, cards, q, min_ko_overlap) and not claim_reasons(text, q, cards, history_text)
 
     # ------------------------------------------------------------ main
-    def _generate(self, q, cards, temperature, max_new_tokens):
+    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None):
         msgs = []
         for u, a in self.history[-4:]:
             msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
@@ -217,13 +222,15 @@ class HGAIEngineV11:
         toks, _ = encode_dialogue(self.tok, msgs, ctx, block_size=self.backend.block_size - max_new_tokens,
                                   add_generation_prompt=True)
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
-        ids, logp = self.backend.generate(toks, self.stop, max_new_tokens, temperature, seed)
+        ids, logp = self.backend.generate(toks, self.stop, max_new_tokens, temperature, seed, deadline=deadline)
         return clean_text(self.tok.decode(ids)), logp
 
     def _record(self, q: str, styled: str):
         self.history = (self.history + [(q, styled)])[-8:]
 
-    def reply(self, user: str, temperature: float = 0.7, max_new_tokens: int = 120, trace: dict | None = None) -> str:
+    def reply(self, user: str, temperature: float = 0.7, max_new_tokens: int | None = None,
+              trace: dict | None = None) -> str:
+        max_new_tokens = max_new_tokens or self.max_new_tokens
         q = clean_text(user)
         lang = "en" if is_english(q) else "ko"
         trace = trace if trace is not None else {}
@@ -243,8 +250,16 @@ class HGAIEngineV11:
         if self.backend is not None and self.neural_enabled:
             hist = " ".join(u + " " + a for u, a in self.history[-4:])
             attempts = []
+            deadline = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
             for attempt in range(2):
-                g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens)
+                if deadline is not None and time.monotonic() >= deadline:
+                    attempts.append({"text": "", "logprob": None, "reasons": ["time_budget"]})
+                    break
+                g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens, deadline)
+                if deadline is not None and time.monotonic() >= deadline:
+                    # Generation was cut off mid-reply: never send half a sentence.
+                    attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
+                    break
                 res = check_reply(q, g, cards=cards, history_text=hist, kind=kind, logprob=logp,
                                   min_logprob=self.min_logprob,
                                   min_ko_overlap=0.25 if kind == "retrieval" else 0.4)

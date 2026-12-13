@@ -63,9 +63,9 @@
    1
   ]
  ],
- "latency_p50_s": 0.274,
- "latency_max_s": 1.3,
- "rss_mb": 136.4,
+ "latency_p50_s": 0.067,
+ "latency_max_s": 0.287,
+ "rss_mb": 107.6,
  "samples": [
   {
    "q": "안녕! 오늘 기분 어때?",

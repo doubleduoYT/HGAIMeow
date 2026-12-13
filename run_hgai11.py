@@ -152,7 +152,8 @@ def cmd_review(a):
 def _engine(a):
     from hgai11.engine import HGAIEngineV11
     return HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural,
-                         backend=a.backend, v10_model=a.v10_model)
+                         backend=a.backend, v10_model=a.v10_model, max_seconds=a.max_seconds,
+                         max_new_tokens=a.max_new_tokens)
 
 
 def cmd_serve(a):
@@ -361,6 +362,9 @@ def main():
         p.add_argument("--neural", default="auto", choices=["auto", "on", "off"],
                        help="auto: generated replies only for approved checkpoints")
         p.add_argument("--v10-model", default=None, help="v10 checkpoint for the fallback engine (optional)")
+        p.add_argument("--max-seconds", type=float, default=0.0,
+                       help="time budget for neural generation per reply; over budget -> v10 answers (0 = none)")
+        p.add_argument("--max-new-tokens", type=int, default=120)
 
     p = sub.add_parser("chat")
     engine_args(p)

@@ -14,6 +14,9 @@ HGAIM_MODEL=/opt/hgaim-v11/models/current.npz
 HGAIM_WEIGHTS_INT8=1
 HGAIM_THREADS=3
 HGAIM_NEURAL=auto
+# Time budget for the neural reply (both attempts together). Over budget -> the v10 engine answers.
+HGAIM_MAX_SECONDS=12
+HGAIM_MAX_NEW_TOKENS=80
 HGAIM_EXTRA_ARGS=
 # Memory: refuse to start below MIN_FREE, drop stored chats above SOFT; systemd MemoryMax is the hard limit.
 HGAIM_MIN_FREE_MB=150

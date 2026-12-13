@@ -1,6 +1,8 @@
 """Incremental sampling with KV cache (O(n) per reply instead of O(n^2))."""
 from __future__ import annotations
 
+import time
+
 import torch
 
 from .model import HGAILM, KVCache
@@ -10,7 +12,7 @@ from .model import HGAILM, KVCache
 def generate(model: HGAILM, prompt: list[int], stop_ids: set[int], max_new_tokens: int = 128,
              temperature: float = 0.7, top_k: int = 40, top_p: float = 0.9,
              repetition_penalty: float = 1.1, seed: int | None = None,
-             device: str = "cpu", return_logprob: bool = False):
+             device: str = "cpu", return_logprob: bool = False, deadline: float | None = None):
     """Sample up to max_new_tokens. With return_logprob, also return the mean
     log-probability (temperature 1, before penalties) of the chosen tokens,
     a cheap confidence signal used by the runtime quality gate."""
@@ -27,6 +29,8 @@ def generate(model: HGAILM, prompt: list[int], stop_ids: set[int], max_new_token
     out: list[int] = []
     logps: list[float] = []
     for _ in range(max_new_tokens):
+        if deadline is not None and time.monotonic() > deadline:
+            break
         z = logits[0, -1].float()
         base_logp = torch.log_softmax(z, -1)
         if repetition_penalty and repetition_penalty != 1.0 and out:

@@ -19,6 +19,7 @@ slower). The forward pass, KV cache and sampling mirror model.py/generate.py.
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -210,7 +211,9 @@ class NumpyLM:
             q, k = self._rope(q, start), self._rope(k, start)
             k, v = cache.update(i, k, v)
             S = k.shape[1]
-            att = (q @ k.transpose(0, 2, 1)) / np.sqrt(D)
+            # np.sqrt(D) is a float64 scalar: dividing by it would silently turn the whole
+            # residual stream into float64 and make every later matmul convert its weights.
+            att = (q @ k.transpose(0, 2, 1)) * np.float32(1.0 / np.sqrt(D))
             if T > 1:
                 mask = np.triu(np.ones((T, S), dtype=bool), k=S - T + 1)
                 att = np.where(mask[None], -np.inf, att)
@@ -222,11 +225,12 @@ class NumpyLM:
             h = self._rms(x, L["n2"])
             g = L["ff.gate"](h)
             x = x + L["ff.down"]((g / (1.0 + np.exp(-g))) * L["ff.up"](h))
+        assert x.dtype == np.float32, x.dtype
         x = self._rms(x[-1:], self.norm)
         return self._logits(x)[0]
 
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
-                 repetition_penalty=1.1, seed=None, return_logprob=False):
+                 repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None):
         limit = self.cfg.block_size
         max_new_tokens = min(max_new_tokens, limit - 1)
         prompt = list(prompt)[-(limit - max_new_tokens):]
@@ -235,6 +239,8 @@ class NumpyLM:
         logits = self.forward(prompt, cache)
         out, logps = [], []
         for _ in range(max_new_tokens):
+            if deadline is not None and time.monotonic() > deadline:
+                break
             z = logits.astype(np.float64)
             m = z.max()
             base_logp = z - m - np.log(np.exp(z - m).sum())

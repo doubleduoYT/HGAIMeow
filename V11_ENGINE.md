@@ -145,6 +145,8 @@ sudo deploy/pi/rollback.sh                           # 수동으로 v10 복귀
   `hgaim-v11-watchdog.timer`가 주기적으로 healthcheck(소켓 응답, RSS)를 하고 실패가 이어지면 롤백한다.
   v11 유닛은 `Conflicts=hgaim.service`라서 둘이 동시에 소켓을 잡지 않는다. 기존 `hgaim.service`, `bot.service`,
   `botpro.service`와 v10 `--serve` 파일은 수정하지 않는다.
+- **시간 제한**: 답 하나의 신경망 생성은 `HGAIM_MAX_SECONDS`(기본 12초, 최대 80토큰) 안에서만 한다. 넘으면 잘린 답을
+  보내지 않고 v10 엔진이 답한다(`--max-seconds`, trace 이유 `time_budget`).
 - **자동 배포 없음**: `switch_to_v11.sh`는 `run_hgai11.py status`의 `deploy_allowed`가 true일 때만 진행한다(아니면 종료 코드 3).
 
 ### ONNX Runtime 검토 결과: 쓰지 않음
