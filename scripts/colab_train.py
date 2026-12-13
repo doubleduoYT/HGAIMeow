@@ -134,8 +134,10 @@ class Pipeline:
         if not last_pt.exists():
             return None
         import torch
-        ck = torch.load(last_pt, map_location="cpu", weights_only=False)
-        return int(ck.get("step", 0)), int(ck.get("total_steps", 0))
+        ck = torch.load(last_pt, map_location="cpu", weights_only=False, mmap=True)
+        res = int(ck.get("step", 0)), int(ck.get("total_steps", 0))
+        del ck  # keep this driver process small: child processes inherit its peak RSS figure
+        return res
 
     # ------------------------------------------------------------ stages
     def st_wiki(self):

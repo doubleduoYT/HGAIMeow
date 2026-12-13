@@ -311,7 +311,14 @@ def benchmark(path, weights="fp32", prompt="안녕! 오늘 뭐 하고 놀까?", 
     t0 = time.perf_counter()
     out = m.generate(toks, set(), max_new_tokens=new_tokens, temperature=0)
     dt = time.perf_counter() - t0
+    # VmHWM belongs to this process image; ru_maxrss also keeps the high-water mark of
+    # whatever ran before exec (e.g. a parent that had a training checkpoint loaded).
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KiB on Linux
+    try:
+        with open("/proc/self/status") as f:
+            rss = next(int(l.split()[1]) / 1024 for l in f if l.startswith("VmHWM:"))
+    except (OSError, StopIteration):
+        pass
     return {"backend": "numpy", "weights": weights, "load_s": round(load_s, 3), "prompt_tokens": len(toks),
             "first_token_s": round(first, 4), "new_tokens": len(out), "tokens_per_s": round(len(out) / dt, 2),
             "weight_mb": round(m.weight_bytes() / 2**20, 1), "peak_rss_mb": round(rss, 1),
