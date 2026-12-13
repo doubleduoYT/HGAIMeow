@@ -1,0 +1,21 @@
+{
+  "run_id": "49179605172",
+  "sha": "dd1523b3051ea423ea111bcd421d95b887d483c2",
+  "stages_done": [
+    "wiki",
+    "external",
+    "sft-data",
+    "corpus",
+    "tokenizer",
+    "pack",
+    "pretrain",
+    "sft",
+    "eval",
+    "export",
+    "status"
+  ],
+  "session1_stopped_early": true,
+  "resumed_from_checkpoint": true,
+  "external": {},
+  "release_dry_run": true
+}

@@ -1,0 +1,12 @@
+total 871624
+drwxr-xr-x 2 runner runner      4096 Dec 13 23:54 .
+drwxr-xr-x 6 runner runner      4096 Dec 13 23:55 ..
+-rw-r--r-- 1 runner runner  53713398 Dec 13 23:54 hgai11_fp16.pt
+-rw-r--r-- 1 runner runner  21061079 Dec 13 23:54 hgai11_int8.npz
+-rw-r--r-- 1 runner runner 244540559 Dec 13 23:48 hgai11_pretrain.last.pt
+-rw-r--r-- 1 runner runner  82038261 Dec 13 23:48 hgai11_pretrain.pt
+-rw-r--r-- 1 runner runner  82038773 Dec 13 23:48 hgai11_pretrain.step120.pt
+-rw-r--r-- 1 runner runner  82038709 Dec 13 23:45 hgai11_pretrain.step60.pt
+-rw-r--r-- 1 runner runner 244539305 Dec 13 23:49 hgai11_sft.last.pt
+-rw-r--r-- 1 runner runner  82037941 Dec 13 23:49 hgai11_sft.pt
+-rw-r--r-- 1 runner runner    515481 Dec 13 23:43 hgai11_spm.model

@@ -1,0 +1,211 @@
+[colab_train] wiki: done at 2026-12-13T23:40:43+00:00, skipping
+[colab_train] external: done at 2026-12-13T23:40:45+00:00, skipping
+[colab_train] sft-data: done at 2026-12-13T23:40:45+00:00, skipping
+[colab_train] corpus: done at 2026-12-13T23:41:16+00:00, skipping
+[colab_train] tokenizer: done at 2026-12-13T23:43:02+00:00, skipping
+[colab_train] pack: done at 2026-12-13T23:43:07+00:00, skipping
+[colab_train] == pretrain
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py pretrain --resume --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt --log /home/runner/work/HGAIMeow/HGAIMeow/work/reports/pretrain_log.jsonl --steps 120 --batch-size 8 --seed 1337 --save-every-minutes 1.0 --eval-every 40 --data /home/runner/work/HGAIMeow/HGAIMeow/build_local/pretrain --tokenizer /home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm.model --preset pi --grad-accum 1 --lr 0.0006 --warmup 20 --keep-every 60
+resume from /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.last.pt step=78
+hgai-v11 pretrain params=20,306,304 block=512 device=cpu steps 78->120 tokens/step=4,096
+{"step": 80, "train_loss": 7.0034, "val_loss": 6.9019, "best_val": 6.9019, "lr": 0.0002546724013694081, "tokens_seen": 327680, "minutes": 0.32}
+{"step": 120, "train_loss": 6.8478, "val_loss": 6.772, "best_val": 6.772, "lr": 6.0133228701252464e-05, "tokens_seen": 491520, "minutes": 1.96}
+{"step": 120, "total_steps": 120, "best_val": 6.771961903572082, "last_loss": 6.847757339477539, "tokens_seen": 491520, "params": 20306304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt"}
+[colab_train] == sft
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py sft --resume --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --log /home/runner/work/HGAIMeow/HGAIMeow/work/reports/sft_log.jsonl --steps 40 --batch-size 8 --seed 1337 --save-every-minutes 1.0 --eval-every 40 --data /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --init /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt --grad-accum 1
+init from /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt (pretrain step 120, tokens 0 carried)
+hgai-v11 sft params=20,306,304 block=512 device=cpu steps 0->40 tokens/step=4,096
+{"step": 40, "train_loss": 6.6704, "val_loss": 7.7032, "best_val": 7.7032, "lr": 8e-05, "tokens_seen": 10741, "minutes": 0.93}
+{"step": 40, "total_steps": 40, "best_val": 7.703186559677124, "last_loss": 6.670371055603027, "tokens_seen": 10741, "params": 20306304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt"}
+[colab_train] == eval
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py eval --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --sft-dir /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": true,
+    "backend": "torch",
+    "weights": "fp32",
+    "params": 20306304,
+    "checkpoint": {
+      "step": 40,
+      "mode": "sft",
+      "best_val": 7.703186559677124,
+      "tokens_seen": 10741,
+      "approved": null
+    },
+    "fallback": "v10",
+    "v10_model_loaded": false,
+    "external_model_required": false
+  },
+  "neural_mode": "on",
+  "heldout_loss": 7.7666,
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 16,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.0,
+    "distinct1": 0.5526,
+    "distinct2": 0.601,
+    "lang_match": 0.8,
+    "persona_rate": 0.8,
+    "unique_reply_rate": 0.533,
+    "avg_chars": 28.7
+  },
+  "facts": {
+    "pass": 144,
+    "total": 230,
+    "neural_share": 0.0
+  }
+}
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py ask --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports
+{"questions": 49, "model_neural_replies": 0, "deployed_neural_replies": 0, "checkpoint": {"step": 40, "mode": "sft", "best_val": 7.703186559677124, "tokens_seen": 10741, "approved": null}, "params": 20306304}
+[colab_train] == export
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py export --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_fp16.pt
+{"in_mb": 78.24, "out_mb": 51.23}
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py export-npz --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_int8.npz
+{"out": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_int8.npz", "quant": "int8", "mb": 20.09, "params": 20306304}
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py bench --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_int8.npz --threads 4
+{
+  "numpy_fp32": {
+    "backend": "numpy",
+    "weights": "fp32",
+    "load_s": 0.081,
+    "prompt_tokens": 77,
+    "first_token_s": 0.0214,
+    "new_tokens": 64,
+    "tokens_per_s": 247.78,
+    "weight_mb": 77.4,
+    "peak_rss_mb": 527.4,
+    "machine": "x86_64",
+    "numpy": "2.4.6"
+  },
+  "numpy_int8": {
+    "backend": "numpy",
+    "weights": "int8",
+    "load_s": 0.026,
+    "prompt_tokens": 77,
+    "first_token_s": 0.029,
+    "new_tokens": 64,
+    "tokens_per_s": 159.14,
+    "weight_mb": 19.5,
+    "peak_rss_mb": 527.4,
+    "machine": "x86_64",
+    "numpy": "2.4.6"
+  }
+}
+[colab_train] == status
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py status --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --report /home/runner/work/HGAIMeow/HGAIMeow/work/reports --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports/status.json
+{
+  "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt",
+  "format": "pt",
+  "version": "hgai-v11",
+  "training": {
+    "succeeded": true,
+    "mode": "sft",
+    "step": 40,
+    "tokens_seen": 10741,
+    "best_val": 7.703186559677124,
+    "meaning": "run finished with a finite held-out loss; not a quality verdict"
+  },
+  "quality": {
+    "approved": false,
+    "forced": false,
+    "by": null,
+    "date": null,
+    "human_rubric": null,
+    "eval": null,
+    "meaning": "human rubric scored and accepted by run_hgai11.py approve",
+    "measured": {
+      "heldout_loss": 7.7666,
+      "facts": {
+        "pass": 144,
+        "total": 230,
+        "neural_share": 0.0
+      },
+      "abstain": {
+        "pass": 5,
+        "total": 5
+      },
+      "regression": {
+        "pass": 16,
+        "total": 18
+      },
+      "free_chat": {
+        "n": 30,
+        "neural_share": 0.0,
+        "distinct1": 0.5526,
+        "distinct2": 0.601,
+        "lang_match": 0.8,
+        "persona_rate": 0.8,
+        "unique_reply_rate": 0.533,
+        "avg_chars": 28.7
+      }
+    }
+  },
+  "deploy_allowed": false,
+  "model": {
+    "vocab_size": 16000,
+    "block_size": 512,
+    "n_embd": 384,
+    "n_layer": 8,
+    "n_head": 6
+  },
+  "next_step": "fill human_rubric.csv after `run_hgai11.py eval`, then `run_hgai11.py approve --by NAME`"
+}
+[colab_train] $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python scripts/github_release.py create --tag v11.9.9-pipeline-check --notes /home/runner/work/HGAIMeow/HGAIMeow/work/release/NOTES.md --dry-run /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_int8.npz /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_fp16.pt /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_spm.model /home/runner/work/HGAIMeow/HGAIMeow/work/release/eval_report.json /home/runner/work/HGAIMeow/HGAIMeow/work/release/questions.md /home/runner/work/HGAIMeow/HGAIMeow/work/release/status.json /home/runner/work/HGAIMeow/HGAIMeow/work/release/pretrain_log.jsonl /home/runner/work/HGAIMeow/HGAIMeow/work/release/sft_log.jsonl /home/runner/work/HGAIMeow/HGAIMeow/work/release/bench_npz.json
+{
+  "repo": "doubleduoYT/HGAIMeow",
+  "tag": "v11.9.9-pipeline-check",
+  "prerelease": true,
+  "target": "ccr-f27b1a57-lk8ug6",
+  "assets": [
+    {
+      "name": "hgai11_int8.npz",
+      "bytes": 21061079
+    },
+    {
+      "name": "hgai11_fp16.pt",
+      "bytes": 53713398
+    },
+    {
+      "name": "hgai11_spm.model",
+      "bytes": 515481
+    },
+    {
+      "name": "eval_report.json",
+      "bytes": 3451
+    },
+    {
+      "name": "questions.md",
+      "bytes": 11855
+    },
+    {
+      "name": "status.json",
+      "bytes": 1362
+    },
+    {
+      "name": "pretrain_log.jsonl",
+      "bytes": 575
+    },
+    {
+      "name": "sft_log.jsonl",
+      "bytes": 127
+    },
+    {
+      "name": "bench_npz.json",
+      "bytes": 581
+    },
+    {
+      "name": "SHA256SUMS"
+    }
+  ],
+  "dry_run": true
+}
+[colab_train] pipeline finished: wiki, external, sft-data, corpus, tokenizer, pack, pretrain, sft, eval, export, status, release
