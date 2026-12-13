@@ -48,6 +48,9 @@
 - OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0).
 - MBPP, Google Research (CC BY 4.0).
 
+`dolly_ko`는 Hub에서 이용 동의가 필요한(gated) 데이터셋이다. 동의한 계정의 `HF_TOKEN`이 없으면 받지 못하고
+건너뛴다(2026-12-13 GitHub Actions 확인). 받지 못한 데이터셋은 `MANIFEST.json`에 `skipped`와 이유로 남는다.
+
 이 데이터의 실제 라이선스는 받을 때 다시 확인한다. 위 표는 계획이고, 실제로 쓴 데이터와 라이선스는
 학습 실행마다 `MANIFEST.json`과 릴리즈 노트에 남는다.
 

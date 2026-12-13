@@ -123,8 +123,18 @@ def main():
             manifest[e["name"]] = rec
             print(e["name"], "skipped:", rec["reason"], file=sys.stderr)
             continue
-        ds = load_dataset(e["hf_id"], e.get("config"), split="train")
-        rows = list(CONVERTERS[e["kind"]](ds, e, rng))
+        try:
+            ds = load_dataset(e["hf_id"], e.get("config"), split="train")
+            rows = list(CONVERTERS[e["kind"]](ds, e, rng))
+        except Exception as exc:  # noqa: BLE001  one failing dataset must not stop the others
+            reason = f"{type(exc).__name__}: {str(exc)[:300]}"
+            if "gated" in str(exc).lower():
+                reason = ("gated on the Hub: accept the dataset terms on huggingface.co with your account and "
+                          "set HF_TOKEN (Colab secret) before running; " + reason)
+            rec.update(status="skipped", reason=reason)
+            manifest[e["name"]] = rec
+            print(e["name"], "skipped:", reason, file=sys.stderr)
+            continue
         rng.shuffle(rows)
         rows = rows[: e["max_examples"]]
         path = OUT / f"{e['name']}.jsonl"
@@ -137,6 +147,8 @@ def main():
         manifest[e["name"]] = rec
         print(e["name"], "ok", len(rows), lic)
     man_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ok = [k for k, v in manifest.items() if v.get("status") == "ok"]
+    print(f"datasets ready: {ok or 'none'}", file=sys.stderr)
 
 
 if __name__ == "__main__":
