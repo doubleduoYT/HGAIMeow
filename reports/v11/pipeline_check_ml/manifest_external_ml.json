@@ -1,0 +1,170 @@
+{
+  "oasst2_ml": {
+    "hf_id": "OpenAssistant/oasst2",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "volunteer-written conversations collected by the OpenAssistant project",
+    "commercial": "allowed under Apache-2.0",
+    "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+    "fetched": "2026-12-14T07:08:24+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "OpenAssistant/oasst2",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2024-01-11 06:09:29+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 120,
+    "chars_by_lang": {
+      "pt": 9241,
+      "ru": 19935,
+      "es": 19186,
+      "zh-Hans": 15399,
+      "ja": 3889,
+      "zh-Hant": 2327
+    },
+    "filter": {
+      "kept": {
+        "pt": 13,
+        "ru": 30,
+        "es": 30,
+        "zh-Hans": 30,
+        "ja": 11,
+        "zh-Hant": 6
+      },
+      "kept_total": 120,
+      "dropped": {
+        "truncated": 2,
+        "near_duplicate": 2,
+        "wrong_language": 1,
+        "overlaps_eval": 2,
+        "pii": 2,
+        "repetitive": 1
+      },
+      "dropped_total": 10
+    },
+    "converted": 3291,
+    "file": "data/external_ml/oasst2_ml.jsonl",
+    "sha256": "e7c2af41d3c5f5d2311395af099463c44a17f06389b179010c38550929d92130"
+  },
+  "aya": {
+    "hf_id": "CohereLabs/aya_dataset",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "prompts and completions written or re-annotated by volunteers of the Aya initiative (Cohere For AI)",
+    "commercial": "allowed under Apache-2.0",
+    "attribution": "Aya Dataset, Cohere For AI / Cohere Labs and Aya contributors (Apache-2.0)",
+    "fetched": "2026-12-14T07:08:39+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "CohereLabs/aya_dataset",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2025-04-15 08:51:55+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 240,
+    "chars_by_lang": {
+      "ja": 7310,
+      "zh-Hant": 4926,
+      "en": 15099,
+      "es": 11367,
+      "pt": 10292,
+      "zh-Hans": 4007,
+      "ru": 4853,
+      "ko": 1227
+    },
+    "filter": {
+      "kept": {
+        "ja": 40,
+        "zh-Hant": 27,
+        "en": 40,
+        "es": 40,
+        "pt": 40,
+        "zh-Hans": 40,
+        "ru": 9,
+        "ko": 4
+      },
+      "kept_total": 240,
+      "dropped": {
+        "wrong_language": 5,
+        "low_letters": 2,
+        "near_duplicate": 6,
+        "missing_context": 2,
+        "truncated": 2,
+        "repetitive": 1,
+        "duplicate": 1
+      },
+      "dropped_total": 19
+    },
+    "converted": 27423,
+    "file": "data/external_ml/aya.jsonl",
+    "sha256": "9f390fbd093526c62b16032b4081d52ba1d78402f246774f8a5267e9e2f0d491"
+  },
+  "kullm_v2_dolly": {
+    "hf_id": "nlpai-lab/kullm-v2",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "Korean translation of GPT4ALL, Vicuna (ShareGPT) and Dolly; only the Dolly part is used",
+    "commercial": "Dolly part: allowed under CC BY-SA 3.0. GPT4ALL and Vicuna parts are excluded: they are outputs of commercial LLMs (OpenAI) shared from ShareGPT, whose terms are unclear",
+    "attribution": "KULLM-v2, NLP&AI Lab, Korea University (Dolly-derived rows; Databricks Dolly 15k, CC BY-SA 3.0)",
+    "effective_license": "cc-by-sa-3.0 (the Dolly part inherits the Dolly license whatever the card says)",
+    "fetched": "2026-12-14T07:08:48+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "nlpai-lab/kullm-v2",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2023-06-01 05:45:04+00:00",
+      "card_mentions": [
+        "deepl"
+      ]
+    },
+    "status": "ok",
+    "examples": 120,
+    "chars_by_lang": {
+      "ko": 31868
+    },
+    "filter": {
+      "kept": {
+        "ko": 120
+      },
+      "kept_total": 120,
+      "dropped": {
+        "wrong_language": 2,
+        "truncated": 1,
+        "low_letters": 1
+      },
+      "dropped_total": 4
+    },
+    "id_prefixes_seen": {
+      "vicuna": 85619,
+      "alpaca": 52002,
+      "dolly": 15009
+    },
+    "converted": 13853,
+    "file": "data/external_ml/kullm_v2_dolly.jsonl",
+    "sha256": "fa0a46d66a6bb5f77ba882310b7c71f71b1fc80edae8818bad743a0ce05eea3b"
+  }
+}

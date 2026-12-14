@@ -1,0 +1,57 @@
+{
+  "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_sft.pt",
+  "format": "pt",
+  "version": "hgai-v11",
+  "training": {
+    "succeeded": true,
+    "mode": "sft",
+    "step": 40,
+    "tokens_seen": 25895,
+    "best_val": 8.00602867603302,
+    "meaning": "run finished with a finite held-out loss; not a quality verdict"
+  },
+  "quality": {
+    "approved": false,
+    "forced": false,
+    "by": null,
+    "date": null,
+    "human_rubric": null,
+    "eval": null,
+    "meaning": "human rubric scored and accepted by run_hgai11.py approve",
+    "measured": {
+      "heldout_loss": 7.6732,
+      "facts": {
+        "pass": 144,
+        "total": 230,
+        "neural_share": 0.0
+      },
+      "abstain": {
+        "pass": 5,
+        "total": 5
+      },
+      "regression": {
+        "pass": 16,
+        "total": 18
+      },
+      "free_chat": {
+        "n": 30,
+        "neural_share": 0.0,
+        "distinct1": 0.5526,
+        "distinct2": 0.601,
+        "lang_match": 0.8,
+        "persona_rate": 0.8,
+        "unique_reply_rate": 0.533,
+        "avg_chars": 28.7
+      }
+    }
+  },
+  "deploy_allowed": false,
+  "model": {
+    "vocab_size": 32000,
+    "block_size": 512,
+    "n_embd": 384,
+    "n_layer": 8,
+    "n_head": 6
+  },
+  "next_step": "fill human_rubric.csv after `run_hgai11.py eval`, then `run_hgai11.py approve --by NAME`"
+}

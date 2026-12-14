@@ -1,0 +1,10 @@
+hgai-v11 pretrain params=26,450,304 block=512 device=cpu steps 0->120 tokens/step=4,096
+{"step": 34, "train_loss": 8.4113, "val_loss": 8.4225, "best_val": 8.4225, "lr": 0.0005777937489346749, "tokens_seen": 139264, "minutes": 3.7, "tokens_by_lang": {"ko": 52804, "en": 6498, "ja": 14021, "zh-Hans": 19064, "zh-Hant": 7722, "ru": 14754, "es": 12432, "pt": 11969}}
+time budget reached at step 34; resume with --resume
+{"step": 34, "total_steps": 120, "best_val": 8.422543621063232, "last_loss": 8.411270141601562, "tokens_seen": 139264, "params": 26450304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_pretrain.pt"}
+resume from /home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_pretrain.last.pt step=34
+hgai-v11 pretrain params=26,450,304 block=512 device=cpu steps 34->120 tokens/step=4,096
+{"step": 40, "train_loss": 8.1517, "val_loss": 8.3091, "best_val": 8.3091, "lr": 0.0005533117550541315, "tokens_seen": 163840, "minutes": 1.19, "tokens_by_lang": {"ko": 60826, "en": 6498, "ja": 17312, "zh-Hans": 25102, "zh-Hant": 9258, "ru": 15579, "es": 14681, "pt": 14584}}
+{"step": 80, "train_loss": 7.912, "val_loss": 7.8184, "best_val": 7.8184, "lr": 0.0002546724013694081, "tokens_seen": 327680, "minutes": 5.45, "tokens_by_lang": {"ko": 130943, "en": 12336, "ja": 33130, "zh-Hans": 46557, "zh-Hant": 18561, "ru": 30413, "es": 30773, "pt": 24967}}
+{"step": 120, "train_loss": 7.2772, "val_loss": 7.6588, "best_val": 7.6588, "lr": 6.0133228701252464e-05, "tokens_seen": 491520, "minutes": 9.69, "tokens_by_lang": {"ko": 201545, "en": 19097, "ja": 47970, "zh-Hans": 69164, "zh-Hant": 28212, "ru": 45374, "es": 41600, "pt": 38558}}
+{"step": 120, "total_steps": 120, "best_val": 7.6588266611099245, "last_loss": 7.277220249176025, "tokens_seen": 491520, "params": 26450304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_pretrain.pt"}

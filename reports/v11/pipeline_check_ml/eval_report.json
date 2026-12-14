@@ -1,0 +1,122 @@
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": true,
+    "backend": "torch",
+    "weights": "fp32",
+    "params": 26450304,
+    "checkpoint": {
+      "step": 40,
+      "mode": "sft",
+      "best_val": 8.00602867603302,
+      "tokens_seen": 25895,
+      "approved": null
+    },
+    "fallback": "v10",
+    "v10_model_loaded": false,
+    "external_model_required": false
+  },
+  "neural_mode": "on",
+  "heldout_loss": 7.6732,
+  "facts": {
+    "pass": 144,
+    "total": 230,
+    "neural_share": 0.0,
+    "fails": [
+      {
+        "q": "테라리아와 마인크래프트는 뭐가 달라?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "How is Terraria different from Minecraft?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "스타듀 밸리는 어떤 게임이야?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Stardew Valley?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Why do seasons matter in Stardew Valley?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Can you play Stardew Valley together?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "언더테일은 어떤 게임이야?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Undertale?",
+        "a": "Unity is a game engine used to build interactive 2D and 3D games, meow.",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is the MERCY option in Undertale?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Does Undertale have different routes?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "델타룬은 무슨 게임이야?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "What is Deltarune?",
+        "a": "DNS translates domain names into IP addresses and other network records, meow.",
+        "route": "fallback-free"
+      },
+      {
+        "q": "Is Deltarune a sequel to Undertale?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "How does combat in Deltarune work?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      },
+      {
+        "q": "할로우 나이트는 어떤 게임이야?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+        "route": "fallback-free"
+      }
+    ]
+  },
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 16,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.0,
+    "distinct1": 0.5526,
+    "distinct2": 0.601,
+    "lang_match": 0.8,
+    "persona_rate": 0.8,
+    "unique_reply_rate": 0.533,
+    "avg_chars": 28.7
+  }
+}

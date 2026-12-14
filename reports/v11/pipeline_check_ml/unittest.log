@@ -1,7 +1,7 @@
-................................../home/runner/work/HGAIMeow/HGAIMeow/hgai11/evaluate.py:132: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_hdqczat4/rep/human_rubric.csv' mode='r' encoding='utf-8'>
+................................../home/runner/work/HGAIMeow/HGAIMeow/hgai11/evaluate.py:132: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_gd7nl5wj/rep/human_rubric.csv' mode='r' encoding='utf-8'>
   rows = list(csv.DictReader(Path(path).open(encoding="utf-8")))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/runner/work/HGAIMeow/HGAIMeow/test_v11.py:188: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_hdqczat4/rep/human_rubric.csv' mode='r' encoding='utf-8'>
+/home/runner/work/HGAIMeow/HGAIMeow/test_v11.py:188: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_gd7nl5wj/rep/human_rubric.csv' mode='r' encoding='utf-8'>
   rows = list(csv.DictReader(path.open(encoding="utf-8")))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ...............................................aya ok 11 {'ko': 3, 'ja': 1, 'zh-Hant': 4, 'es': 1, 'ru': 2}
@@ -25,25 +25,8 @@ kullm_v2_dolly usable
 fineweb2 usable
 fineweb2_hq usable
 fineweb_en usable
-..............E...
-======================================================================
-ERROR: test_audit_detects_weak_language (test_v11_multilingual.TokAuditTest.test_audit_detects_weak_language)
+..................
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/home/runner/work/HGAIMeow/HGAIMeow/test_v11_multilingual.py", line 113, in test_audit_detects_weak_language
-    rep = tokaudit.audit(tok, {"ko": SAMPLES["ko"], "zh-Hans": SAMPLES["zh-Hans"]})
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/HGAIMeow/HGAIMeow/hgai11/tokaudit.py", line 93, in audit
-    out = {"tokenizer": tokenizer_info(tok), "languages": {}}
-                        ^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/HGAIMeow/HGAIMeow/hgai11/tokaudit.py", line 40, in tokenizer_info
-    from sentencepiece import sentencepiece_model_pb2 as pb  # type: ignore
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/sentencepiece/sentencepiece_model_pb2.py", line 7, in <module>
-    from google.protobuf import descriptor as _descriptor
-ModuleNotFoundError: No module named 'google'
+Ran 102 tests in 90.449s
 
-----------------------------------------------------------------------
-Ran 102 tests in 78.842s
-
-FAILED (errors=1)
+OK

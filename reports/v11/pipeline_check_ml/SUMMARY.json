@@ -1,12 +1,184 @@
 {
-  "run_id": "49231222472",
-  "sha": "4a05712af29230ce88732a5c92bf92e8c9f24aea",
-  "stages_done": [],
-  "session1_stopped_early": false,
-  "resumed_from_checkpoint": false,
-  "datasets": {},
-  "pretrain_tokens_by_lang": null,
-  "sft_tokens_by_lang": null,
-  "ko_en_regression": null,
-  "release_dry_run": false
+  "run_id": "49231683018",
+  "sha": "af480e3605e413143561c3ad972ab371c108b0e5",
+  "stages_done": [
+    "wiki",
+    "external",
+    "sft-data",
+    "corpus",
+    "tokenizer",
+    "pack",
+    "pretrain",
+    "sft",
+    "eval",
+    "export",
+    "status"
+  ],
+  "session1_stopped_early": true,
+  "resumed_from_checkpoint": true,
+  "datasets": {
+    "dolly_ko": {
+      "status": "skipped",
+      "examples": null,
+      "kept_by_lang": null,
+      "reason": "optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)"
+    },
+    "dolly_en": {
+      "status": "ok",
+      "examples": 60,
+      "kept_by_lang": {
+        "en": 60
+      },
+      "reason": null
+    },
+    "oasst2": {
+      "status": "ok",
+      "examples": 80,
+      "kept_by_lang": {
+        "en": 80
+      },
+      "reason": null
+    },
+    "oasst2_ml": {
+      "status": "ok",
+      "examples": 120,
+      "kept_by_lang": {
+        "pt": 13,
+        "ru": 30,
+        "es": 30,
+        "zh-Hans": 30,
+        "ja": 11,
+        "zh-Hant": 6
+      },
+      "reason": null
+    },
+    "mbpp": {
+      "status": "ok",
+      "examples": 12,
+      "kept_by_lang": {
+        "en": 12
+      },
+      "reason": null
+    },
+    "aya": {
+      "status": "ok",
+      "examples": 240,
+      "kept_by_lang": {
+        "ja": 40,
+        "zh-Hant": 27,
+        "en": 40,
+        "es": 40,
+        "pt": 40,
+        "zh-Hans": 40,
+        "ru": 9,
+        "ko": 4
+      },
+      "reason": null
+    },
+    "kullm_v2_dolly": {
+      "status": "ok",
+      "examples": 120,
+      "kept_by_lang": {
+        "ko": 120
+      },
+      "reason": null
+    },
+    "fineweb2": {
+      "status": "ok",
+      "examples": 5200,
+      "kept_by_lang": {
+        "ko": 800,
+        "ja": 800,
+        "zh-Hant": 400,
+        "zh-Hans": 800,
+        "ru": 800,
+        "es": 800,
+        "pt": 800
+      },
+      "reason": null
+    },
+    "fineweb2_hq": {
+      "status": "ok",
+      "examples": 4400,
+      "kept_by_lang": {
+        "ja": 800,
+        "zh-Hans": 800,
+        "zh-Hant": 400,
+        "ru": 800,
+        "es": 800,
+        "pt": 800
+      },
+      "reason": null
+    },
+    "fineweb_en": {
+      "status": "ok",
+      "examples": 600,
+      "kept_by_lang": {
+        "en": 600
+      },
+      "reason": null
+    }
+  },
+  "pretrain_tokens_by_lang": {
+    "ko": 201545,
+    "en": 19097,
+    "ja": 47970,
+    "zh-Hans": 69164,
+    "zh-Hant": 28212,
+    "ru": 45374,
+    "es": 41600,
+    "pt": 38558
+  },
+  "sft_tokens_by_lang": {
+    "ru": 2973,
+    "ko": 6970,
+    "es": 2717,
+    "pt": 1539,
+    "en": 4182,
+    "zh-Hant": 2542,
+    "zh-Hans": 3536,
+    "ja": 1436
+  },
+  "ko_en_regression": {
+    "baseline": "baseline/hgai11_fp16.pt",
+    "by_lang": {
+      "ko": {
+        "bits_per_char": {
+          "candidate": 5.5338,
+          "baseline": 5.8255,
+          "change_pct": -5.01
+        },
+        "lang_match": {
+          "candidate": 1.0,
+          "baseline": 1.0
+        },
+        "neural_share": {
+          "candidate": 0.0,
+          "baseline": 0.464
+        }
+      },
+      "en": {
+        "bits_per_char": {
+          "candidate": 3.8431,
+          "baseline": 3.8922,
+          "change_pct": -1.26
+        },
+        "lang_match": {
+          "candidate": 0.333,
+          "baseline": 0.333
+        },
+        "neural_share": {
+          "candidate": 0.0,
+          "baseline": 0.056
+        }
+      }
+    },
+    "regression_tests": {
+      "candidate": 0.8889,
+      "baseline": 0.7778
+    },
+    "degraded": false,
+    "degraded_reasons": []
+  },
+  "release_dry_run": true
 }

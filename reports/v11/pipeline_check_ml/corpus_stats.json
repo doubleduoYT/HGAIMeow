@@ -1,0 +1,149 @@
+{
+  "path": "/home/runner/work/HGAIMeow/HGAIMeow/build_local_ml/corpus.jsonl",
+  "documents": 12768,
+  "characters": 31562562,
+  "by_lang": {
+    "en": {
+      "available_docs": 830,
+      "available_chars": 1666211,
+      "kept_docs": 830,
+      "kept_chars": 1666211,
+      "share": 0.0528,
+      "target_share": 0.15000000000000002
+    },
+    "es": {
+      "available_docs": 1592,
+      "available_chars": 4837772,
+      "kept_docs": 1309,
+      "kept_chars": 3938848,
+      "share": 0.1248,
+      "target_share": 0.10000000000000002
+    },
+    "ja": {
+      "available_docs": 1586,
+      "available_chars": 2538074,
+      "kept_docs": 1586,
+      "kept_chars": 2538074,
+      "share": 0.0804,
+      "target_share": 0.10000000000000002
+    },
+    "ko": {
+      "available_docs": 5195,
+      "available_chars": 15804697,
+      "kept_docs": 4258,
+      "kept_chars": 11816758,
+      "share": 0.3744,
+      "target_share": 0.30000000000000004
+    },
+    "pt": {
+      "available_docs": 1585,
+      "available_chars": 4395947,
+      "kept_docs": 1431,
+      "kept_chars": 3938679,
+      "share": 0.1248,
+      "target_share": 0.10000000000000002
+    },
+    "ru": {
+      "available_docs": 1586,
+      "available_chars": 6421468,
+      "kept_docs": 984,
+      "kept_chars": 3938880,
+      "share": 0.1248,
+      "target_share": 0.10000000000000002
+    },
+    "zh-Hans": {
+      "available_docs": 1576,
+      "available_chars": 2550027,
+      "kept_docs": 1576,
+      "kept_chars": 2550027,
+      "share": 0.0808,
+      "target_share": 0.10000000000000002
+    },
+    "zh-Hant": {
+      "available_docs": 794,
+      "available_chars": 1175085,
+      "kept_docs": 794,
+      "kept_chars": 1175085,
+      "share": 0.0372,
+      "target_share": 0.05000000000000001
+    }
+  },
+  "kept_by_source": {
+    "hgaim-local": 1732,
+    "web:fineweb_en": 592,
+    "web:fineweb2_hq": 3847,
+    "web:fineweb2": 4433,
+    "kowiki": 2164
+  },
+  "filter_by_source": {
+    "kowiki": {
+      "kept": {
+        "ko": 2916
+      },
+      "kept_total": 2916,
+      "dropped": {
+        "too_long": 14,
+        "boilerplate": 5,
+        "near_duplicate": 62,
+        "repetitive": 2,
+        "overlaps_eval": 1
+      },
+      "dropped_total": 84
+    },
+    "hgaim-local": {
+      "kept": {
+        "ko": 1494,
+        "en": 238
+      },
+      "kept_total": 1732,
+      "dropped": {},
+      "dropped_total": 0
+    },
+    "web:fineweb2": {
+      "kept": {
+        "ko": 785,
+        "ja": 788,
+        "zh-Hant": 396,
+        "zh-Hans": 792,
+        "ru": 795,
+        "es": 794,
+        "pt": 788
+      },
+      "kept_total": 5138,
+      "dropped": {
+        "near_duplicate": 37,
+        "boilerplate": 21,
+        "too_short": 3,
+        "repetitive": 1
+      },
+      "dropped_total": 62
+    },
+    "web:fineweb2_hq": {
+      "kept": {
+        "ja": 798,
+        "zh-Hans": 784,
+        "zh-Hant": 398,
+        "ru": 791,
+        "es": 798,
+        "pt": 797
+      },
+      "kept_total": 4366,
+      "dropped": {
+        "boilerplate": 8,
+        "duplicate": 14,
+        "near_duplicate": 12
+      },
+      "dropped_total": 34
+    },
+    "web:fineweb_en": {
+      "kept": {
+        "en": 592
+      },
+      "kept_total": 592,
+      "dropped": {
+        "near_duplicate": 8
+      },
+      "dropped_total": 8
+    }
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "fineweb2": {
+    "hf_id": "HuggingFaceFW/fineweb-2",
+    "expected_license": [
+      "odc-by"
+    ],
+    "use": "pretrain",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "CommonCrawl web pages (2013-2024 dumps), filtered by Hugging Face",
+    "commercial": "ODC-By 1.0 permits commercial use of the database; the text stays the authors' and the CommonCrawl terms of use apply. Used only for pretraining, never redistributed",
+    "attribution": "FineWeb-2, Hugging Face (ODC-By 1.0), built from CommonCrawl",
+    "fetched": "2026-12-14T07:08:54+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-10-27 18:32:07+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "cmn_Hani",
+        "jpn_Jpan",
+        "kor_Hang",
+        "por_Latn",
+        "rus_Cyrl",
+        "spa_Latn"
+      ],
+      "configs_missing": []
+    },
+    "status": "ok",
+    "examples": 5200,
+    "chars_by_lang": {
+      "ko": 931724,
+      "ja": 1239407,
+      "zh-Hant": 474048,
+      "zh-Hans": 1214967,
+      "ru": 2700727,
+      "es": 2469340,
+      "pt": 2170226
+    },
+    "filter": {
+      "kept": {
+        "ko": 800,
+        "ja": 800,
+        "zh-Hant": 400,
+        "zh-Hans": 800,
+        "ru": 800,
+        "es": 800,
+        "pt": 800
+      },
+      "kept_total": 5200,
+      "dropped": {
+        "too_short": 193,
+        "repetitive": 91,
+        "boilerplate": 805,
+        "truncated": 251,
+        "near_duplicate": 254,
+        "mojibake": 59,
+        "too_long": 23,
+        "wrong_language": 10,
+        "overlaps_eval": 1
+      },
+      "dropped_total": 1687
+    },
+    "configs": {
+      "kor_Hang": {
+        "scanned": 1105,
+        "kept": {
+          "ko": 800
+        }
+      },
+      "jpn_Jpan": {
+        "scanned": 1191,
+        "kept": {
+          "ja": 800
+        }
+      },
+      "cmn_Hani": {
+        "scanned": 2618,
+        "kept": {
+          "zh-Hant": 400,
+          "zh-Hans": 800
+        }
+      },
+      "rus_Cyrl": {
+        "scanned": 936,
+        "kept": {
+          "ru": 800
+        }
+      },
+      "spa_Latn": {
+        "scanned": 951,
+        "kept": {
+          "es": 800
+        }
+      },
+      "por_Latn": {
+        "scanned": 992,
+        "kept": {
+          "pt": 800
+        }
+      }
+    },
+    "file": "data/external_pretrain/fineweb2.jsonl",
+    "sha256": "a4d76a5dfdf013bfe0febe0213034c62095dfdb886ad66a912fceec1901a04e1"
+  },
+  "fineweb2_hq": {
+    "hf_id": "epfml/FineWeb2-HQ",
+    "expected_license": [
+      "odc-by"
+    ],
+    "use": "pretrain",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "top-quality subset of FineWeb-2 selected by an EPFL classifier (CommonCrawl)",
+    "commercial": "ODC-By 1.0, same terms as FineWeb-2",
+    "attribution": "FineWeb2-HQ, EPFL (ODC-By 1.0), derived from FineWeb-2 / CommonCrawl",
+    "fetched": "2026-12-14T07:10:37+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "epfml/FineWeb2-HQ",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-02-19 21:39:01+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "cmn_Hani",
+        "jpn_Jpan",
+        "por_Latn",
+        "rus_Cyrl",
+        "spa_Latn"
+      ],
+      "configs_missing": [
+        "kor_Hang"
+      ]
+    },
+    "status": "ok",
+    "examples": 4400,
+    "chars_by_lang": {
+      "ja": 1313113,
+      "zh-Hans": 1405151,
+      "zh-Hant": 704987,
+      "ru": 3830932,
+      "es": 2413498,
+      "pt": 2278464
+    },
+    "filter": {
+      "kept": {
+        "ja": 800,
+        "zh-Hans": 800,
+        "zh-Hant": 400,
+        "ru": 800,
+        "es": 800,
+        "pt": 800
+      },
+      "kept_total": 4400,
+      "dropped": {
+        "duplicate": 888,
+        "mojibake": 49,
+        "boilerplate": 389,
+        "too_short": 349,
+        "near_duplicate": 319,
+        "truncated": 248,
+        "repetitive": 48,
+        "overlaps_eval": 1,
+        "too_long": 34,
+        "wrong_language": 5
+      },
+      "dropped_total": 2330
+    },
+    "configs": {
+      "kor_Hang": "missing",
+      "jpn_Jpan": {
+        "scanned": 1316,
+        "kept": {
+          "ja": 800
+        }
+      },
+      "cmn_Hani": {
+        "scanned": 3122,
+        "kept": {
+          "zh-Hans": 800,
+          "zh-Hant": 400
+        }
+      },
+      "rus_Cyrl": {
+        "scanned": 1173,
+        "kept": {
+          "ru": 800
+        }
+      },
+      "spa_Latn": {
+        "scanned": 1055,
+        "kept": {
+          "es": 800
+        }
+      },
+      "por_Latn": {
+        "scanned": 1082,
+        "kept": {
+          "pt": 800
+        }
+      }
+    },
+    "file": "data/external_pretrain/fineweb2_hq.jsonl",
+    "sha256": "f0263f3a9a41c7af531f76ba8034a4368192dd5346f40fdcf9335e2d1a3e5298"
+  },
+  "fineweb_en": {
+    "hf_id": "HuggingFaceFW/fineweb",
+    "expected_license": [
+      "odc-by"
+    ],
+    "use": "pretrain",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "CommonCrawl web pages, filtered by Hugging Face (English)",
+    "commercial": "ODC-By 1.0, same terms as FineWeb-2",
+    "attribution": "FineWeb, Hugging Face (ODC-By 1.0), built from CommonCrawl",
+    "fetched": "2026-12-14T07:12:27+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-07-11 20:16:53+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "sample-10BT"
+      ],
+      "configs_missing": []
+    },
+    "status": "ok",
+    "examples": 600,
+    "chars_by_lang": {
+      "en": 1675258
+    },
+    "filter": {
+      "kept": {
+        "en": 600
+      },
+      "kept_total": 600,
+      "dropped": {
+        "boilerplate": 13,
+        "truncated": 36,
+        "near_duplicate": 46,
+        "wrong_language": 1,
+        "too_long": 2,
+        "repetitive": 4,
+        "overlaps_eval": 2,
+        "too_short": 1
+      },
+      "dropped_total": 105
+    },
+    "configs": {
+      "sample-10BT": {
+        "scanned": 706,
+        "kept": {
+          "en": 600
+        }
+      }
+    },
+    "file": "data/external_pretrain/fineweb_en.jsonl",
+    "sha256": "33560f9fc8a082d57f21f04ad36428e8a7d5fc14a2aa1ca1c88d71fc7ac7a5e9"
+  }
+}

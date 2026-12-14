@@ -1,0 +1,479 @@
+{
+  "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_sft.pt",
+  "heldout_texts": {
+    "zh-Hant": 6,
+    "zh-Hans": 23,
+    "ko": 60,
+    "en": 28,
+    "ru": 6,
+    "ja": 10,
+    "pt": 9,
+    "es": 10
+  },
+  "settings": {
+    "neural": "on",
+    "max_seconds": 12.0,
+    "max_new_tokens": 80
+  },
+  "perplexity": {
+    "zh-Hant": {
+      "texts": 6,
+      "tokens": 1911,
+      "chars": 2421,
+      "token_ppl": 4049.21,
+      "bits_per_char": 9.459,
+      "chars_per_token": 1.267,
+      "top1_acc": 0.0398
+    },
+    "zh-Hans": {
+      "texts": 23,
+      "tokens": 8143,
+      "chars": 11058,
+      "token_ppl": 3196.58,
+      "bits_per_char": 8.5733,
+      "chars_per_token": 1.358,
+      "top1_acc": 0.0608
+    },
+    "ko": {
+      "texts": 60,
+      "tokens": 5055,
+      "chars": 9791,
+      "token_ppl": 1684.75,
+      "bits_per_char": 5.5338,
+      "chars_per_token": 1.937,
+      "top1_acc": 0.0908
+    },
+    "en": {
+      "texts": 28,
+      "tokens": 2582,
+      "chars": 7160,
+      "token_ppl": 1614.78,
+      "bits_per_char": 3.8431,
+      "chars_per_token": 2.773,
+      "top1_acc": 0.0883
+    },
+    "ru": {
+      "texts": 6,
+      "tokens": 2578,
+      "chars": 8007,
+      "token_ppl": 2438.67,
+      "bits_per_char": 3.6227,
+      "chars_per_token": 3.106,
+      "top1_acc": 0.0625
+    },
+    "ja": {
+      "texts": 10,
+      "tokens": 3003,
+      "chars": 4672,
+      "token_ppl": 3248.8,
+      "bits_per_char": 7.4983,
+      "chars_per_token": 1.556,
+      "top1_acc": 0.0559
+    },
+    "pt": {
+      "texts": 9,
+      "tokens": 1536,
+      "chars": 5120,
+      "token_ppl": 1819.63,
+      "bits_per_char": 3.2488,
+      "chars_per_token": 3.333,
+      "top1_acc": 0.0352
+    },
+    "es": {
+      "texts": 10,
+      "tokens": 2759,
+      "chars": 9963,
+      "token_ppl": 1432.35,
+      "bits_per_char": 2.9033,
+      "chars_per_token": 3.611,
+      "top1_acc": 0.0489
+    }
+  },
+  "dialogue": {
+    "en": {
+      "prompts": 18,
+      "neural_raw": {
+        "generated": 18,
+        "lang_match": 0.111,
+        "passed_checks": 0.0,
+        "repetitive": 0.056,
+        "cat_style": 0.0,
+        "distinct2": 0.142,
+        "fail_reasons": {
+          "invented_names_or_numbers": 18,
+          "low_confidence": 16,
+          "language_mismatch": 15,
+          "off_topic": 13,
+          "ungrounded_info": 6,
+          "drops_card_names": 4
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "v10": 18
+        },
+        "lang_match": 0.333,
+        "lang_match_neural": null,
+        "lang_match_fallback": 0.333,
+        "cat_style": 0.333,
+        "mean_seconds": 2.19,
+        "max_seconds": 2.285,
+        "time_budget_hits": 0
+      }
+    },
+    "es": {
+      "prompts": 6,
+      "neural_raw": {
+        "generated": 6,
+        "lang_match": 0.167,
+        "passed_checks": 0.0,
+        "repetitive": 0.333,
+        "cat_style": 0.0,
+        "distinct2": 0.296,
+        "fail_reasons": {
+          "low_confidence": 6,
+          "language_mismatch": 6,
+          "invented_names_or_numbers": 6,
+          "off_topic": 5,
+          "repeated_chars": 1,
+          "stutter": 1
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 2,
+          "ml-limited": 4
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.096,
+        "max_seconds": 2.175,
+        "time_budget_hits": 0
+      }
+    },
+    "ja": {
+      "prompts": 6,
+      "neural_raw": {
+        "generated": 6,
+        "lang_match": 0.0,
+        "passed_checks": 0.0,
+        "repetitive": 0.333,
+        "cat_style": 0.0,
+        "distinct2": 0.283,
+        "fail_reasons": {
+          "low_confidence": 6,
+          "language_mismatch": 6,
+          "invented_names_or_numbers": 6,
+          "stutter": 2,
+          "repeated_chars": 1
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 1,
+          "ml-limited": 5
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.169,
+        "max_seconds": 2.184,
+        "time_budget_hits": 0
+      }
+    },
+    "ko": {
+      "prompts": 28,
+      "neural_raw": {
+        "generated": 28,
+        "lang_match": 1.0,
+        "passed_checks": 0.0,
+        "repetitive": 0.143,
+        "cat_style": 0.0,
+        "distinct2": 0.097,
+        "fail_reasons": {
+          "low_confidence": 28,
+          "invented_names_or_numbers": 28,
+          "off_topic": 19,
+          "drops_card_content": 9,
+          "ungrounded_info": 4,
+          "stutter": 3
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "v10": 24,
+          "card": 4
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.228,
+        "max_seconds": 2.529,
+        "time_budget_hits": 0
+      }
+    },
+    "pt": {
+      "prompts": 6,
+      "neural_raw": {
+        "generated": 6,
+        "lang_match": 0.167,
+        "passed_checks": 0.0,
+        "repetitive": 0.333,
+        "cat_style": 0.0,
+        "distinct2": 0.267,
+        "fail_reasons": {
+          "low_confidence": 6,
+          "language_mismatch": 6,
+          "off_topic": 6,
+          "invented_names_or_numbers": 6,
+          "repeated_chars": 1,
+          "stutter": 1
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 2,
+          "ml-limited": 4
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.156,
+        "max_seconds": 2.184,
+        "time_budget_hits": 0
+      }
+    },
+    "ru": {
+      "prompts": 6,
+      "neural_raw": {
+        "generated": 6,
+        "lang_match": 0.167,
+        "passed_checks": 0.0,
+        "repetitive": 0.333,
+        "cat_style": 0.0,
+        "distinct2": 0.314,
+        "fail_reasons": {
+          "low_confidence": 6,
+          "invented_names_or_numbers": 6,
+          "language_mismatch": 5,
+          "stutter": 2
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 1,
+          "ml-limited": 5
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.174,
+        "max_seconds": 2.322,
+        "time_budget_hits": 0
+      }
+    },
+    "zh-Hans": {
+      "prompts": 6,
+      "neural_raw": {
+        "generated": 6,
+        "lang_match": 0.0,
+        "passed_checks": 0.0,
+        "repetitive": 0.0,
+        "cat_style": 0.0,
+        "distinct2": 0.298,
+        "fail_reasons": {
+          "low_confidence": 6,
+          "language_mismatch": 6,
+          "invented_names_or_numbers": 6
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 1,
+          "ml-limited": 5
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.047,
+        "max_seconds": 2.17,
+        "time_budget_hits": 0
+      }
+    },
+    "zh-Hant": {
+      "prompts": 5,
+      "neural_raw": {
+        "generated": 5,
+        "lang_match": 0.0,
+        "passed_checks": 0.0,
+        "repetitive": 0.2,
+        "cat_style": 0.0,
+        "distinct2": 0.33,
+        "fail_reasons": {
+          "low_confidence": 5,
+          "language_mismatch": 5,
+          "invented_names_or_numbers": 5,
+          "repeated_chars": 1
+        }
+      },
+      "final": {
+        "neural_share": 0.0,
+        "fallback_share": 1.0,
+        "fallback_kinds": {
+          "ml-intent": 2,
+          "ml-limited": 3
+        },
+        "lang_match": 1.0,
+        "lang_match_neural": null,
+        "lang_match_fallback": 1.0,
+        "cat_style": 1.0,
+        "mean_seconds": 2.142,
+        "max_seconds": 2.194,
+        "time_budget_hits": 0
+      }
+    }
+  },
+  "regression": {
+    "tests": 18,
+    "passed": 16,
+    "pass_rate": 0.8889,
+    "failures": [
+      {
+        "q": "사과 5개 중 2개 먹었어. 몇 개 남아?",
+        "a": "잘 모르겠다냥 새로 배우고 싶다냥 :3"
+      },
+      {
+        "q": "파이썬 코드 짜봐",
+        "a": "간단한 파이썬 예시는 print(\"안녕냥!\") 같은 코드부터 만들 수 있다냥"
+      }
+    ]
+  },
+  "ko_en_regression": {
+    "baseline": "baseline/hgai11_fp16.pt",
+    "by_lang": {
+      "ko": {
+        "bits_per_char": {
+          "candidate": 5.5338,
+          "baseline": 5.8255,
+          "change_pct": -5.01
+        },
+        "lang_match": {
+          "candidate": 1.0,
+          "baseline": 1.0
+        },
+        "neural_share": {
+          "candidate": 0.0,
+          "baseline": 0.464
+        }
+      },
+      "en": {
+        "bits_per_char": {
+          "candidate": 3.8431,
+          "baseline": 3.8922,
+          "change_pct": -1.26
+        },
+        "lang_match": {
+          "candidate": 0.333,
+          "baseline": 0.333
+        },
+        "neural_share": {
+          "candidate": 0.0,
+          "baseline": 0.056
+        }
+      }
+    },
+    "regression_tests": {
+      "candidate": 0.8889,
+      "baseline": 0.7778
+    },
+    "degraded": false,
+    "degraded_reasons": []
+  },
+  "quantization": {
+    "top1_agreement": 0.989,
+    "positions": 26062,
+    "bits_per_char_fp32": {
+      "zh-Hant": 9.459,
+      "zh-Hans": 8.5751,
+      "ko": 5.4449,
+      "en": 3.875,
+      "ru": 3.6227,
+      "ja": 7.4983,
+      "pt": 3.2488,
+      "es": 2.9033
+    },
+    "bits_per_char_int8": {
+      "zh-Hant": 9.4589,
+      "zh-Hans": 8.5753,
+      "ko": 5.4443,
+      "en": 3.8751,
+      "ru": 3.6228,
+      "ja": 7.498,
+      "pt": 3.2488,
+      "es": 2.9034
+    },
+    "bits_per_char_delta_int8_minus_fp32": {
+      "zh-Hant": -0.0001,
+      "zh-Hans": 0.0002,
+      "ko": -0.0006,
+      "en": 0.0001,
+      "ru": 0.0001,
+      "ja": -0.0003,
+      "pt": 0.0,
+      "es": 0.0001
+    },
+    "speed_memory": {
+      "fp32": {
+        "backend": "numpy",
+        "weights": "fp32",
+        "load_s": 0.131,
+        "prompt_tokens": 77,
+        "first_token_s": 0.0324,
+        "new_tokens": 64,
+        "tokens_per_s": 143.65,
+        "weight_mb": 100.9,
+        "peak_rss_mb": 158.1,
+        "machine": "x86_64",
+        "numpy": "2.4.6"
+      },
+      "int8": {
+        "backend": "numpy",
+        "weights": "int8",
+        "load_s": 0.058,
+        "prompt_tokens": 77,
+        "first_token_s": 0.0484,
+        "new_tokens": 64,
+        "tokens_per_s": 73.9,
+        "weight_mb": 25.5,
+        "peak_rss_mb": 131.1,
+        "machine": "x86_64",
+        "numpy": "2.4.6"
+      }
+    },
+    "file_mb": {
+      "fp32": 101.6,
+      "int8": 26.2
+    }
+  }
+}
