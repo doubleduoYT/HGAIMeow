@@ -63,15 +63,16 @@
 | 이름 | 데이터셋 | Hub 라이선스 | 원본 출처 | 상업적 이용 | 쓰임 |
 |---|---|---|---|---|---|
 | `aya` | CohereLabs/aya_dataset | Apache-2.0 | Aya 프로젝트 자원봉사자가 직접 쓰거나 다시 주석한 문답 (Cohere For AI) | 가능 (Apache-2.0) | SFT, 8개 언어, 언어당 최대 2,000 |
-| `kullm_v2_dolly` | nlpai-lab/kullm-v2 | Apache-2.0 (카드 표기) | GPT4ALL·Vicuna(ShareGPT)·Dolly를 한국어로 번역한 데이터 | **Dolly 행만** 사용, 실효 라이선스 CC BY-SA 3.0 | SFT, 한국어 최대 6,000 |
+| `kullm_v2_dolly` | nlpai-lab/kullm-v2 | Apache-2.0 (카드 표기) | Vicuna(ShareGPT)·Alpaca·Dolly 등을 한국어로 번역한 데이터 (카드에 DeepL 번역 언급) | **Dolly 행만** 사용, 실효 라이선스 CC BY-SA 3.0 | SFT, 한국어 최대 6,000 |
 | `oasst2_ml` | OpenAssistant/oasst2 (ja, zh, ru, es, pt) | Apache-2.0 | OpenAssistant 자원봉사자 대화 | 가능 | SFT 여러 턴 대화 |
 | `fineweb2` | HuggingFaceFW/fineweb-2 (kor_Hang, jpn_Jpan, cmn_Hani, rus_Cyrl, spa_Latn, por_Latn) | ODC-By 1.0 | CommonCrawl 웹 문서를 Hugging Face가 정제 | 데이터베이스는 가능(ODC-By), 본문 저작권은 원저자·CommonCrawl 이용약관 적용 | **사전학습 전용**, 언어당 최대 40,000 문서 |
 | `fineweb2_hq` | epfml/FineWeb2-HQ | ODC-By 1.0 | FineWeb-2에서 EPFL 분류기로 고른 상위 품질 문서 | fineweb2와 같음 | 사전학습 전용. 한국어 구성이 없으면 기록하고 fineweb2만 사용 |
 | `fineweb_en` | HuggingFaceFW/fineweb (sample-10BT) | ODC-By 1.0 | CommonCrawl 영어 웹 문서 | fineweb2와 같음 | 사전학습 전용 (FineWeb-2에 영어가 없어서 추가) |
 
 판단 근거:
-- **KULLM-v2**: 카드는 Apache-2.0이지만 원본 중 GPT4ALL과 Vicuna(ShareGPT)는 OpenAI 모델의 출력을 모은 것이라
-  이용 조건이 불분명하다. 카드의 라이선스가 원본 약관보다 넓은 권리를 줄 수 없으므로 이 부분은 **제외**한다.
+- **KULLM-v2**: 카드는 Apache-2.0이지만 원본 중 Vicuna(ShareGPT 수집)와 Alpaca(OpenAI text-davinci-003 생성)는
+  OpenAI 모델의 출력이라 이용 조건이 불분명하다. 2026-12-14 Actions 실측 `id` 접두어: vicuna 85,619 / alpaca 52,002 /
+  dolly 15,009행. 카드의 라이선스가 원본 약관보다 넓은 권리를 줄 수 없으므로 이 부분은 **제외**한다.
   Dolly 부분은 원본(Databricks Dolly 15k)이 CC BY-SA 3.0이므로 그 조건(출처 표기, 동일조건 변경허락)을 따른다.
   행의 `id` 접두어(`dolly_...`)로 Dolly 행만 고르고, 실제로 본 접두어 분포를 `MANIFEST.json`의
   `id_prefixes_seen`에 남긴다. 접두어로 구분할 수 없으면 이 데이터셋 전체를 건너뛴다.
@@ -116,5 +117,5 @@
 | KorQuAD | CC BY-ND (변경 금지) |
 | 나무위키 덤프 | CC BY-NC-SA (비상업). 기본으로 넣지 않음 |
 | 상용 LLM 출력을 번역·수집한 데이터셋 (Alpaca/ShareGPT 계열) | 경쟁 모델 학습을 제한하는 약관이 있거나 라이선스가 불분명 |
-| KULLM-v2의 GPT4ALL·Vicuna 행 | OpenAI 모델 출력(ShareGPT 수집). 카드는 Apache-2.0이지만 원본 약관이 불분명해 기본 제외 |
+| KULLM-v2의 Vicuna·Alpaca 행 (dolly 외 전부) | OpenAI 모델 출력(ShareGPT 수집). 카드는 Apache-2.0이지만 원본 약관이 불분명해 기본 제외 |
 | 교사 모델 제안 (`teacher_reference.py`) | 사람이 검토해 `data/review/accepted.jsonl`에 넣은 것만 사용 |
