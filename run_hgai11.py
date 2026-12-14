@@ -52,35 +52,81 @@ def cmd_corpus(a):
     print(json.dumps(write_corpus(itertools.chain(*sources), a.out), ensure_ascii=False))
 
 
+def cmd_corpus_ml(a):
+    from hgai11.mlcorpus import build_ml_corpus
+    from hgai11.profiles import profile
+    prof = profile(a.profile)
+    stats = build_ml_corpus(a.out, wiki=a.wiki, max_wiki_docs=a.max_docs, pretrain_dirs=prof["pretrain_dirs"],
+                            budget=prof.get("lang_budget"), max_chars=a.max_chars, seed=a.seed)
+    print(json.dumps({k: v for k, v in stats.items() if k != "filter_by_source"}, ensure_ascii=False))
+
+
 def cmd_tokenizer(a):
     from hgai11.corpus import read_corpus
     from hgai11.sft_data import read_jsonl
     from hgai11.tokenizer import train_tokenizer
 
-    def texts():
-        yield from read_corpus(a.corpus)
+    def sft_texts():
         if a.sft_dir:
             for r in read_jsonl(Path(a.sft_dir) / "train.jsonl"):
                 yield "\n".join(m["content"] for m in r["messages"]) + ("\n" + r["context"] if r.get("context") else "")
-    path = train_tokenizer(texts(), a.out, vocab_size=a.vocab_size, max_sentences=a.max_sentences)
+
+    if a.balanced:
+        from hgai11.mlcorpus import balanced_sentences
+
+        def texts():
+            yield from balanced_sentences(a.corpus, a.max_sentences)
+            yield from sft_texts()
+    else:
+        def texts():
+            yield from read_corpus(a.corpus)
+            yield from sft_texts()
+    path = train_tokenizer(texts(), a.out, vocab_size=a.vocab_size, max_sentences=a.max_sentences,
+                           character_coverage=a.character_coverage)
     from hgai11.tokenizer import Tokenizer
-    print(json.dumps({"tokenizer": str(path), "vocab_size": Tokenizer(path).vocab_size}))
+    res = {"tokenizer": str(path), "vocab_size": Tokenizer(path).vocab_size,
+           "character_coverage": a.character_coverage, "balanced": a.balanced}
+    if a.balanced:
+        from hgai11.mlcorpus import balanced_sentences
+        res["sentences_by_lang"] = getattr(balanced_sentences, "last", None)
+    print(json.dumps(res, ensure_ascii=False))
 
 
 def cmd_pack(a):
     from hgai11.corpus import pack_tokens, read_corpus
     from hgai11.tokenizer import Tokenizer
-    print(json.dumps(pack_tokens(Tokenizer(a.tokenizer), read_corpus(a.corpus), a.out, a.val_every)))
+    if a.langs:
+        from hgai11.mlcorpus import read_corpus_records
+        docs = read_corpus_records(a.corpus)
+    else:
+        docs = read_corpus(a.corpus)
+    print(json.dumps(pack_tokens(Tokenizer(a.tokenizer), docs, a.out, a.val_every)))
+
+
+def cmd_tokaudit(a):
+    from hgai11 import tokaudit
+    samples = tokaudit.samples_from_files(a.samples, per_lang=a.per_lang)
+    rep = {}
+    for t in a.tokenizer:
+        r = tokaudit.audit(tokaudit.load_tokenizer(t), samples)
+        r["verdict"] = tokaudit.verdict(r)
+        rep[str(t)] = r
+    out = {"samples": {k: len(v) for k, v in samples.items()}, "tokenizers": rep}
+    if a.out:
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False))
 
 
 def cmd_sft_data(a):
     from hgai11.sft_data import build_sft, write_jsonl, write_mix
-    train, val, stats, info = build_sft(seed=a.seed, with_stats=True)
+    train, val, stats, info = build_sft(seed=a.seed, with_stats=True, profile=a.profile)
     write_jsonl(train, Path(a.out) / "train.jsonl")
     write_jsonl(val, Path(a.out) / "val.jsonl")
     write_mix(a.out, info)
     print(json.dumps({"train": len(train), "val": len(val), "sources": stats, "mix": info["mix"],
-                      "dropped_by_cap": info["dropped_by_cap"],
+                      "dropped_by_cap": info["dropped_by_cap"], "profile": a.profile,
+                      "removed_eval_overlap": info["removed_eval_overlap"], "examples_by_lang": info["examples_by_lang"],
                       "after": {k: v for k, v in info["after"].items() if k != "top_sentences"}}, ensure_ascii=False))
 
 
@@ -256,11 +302,29 @@ def main():
     p.add_argument("--out", default="data/build/corpus.jsonl")
     p.set_defaults(fn=cmd_corpus)
 
+    p = sub.add_parser("corpus-ml", help="multilingual pretraining corpus (pi-ml profile)")
+    p.add_argument("--wiki", help="kowiki-*-pages-articles.xml.bz2")
+    p.add_argument("--max-docs", type=int, default=None, help="Wikipedia documents to read")
+    p.add_argument("--max-chars", type=int, default=0, help="total character budget (0 = all available text)")
+    p.add_argument("--profile", default="pi-ml")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default="data/build_ml/corpus.jsonl")
+    p.set_defaults(fn=cmd_corpus_ml)
+
+    p = sub.add_parser("tokaudit", help="tokenizer coverage / compression / byte fallback per language")
+    p.add_argument("--tokenizer", nargs="+", required=True, help=".model, .pt or .npz")
+    p.add_argument("--samples", nargs="+", default=["data/ml"], help="JSONL files or directories")
+    p.add_argument("--per-lang", type=int, default=300)
+    p.add_argument("--out", default=None)
+    p.set_defaults(fn=cmd_tokaudit)
+
     p = sub.add_parser("tokenizer")
     p.add_argument("--corpus", default="data/build/corpus.jsonl")
     p.add_argument("--sft-dir", default="data/build/sft")
     p.add_argument("--vocab-size", type=int, default=16000)
     p.add_argument("--max-sentences", type=int, default=2_000_000)
+    p.add_argument("--character-coverage", type=float, default=0.9995)
+    p.add_argument("--balanced", action="store_true", help="flatten language shares (corpus with a lang field)")
     p.add_argument("--out", default="data/build/hgai11_spm")
     p.set_defaults(fn=cmd_tokenizer)
 
@@ -269,11 +333,13 @@ def main():
     p.add_argument("--tokenizer", default="data/build/hgai11_spm.model")
     p.add_argument("--out", default="data/build/pretrain")
     p.add_argument("--val-every", type=int, default=200)
+    p.add_argument("--langs", action="store_true", help="corpus has a lang field: per-language token counts")
     p.set_defaults(fn=cmd_pack)
 
     p = sub.add_parser("sft-data")
     p.add_argument("--out", default="data/build/sft")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--profile", default="pi", choices=["pi", "pi-ml"])
     p.set_defaults(fn=cmd_sft_data)
 
     for name, fn, defaults in (("pretrain", cmd_pretrain, dict(data="data/build/pretrain", out="checkpoints/hgai11_pretrain.pt", lr=6e-4, batch_size=16)),
@@ -304,6 +370,8 @@ def main():
         p.add_argument("--save-every-minutes", type=float, default=0.0,
                        help="write the resumable .last.pt at least this often (0 = only at evals)")
         p.add_argument("--keep-every", type=int, default=0, help="keep a weights-only .stepN.pt snapshot every N steps")
+        p.add_argument("--max-epochs", type=float, default=0.0,
+                       help="SFT: limit expected repeats per example (by unique examples and tokens); 0 = off")
         p.set_defaults(fn=fn)
 
     p = sub.add_parser("eval")

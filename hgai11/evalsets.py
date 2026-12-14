@@ -36,3 +36,10 @@ def regression_questions() -> list[str]:
 
 def protected_texts() -> list[str]:
     return regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
+
+
+def neural_eval_prompts() -> list[str]:
+    """Prompts that measure the model itself; SFT data must not contain them.
+    (eval_tests.json checks the whole engine - cards and rules - and its facts
+    are meant to be in the knowledge data, so it is not listed here.)"""
+    return FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]

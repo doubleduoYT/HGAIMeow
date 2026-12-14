@@ -22,7 +22,8 @@ def _spm():
 
 
 def train_tokenizer(texts: Iterable[str], out_prefix: str | Path, vocab_size: int = 16000,
-                    model_type: str = "unigram", max_sentences: int = 2_000_000) -> Path:
+                    model_type: str = "unigram", max_sentences: int = 2_000_000,
+                    character_coverage: float = 0.9995) -> Path:
     """Train from an iterable of documents. Returns the .model path."""
     spm = _spm()
     out_prefix = Path(out_prefix)
@@ -41,7 +42,7 @@ def train_tokenizer(texts: Iterable[str], out_prefix: str | Path, vocab_size: in
         model_writer=model,
         vocab_size=vocab_size,
         model_type=model_type,
-        character_coverage=0.9995,
+        character_coverage=character_coverage,
         byte_fallback=True,
         split_digits=True,
         user_defined_symbols=SPECIAL_TOKENS,

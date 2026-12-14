@@ -36,6 +36,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .corpus import BASE_DIR, _strip_nyang
+from .langs import LANGS as _ML_LANGS
 
 GAME_KO = {"Minecraft": "마인크래프트", "Roblox": "로블록스", "ADOFAI": "얼불춤", "Terraria": "테라리아",
            "Stardew Valley": "스타듀 밸리", "Undertale": "언더테일", "Deltarune": "델타룬",
@@ -191,7 +192,7 @@ def stitch(examples, rng: random.Random, n: int):
         k = rng.choice((2, 3))
         parts = rng.sample(pool, min(k, len(pool)))
         msgs = [m for p in parts for m in p["messages"]]
-        out.append(_rec(msgs, "stitched", None, parts[-1]["group"]))
+        out.append(_rec(msgs, "stitched", None, parts[-1]["group"]) | {"lang": parts[0].get("lang")})
     return out
 
 
@@ -221,11 +222,13 @@ def knowledge_examples(rng: random.Random, grounded_prob: float = 0.6, distracto
     return out
 
 
-def external_examples(max_per_source: int | None = None):
+def external_examples(max_per_source: int | None = None, dirs=("data/external",), langs=None):
     """Open datasets fetched with a verified license (scripts/fetch_open_datasets.py)."""
     out = []
-    ext = BASE_DIR / "data" / "external"
-    for p in sorted(ext.glob("*.jsonl")):
+    files = []
+    for d in dirs:
+        files += sorted((BASE_DIR / d).glob("*.jsonl"))
+    for p in files:
         for i, line in enumerate(p.read_text(encoding="utf-8").splitlines()):
             if max_per_source and i >= max_per_source:
                 break
@@ -233,9 +236,45 @@ def external_examples(max_per_source: int | None = None):
                 continue
             r = json.loads(line)
             lang = r.get("lang") or "ko"
+            if langs is not None and lang not in langs:
+                continue
             src = f"external-{lang}"
-            out.append(_rec(r["messages"], src, r.get("context"), f"{p.stem}:{i}") | {"license": r.get("license")})
+            out.append(_rec(r["messages"], src, r.get("context"), f"{p.stem}:{i}")
+                       | {"license": r.get("license"), "lang": lang})
     return out
+
+
+def ml_dialogue_examples(path=None):
+    """Hand-written multilingual HGAIM dialogues (scripts/multilingual_src.py)."""
+    p = Path(path or BASE_DIR / "data" / "ml" / "dialogues_ml.jsonl")
+    out = []
+    if not p.exists():
+        return out
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            if r.get("reviewed") is False:
+                continue
+            out.append(_rec(r["messages"], "hgaim-ml", r.get("context"), r["id"])
+                       | {"lang": r["lang"], "category": r.get("category")})
+    return out
+
+
+def remove_eval_overlap(examples, texts=None):
+    """Drop training examples whose user turns contain an evaluation prompt
+    (or share a long span with one). Returns (kept, dropped_count)."""
+    from .dataprep import OverlapIndex
+    from .evalsets import neural_eval_prompts
+    idx = OverlapIndex()
+    for t in (texts if texts is not None else neural_eval_prompts()):
+        idx.add(t)
+    kept, dropped = [], 0
+    for e in examples:
+        if any(idx.hits(m["content"]) for m in e["messages"] if m["role"] == "user"):
+            dropped += 1
+        else:
+            kept.append(e)
+    return kept, dropped
 
 
 def light_nyang(text: str, lang: str = "ko") -> str:
@@ -297,8 +336,43 @@ FAMILY = {"dialogue": "dialogue", "reviewed": "dialogue", "knowledge": "knowledg
           "external-ko": "external-ko", "external-en": "external-en"}
 
 
+# Multilingual profile: the pi families keep their relative weights (scaled to 55%),
+# the rest goes to the new languages and the hand-written multilingual dialogues.
+ML_MIX = {**{k: round(v * 0.55, 4) for k, v in DEFAULT_MIX.items()},
+          "hgaim-ml": 0.12, "external-ja": 0.06, "external-zh-Hans": 0.06, "external-zh-Hant": 0.03,
+          "external-ru": 0.06, "external-es": 0.06, "external-pt": 0.06}
+FAMILY["hgaim-ml"] = "hgaim-ml"
+
+
 def family_of(source: str) -> str:
-    return FAMILY.get(source, "external-ko" if source.startswith("external") else "legacy")
+    if source in FAMILY:
+        return FAMILY[source]
+    if source.startswith("external-") and source[len("external-"):] in _ML_LANGS:
+        return source
+    return "external-ko" if source.startswith("external") else "legacy"
+
+
+def cap_shares(weights: dict, caps: dict) -> dict:
+    """Normalize weights to shares, limit each share to caps[k] and hand the
+    excess to the uncapped families (iteratively). If every family is capped
+    the shares are returned at their caps, renormalized."""
+    w = {k: v for k, v in weights.items() if v > 0}
+    for _ in range(20):
+        total = sum(w.values()) or 1.0
+        norm = {k: v / total for k, v in w.items()}
+        over = {k for k, v in norm.items() if k in caps and v > caps[k] + 1e-12}
+        if not over:
+            return norm
+        fixed = {k: caps[k] for k in over}
+        free = {k: v for k, v in norm.items() if k not in over}
+        rest = 1.0 - sum(fixed.values())
+        if not free or rest <= 0:
+            t = sum(fixed.values()) or 1.0
+            return {**{k: v / t for k, v in fixed.items()}, **{k: 0.0 for k in free}}
+        ft = sum(free.values()) or 1.0
+        w = {**fixed, **{k: v / ft * rest for k, v in free.items()}}
+    total = sum(w.values()) or 1.0
+    return {k: v / total for k, v in w.items()}
 
 
 def mix_weights(train, mix=None, max_oversample: float = 8.0) -> dict:
@@ -307,6 +381,7 @@ def mix_weights(train, mix=None, max_oversample: float = 8.0) -> dict:
     The mix asks for a share of batches per family, but a family with few examples
     (3 Korean OASST threads, say) would then be repeated hundreds of times. A family
     is therefore never sampled more than `max_oversample` times its natural share.
+    (train.py adds a second limit from the planned number of samples: --max-epochs.)
     """
     mix = dict(mix or DEFAULT_MIX)
     counts = defaultdict(int)
@@ -347,16 +422,27 @@ def sft_stats(examples) -> dict:
 
 def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
               max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False,
-              max_oversample: float = 8.0):
+              max_oversample: float = 8.0, profile: str = "pi"):
+    from .profiles import profile as get_profile
+    prof = get_profile(profile)
     rng = random.Random(seed)
     base = (legacy_examples(rng=rng) + game_examples(rng) + concept_examples(rng) + dialogue_examples()
-            + knowledge_examples(rng) + external_examples())
+            + knowledge_examples(rng) + external_examples(dirs=prof["sft_dirs"], langs=set(prof["langs"])))
+    if prof["ml_dialogues"]:
+        base += ml_dialogue_examples()
+        mix = mix or ML_MIX
+    # Evaluation prompts never appear in training (free-chat and multilingual held-out sets).
+    base, eval_overlap = remove_eval_overlap(base)
+    from .chat_format import is_english
+    for e in base:  # the project's own ko/en data: label by script (system prompt stays SYSTEM_KO/EN)
+        if not e.get("lang"):
+            e["lang"] = "en" if is_english(e["messages"][0]["content"]) else "ko"
     before = sft_stats(base) if with_stats else None
     val_groups = {g for g in {e["group"] for e in base}
                   if int(hashlib.md5(g.encode()).hexdigest()[:8], 16) % 100 < val_pct}
     # Grounded examples stay in training: they test card selection, not memorization.
-    held = ("legacy", "concept", "dialogue", "knowledge", "external-ko", "external-en")
-    is_val = lambda e: e["group"] in val_groups and e["source"] in held
+    held = ("legacy", "concept", "dialogue", "knowledge", "hgaim-ml")
+    is_val = lambda e: e["group"] in val_groups and (e["source"] in held or e["source"].startswith("external-"))
     train = [e for e in base if not is_val(e)]
     val = [e for e in base if is_val(e)]
     if tone:
@@ -380,8 +466,12 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
         stats[e["source"]] += 1
     stats = dict(stats)
     if with_stats:
+        by_lang = defaultdict(int)
+        for e in train:
+            by_lang[e.get("lang") or "?"] += 1
         return train, val, stats, {"mix": weights, "dropped_by_cap": dropped, "before": before,
-                                   "after": sft_stats(train)}
+                                   "after": sft_stats(train), "profile": profile,
+                                   "removed_eval_overlap": eval_overlap, "examples_by_lang": dict(by_lang)}
     return train, val, stats
 
 

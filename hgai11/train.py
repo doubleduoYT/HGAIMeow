@@ -7,6 +7,7 @@ can be chained across GitHub Actions jobs.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -52,6 +53,7 @@ class TrainArgs:
     log: str | None = None
     save_every_minutes: float = 0.0  # also write the resumable .last.pt between evals
     keep_every: int = 0              # keep a weights-only snapshot every N steps
+    max_epochs: float = 0.0          # SFT: expected repeats of any example stay below this (0 = off)
 
 
 # ---------------------------------------------------------------- checkpoints
@@ -84,6 +86,19 @@ def load_checkpoint(path, device="cpu"):
 
 # ---------------------------------------------------------------- data
 
+def check_tokenizer(meta_path, tok):
+    """Packed data must come from the model's own tokenizer (pi and pi-ml differ)."""
+    p = Path(meta_path)
+    if not p.exists():
+        return
+    want = json.loads(p.read_text(encoding="utf-8")).get("tokenizer_sha256")
+    have = hashlib.sha256(tok.proto).hexdigest()
+    if want and want != have:
+        raise ValueError(f"{p.parent}: data was packed with another tokenizer ({want[:12]}) than the model's "
+                         f"({have[:12]}). A pi checkpoint cannot be continued on pi-ml data (or the reverse): "
+                         "start a new run for that profile instead of --init/--resume.")
+
+
 class TokenBinData:
     def __init__(self, prefix, block_size):
         self.train = np.memmap(f"{prefix}.train.bin", dtype=np.uint16, mode="r")
@@ -93,13 +108,36 @@ class TokenBinData:
             raise ValueError("pretraining corpus is smaller than one block")
         # Need several distinct windows for a meaningful held-out estimate.
         self.val_is_train = len(self.val) < 4 * (block_size + 1)
+        lp = Path(f"{prefix}.train.lang.bin")
+        self.lang = np.memmap(lp, dtype=np.uint8, mode="r") if lp.exists() else None
+        if self.lang is not None and len(self.lang) != len(self.train):
+            raise ValueError(f"{lp} does not match {prefix}.train.bin; pack again")
+        self.meta_path = f"{prefix}.meta.json"
+        self.seen = np.zeros(256, dtype=np.int64)  # tokens trained on, by language code
 
     def batch(self, split, bs, rng: np.random.Generator):
         data = self.train if split == "train" or self.val_is_train else self.val
         ix = rng.integers(0, len(data) - self.block - 1, size=bs)
         x = np.stack([data[i:i + self.block] for i in ix]).astype(np.int64)
         y = np.stack([data[i + 1:i + 1 + self.block] for i in ix]).astype(np.int64)
+        if split == "train" and self.lang is not None:
+            for i in ix:
+                self.seen += np.bincount(self.lang[i + 1:i + 1 + self.block], minlength=256)
         return torch.from_numpy(x), torch.from_numpy(y)
+
+    def tokens_by_lang(self):
+        from .langs import LANGS
+        if self.lang is None:
+            return None
+        out = {LANGS[i]: int(self.seen[i]) for i in range(len(LANGS)) if self.seen[i]}
+        if self.seen[255]:
+            out["?"] = int(self.seen[255])
+        return out
+
+    def restore_counts(self, d):
+        from .langs import LANGS
+        for k, v in (d or {}).items():
+            self.seen[LANGS.index(k) if k in LANGS else 255] = int(v)
 
 
 class SFTData:
@@ -107,24 +145,35 @@ class SFTData:
     batches sample a source family by weight first, then an example in it, so
     small hand-written sets are not drowned out and need no duplication."""
 
-    def __init__(self, directory, tok, block_size):
+    def __init__(self, directory, tok, block_size, planned_samples: int = 0, max_epochs: float = 0.0):
+        from .langs import SYSTEM
         from .sft_data import family_of, read_jsonl
         self.pad = tok.pad
         self.sets = {}
         self.families = {}
+        self.langs = {}
+        self.unique_tokens = {}
         for split in ("train", "val"):
             p = Path(directory) / f"{split}.jsonl"
             recs = read_jsonl(p) if p.exists() else []
             exs = []
             fams = []
+            langs = []
             for r in recs:
-                toks, mask = encode_dialogue(tok, r["messages"], r.get("context"), block_size=block_size + 1)
+                # ko/en keep the original system prompts (pi compatibility); other languages get their own.
+                system = SYSTEM.get(r.get("lang"))
+                toks, mask = encode_dialogue(tok, r["messages"], r.get("context"), system=system,
+                                             block_size=block_size + 1)
                 x, y = to_training_example(toks, mask)
                 if any(t != -100 for t in y):
                     exs.append((x, y))
                     fams.append(r.get("family") or family_of(r.get("source", "legacy")))
+                    langs.append(r.get("lang") or "?")
             self.sets[split] = exs
             self.families[split] = fams
+            self.langs[split] = langs
+        self.seen = {}
+        self.mix_report = None
         if not self.sets["train"]:
             raise ValueError(f"no SFT training examples in {directory}")
         self.mix = None
@@ -136,16 +185,61 @@ class SFTData:
                 idx.setdefault(f, []).append(i)
             fams = [f for f in weights if f in idx and weights[f] > 0]
             if fams:
-                w = np.array([weights[f] for f in fams], dtype=np.float64)
-                self.mix = (fams, w / w.sum(), {f: np.array(idx[f]) for f in fams})
+                w = {f: float(weights[f]) for f in fams}
+                if max_epochs and planned_samples:
+                    w = self.cap_epochs(w, idx, planned_samples, max_epochs)
+                arr = np.array([w[f] for f in fams], dtype=np.float64)
+                self.mix = (fams, arr / arr.sum(), {f: np.array(idx[f]) for f in fams})
+                total = arr.sum()
+                self.mix_report = {f: {"examples": len(idx[f]), "unique_target_tokens": self.unique_tokens.get(f),
+                                       "weight": round(w[f] / total, 4),
+                                       "expected_epochs": round(planned_samples * w[f] / total / len(idx[f]), 2)
+                                       if planned_samples else None} for f in fams}
+
+    def cap_epochs(self, w, idx, planned, max_epochs):
+        """Extra limit on top of the 8x share cap (sft_data.mix_weights): a family
+        may not be sampled more than `max_epochs` times its unique examples, nor
+        more than `max_epochs` times its unique target tokens (repeated answers
+        inside a family count once). Freed weight goes to the other families."""
+        train = self.sets["train"]
+        caps = {}
+        for f, ids in idx.items():
+            if f not in w:
+                continue
+            seen, uniq, tot = set(), 0, 0
+            for i in ids:
+                y = tuple(t for t in train[i][1] if t != -100)
+                tot += len(y)
+                if y not in seen:
+                    seen.add(y)
+                    uniq += len(y)
+            self.unique_tokens[f] = uniq
+            mean = tot / max(1, len(ids))
+            by_count = max_epochs * len(ids) / planned
+            by_tokens = max_epochs * uniq / max(1.0, planned * mean)
+            caps[f] = min(by_count, by_tokens)
+        from .sft_data import cap_shares
+        return cap_shares(w, caps)
 
     def _pick(self, split, bs, rng):
         pool = self.sets[split] or self.sets["train"]
         if split != "train" or self.mix is None:
-            return [pool[i] for i in rng.integers(0, len(pool), size=bs)]
-        fams, w, idx = self.mix
-        chosen = rng.choice(len(fams), size=bs, p=w)
-        return [pool[int(rng.choice(idx[fams[c]]))] for c in chosen]
+            ix = [int(i) for i in rng.integers(0, len(pool), size=bs)]
+        else:
+            fams, w, idx = self.mix
+            chosen = rng.choice(len(fams), size=bs, p=w)
+            ix = [int(rng.choice(idx[fams[c]])) for c in chosen]
+        if split == "train":
+            for i in ix:
+                lang = self.langs["train"][i]
+                self.seen[lang] = self.seen.get(lang, 0) + sum(1 for t in pool[i][1] if t != -100)
+        return [pool[i] for i in ix]
+
+    def tokens_by_lang(self):
+        return dict(self.seen)
+
+    def restore_counts(self, d):
+        self.seen = dict(d or {})
 
     def batch(self, split, bs, rng: np.random.Generator):
         picks = self._pick(split, bs, rng)
@@ -220,7 +314,18 @@ def train(a: TrainArgs, status=print):
         start, best = 0, 1e9
 
     block = model.cfg.block_size
-    data = TokenBinData(a.data, block) if a.mode == "pretrain" else SFTData(a.data, tok, block)
+    planned = int(ck.get("total_steps", 0)) if ck else 0
+    plan_steps = planned if planned > start else start + a.steps
+    if a.mode == "pretrain":
+        data = TokenBinData(a.data, block)
+        check_tokenizer(data.meta_path, tok)
+    else:
+        data = SFTData(a.data, tok, block, planned_samples=plan_steps * a.batch_size * a.grad_accum,
+                       max_epochs=a.max_epochs)
+        if data.mix_report:
+            status("sft mix: " + json.dumps(data.mix_report, ensure_ascii=False))
+    if ck and ck.get("tokens_by_lang"):
+        data.restore_counts(ck["tokens_by_lang"])
     opt = model.optimizer(a.lr, a.weight_decay)
     if ck and "optimizer" in ck:
         opt.load_state_dict(ck["optimizer"])
@@ -233,8 +338,7 @@ def train(a: TrainArgs, status=print):
     scaler = torch.amp.GradScaler("cuda", enabled=(device == "cuda" and amp_dtype == torch.float16))
     # A resumed run keeps its original LR plan; once that plan is finished,
     # --resume with --steps N extends it by N more steps.
-    planned = int(ck.get("total_steps", 0)) if ck else 0
-    total = planned if planned > start else start + a.steps
+    total = plan_steps
     timed = bool(a.time_schedule and a.max_minutes and not ck)
     if a.time_schedule and not timed:
         status("time schedule ignored (needs --max-minutes and a fresh run)")
@@ -257,7 +361,8 @@ def train(a: TrainArgs, status=print):
     def checkpoint(final=False, val=None):
         nonlocal last_save
         extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total,
-                 "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a)}
+                 "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a),
+                 "tokens_by_lang": data.tokens_by_lang(), "sft_mix": getattr(data, "mix_report", None)}
         save_checkpoint(last_path, model, tok, step, extra, opt)
         last_save = time.time()
 
@@ -318,10 +423,13 @@ def train(a: TrainArgs, status=print):
             val = evaluate(model, data, a, device, ctx, a.seed + 99)
             if val < best:
                 best = val
-                save_checkpoint(out, model, tok, step, {"mode": a.mode, "best_val": best, "tokens_seen": tokens_seen})
+                save_checkpoint(out, model, tok, step, {"mode": a.mode, "best_val": best, "tokens_seen": tokens_seen,
+                                                        "tokens_by_lang": data.tokens_by_lang()})
             rec = {"step": step, "train_loss": round(last_loss, 4), "val_loss": round(val, 4),
                    "best_val": round(best, 4), "lr": opt.param_groups[0]["lr"],
                    "tokens_seen": tokens_seen, "minutes": round((time.time() - t0) / 60, 2)}
+            if data.tokens_by_lang():
+                rec["tokens_by_lang"] = data.tokens_by_lang()
             status(json.dumps(rec))
             if log:
                 log.write(json.dumps(rec) + "\n")

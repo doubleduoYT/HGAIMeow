@@ -179,27 +179,56 @@ def read_corpus(path: str | Path) -> Iterator[str]:
                 yield json.loads(line)["text"]
 
 
-def pack_tokens(tok, docs: Iterable[str], out_prefix: str | Path, val_every: int = 200) -> dict:
+def pack_tokens(tok, docs: Iterable, out_prefix: str | Path, val_every: int = 200) -> dict:
     """Tokenize documents into uint16 train/val .bin files separated by EOS.
 
     About 1/`val_every` of documents go to validation, chosen by content hash,
     so repeated copies of a document always land in the same split.
+
+    `docs` yields strings, or (text, lang) pairs (multilingual profile). With
+    languages, a parallel uint8 `.train.lang.bin` holds the language of every
+    token (index in langs.LANGS, 255 = unknown) so training can count the real
+    tokens it sees per language, and each language also gets its own
+    `.val.<lang>.bin` for per-language perplexity.
     """
+    from .langs import LANGS
     assert tok.vocab_size < 65535
     out_prefix = Path(out_prefix)
     out_prefix.parent.mkdir(parents=True, exist_ok=True)
     counts = {"train": 0, "val": 0}
+    by_lang = {"train": {}, "val": {}}
     files = {k: open(f"{out_prefix}.{k}.bin", "wb") for k in counts}
+    lang_file = None
+    lang_val = {}
     try:
         for d in docs:
-            h = int(hashlib.md5(d.encode("utf-8")).hexdigest()[:8], 16)
+            text, lang = (d, None) if isinstance(d, str) else d
+            h = int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16)
             split = "val" if val_every and h % val_every == 0 else "train"
-            ids = np.asarray(tok.encode(d) + [tok.eos], dtype=np.uint16)
+            ids = np.asarray(tok.encode(text) + [tok.eos], dtype=np.uint16)
             files[split].write(ids.tobytes())
             counts[split] += len(ids)
+            if lang is not None or lang_file is not None:
+                if lang_file is None:
+                    lang_file = open(f"{out_prefix}.train.lang.bin", "wb")
+                    lang_file.write(bytes([255]) * counts["train"] if split == "val" else
+                                    bytes([255]) * (counts["train"] - len(ids)))
+                code = LANGS.index(lang) if lang in LANGS else 255
+                key = lang or "?"
+                by_lang[split][key] = by_lang[split].get(key, 0) + len(ids)
+                if split == "train":
+                    lang_file.write(bytes([code]) * len(ids))
+                elif lang in LANGS:
+                    if lang not in lang_val:
+                        lang_val[lang] = open(f"{out_prefix}.val.{lang}.bin", "wb")
+                    lang_val[lang].write(ids.tobytes())
     finally:
-        for f in files.values():
+        for f in list(files.values()) + list(lang_val.values()) + ([lang_file] if lang_file else []):
             f.close()
-    meta = {"train_tokens": counts["train"], "val_tokens": counts["val"], "vocab_size": tok.vocab_size}
+    meta = {"train_tokens": counts["train"], "val_tokens": counts["val"], "vocab_size": tok.vocab_size,
+            "tokenizer_sha256": hashlib.sha256(tok.proto).hexdigest()}
+    if lang_file is not None:
+        meta["tokens_by_lang"] = by_lang
+        meta["lang_codes"] = list(LANGS)
     Path(f"{out_prefix}.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return meta

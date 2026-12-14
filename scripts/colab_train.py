@@ -5,6 +5,12 @@ records itself in WORK/state.json, so after a disconnect you rerun the same
 command and it continues where it stopped:
 
     python scripts/colab_train.py --work /content/drive/MyDrive/hgai11_pi
+    python scripts/colab_train.py --work /content/drive/MyDrive/hgai11_pi_ml --profile pi-ml
+
+Profiles (hgai11/profiles.py): `pi` is the existing Korean/English Pi 20M
+model and is unchanged. `pi-ml` is the multilingual experiment (ko, en, ja,
+zh-Hans, zh-Hant, ru, es, pt) with its own 32k tokenizer; use a separate
+--work directory for it (the settings check refuses to mix them).
 
 * Data stages (wiki, external, sft-data, corpus, tokenizer, pack) run once.
   They build in a fast local directory and are mirrored to WORK/build.
@@ -28,11 +34,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 WIKI_URL = "https://dumps.wikimedia.org/kowiki/latest/kowiki-latest-pages-articles.xml.bz2"
 DATA_STAGES = ["wiki", "external", "sft-data", "corpus", "tokenizer", "pack"]
 STAGES = DATA_STAGES + ["pretrain", "sft", "eval", "export", "status", "release"]
 # Changing any of these invalidates the data/tokenizer/model built so far.
-FINGERPRINT = ("preset", "vocab", "max_docs", "data_seed", "external", "block_size", "no_wiki")
+FINGERPRINT = ("profile", "preset", "vocab", "max_docs", "data_seed", "external", "block_size", "no_wiki", "scale")
+EXTERNAL_DIRS = ("external", "external_ml", "external_pretrain")
 
 
 def now():
@@ -53,6 +61,8 @@ class Pipeline:
         self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {"done": {}, "history": []}
         self.config = {k: getattr(a, k) for k in FINGERPRINT}
         old = self.state.get("config")
+        if old:  # runs from before profiles existed were pi runs at full scale
+            old = {"profile": "pi", "scale": 1.0, **old}
         if old and old != self.config and not a.restart:
             changed = {k: (old.get(k), self.config[k]) for k in self.config if old.get(k) != self.config[k]}
             raise SystemExit(f"settings differ from the run in {self.work}: {changed}\n"
@@ -124,9 +134,14 @@ class Pipeline:
     def restore(self):
         if self.a.local_build and (self.work / "build").exists():
             shutil.copytree(self.work / "build", self.build, dirs_exist_ok=True)
-        ext = self.work / "external"
-        if ext.exists():
-            shutil.copytree(ext, ROOT / "data" / "external", dirs_exist_ok=True)
+        for name in EXTERNAL_DIRS:
+            ext = self.work / name
+            if ext.exists():
+                shutil.copytree(ext, ROOT / "data" / name, dirs_exist_ok=True)
+
+    @property
+    def ml(self):
+        return self.a.profile == "pi-ml"
 
     @staticmethod
     def finished(last_pt: Path):
@@ -152,22 +167,39 @@ class Pipeline:
     def st_external(self):
         if not self.a.external:
             return {"skipped": "--no-external"}
+        report = self.rep / "external_report.json"
         try:
-            self.py("scripts/fetch_open_datasets.py", "--seed", self.a.data_seed, log_name="external.log")
+            self.py("scripts/fetch_open_datasets.py", "--seed", self.a.data_seed, "--profile", self.a.profile,
+                    "--scale", self.a.scale, "--report", report, log_name="external.log")
         except SystemExit as e:  # the hand-written data is enough to continue
             self.log(f"WARNING: open datasets not fetched ({e}); continuing without them")
             return {"fetched": False, "error": str(e)}
-        src = ROOT / "data" / "external"
-        shutil.copytree(src, self.work / "external", dirs_exist_ok=True)
-        man = src / "MANIFEST.json"
-        return {"fetched": True, "manifest": json.loads(man.read_text()) if man.exists() else None}
+        for name in EXTERNAL_DIRS:
+            src = ROOT / "data" / name
+            if src.exists():
+                shutil.copytree(src, self.work / name, dirs_exist_ok=True)
+        rep = json.loads(report.read_text()) if report.exists() else {}
+        return {"fetched": True, "datasets": {k: {"status": v.get("status"), "examples": v.get("examples"),
+                                                   "reason": v.get("reason")}
+                                               for k, v in rep.get("datasets", {}).items()}}
 
     def st_sft_data(self):
-        res = self.py("run_hgai11.py", "sft-data", "--out", self.build / "sft", "--seed", self.a.data_seed)
+        res = self.py("run_hgai11.py", "sft-data", "--out", self.build / "sft", "--seed", self.a.data_seed,
+                      "--profile", self.a.profile)
         self.mirror()
         return res or {}
 
     def st_corpus(self):
+        if self.ml:
+            args = ["run_hgai11.py", "corpus-ml", "--out", self.build / "corpus.jsonl", "--profile", self.a.profile,
+                    "--seed", self.a.data_seed]
+            if not self.a.no_wiki:
+                args += ["--wiki", self.work / "kowiki.xml.bz2"]
+            if self.a.max_docs:
+                args += ["--max-docs", self.a.max_docs]
+            res = self.py(*args)
+            self.mirror()
+            return res or {}
         args = ["run_hgai11.py", "corpus", "--out", self.build / "corpus.jsonl"]
         if not self.a.no_wiki:
             args += ["--wiki", self.work / "kowiki.xml.bz2"]
@@ -178,15 +210,24 @@ class Pipeline:
         return res or {}
 
     def st_tokenizer(self):
+        from hgai11.profiles import profile
+        prof = profile(self.a.profile)
+        extra = ["--balanced"] if prof["balanced_tokenizer"] else []
         res = self.py("run_hgai11.py", "tokenizer", "--corpus", self.build / "corpus.jsonl", "--sft-dir", self.build / "sft",
-                      "--vocab-size", self.a.vocab, "--out", self.build / "hgai11_spm")
+                      "--vocab-size", self.a.vocab, "--out", self.build / "hgai11_spm",
+                      "--character-coverage", prof["character_coverage"], *extra)
         shutil.copy2(self.build / "hgai11_spm.model", self.ck / "hgai11_spm.model")
+        if self.ml:  # coverage / compression / byte fallback per language, on held-out multilingual text
+            audit = self.py("run_hgai11.py", "tokaudit", "--tokenizer", self.build / "hgai11_spm.model",
+                            "--samples", ROOT / "data" / "ml", "--out", self.rep / "tokaudit.json")
+            res = (res or {}) | {"verdict": {t: r["verdict"] for t, r in (audit or {}).get("tokenizers", {}).items()}}
         self.mirror()
         return res or {}
 
     def st_pack(self):
         res = self.py("run_hgai11.py", "pack", "--corpus", self.build / "corpus.jsonl",
-                      "--tokenizer", self.build / "hgai11_spm.model", "--out", self.build / "pretrain")
+                      "--tokenizer", self.build / "hgai11_spm.model", "--out", self.build / "pretrain",
+                      *(["--langs"] if self.ml else []))
         self.mirror()
         return res or {}
 
@@ -220,8 +261,11 @@ class Pipeline:
         return self._train("pretrain", a.pre_steps, extra)
 
     def st_sft(self):
+        from hgai11.profiles import profile
+        cap = self.a.sft_max_epochs if self.a.sft_max_epochs is not None else profile(self.a.profile)["sft_max_epochs"]
         return self._train("sft", self.a.sft_steps,
-                           ["--data", self.build / "sft", "--init", self.ck / "hgai11_pretrain.pt", "--grad-accum", 1])
+                           ["--data", self.build / "sft", "--init", self.ck / "hgai11_pretrain.pt", "--grad-accum", 1,
+                            "--max-epochs", cap])
 
     def st_eval(self):
         sft = self.ck / "hgai11_sft.pt"
@@ -316,8 +360,13 @@ def parse(argv=None):
     ap.add_argument("--redo", nargs="*", default=[], choices=STAGES, help="run these stages again")
     ap.add_argument("--restart", action="store_true", help="forget all finished stages")
     # data
+    ap.add_argument("--profile", default="pi", choices=["pi", "pi-ml"],
+                    help="pi = existing Korean/English Pi 20M; pi-ml = multilingual experiment (new 32k tokenizer)")
     ap.add_argument("--preset", default="pi", choices=["tiny", "pi", "base"])
-    ap.add_argument("--vocab", type=int, default=16000)
+    ap.add_argument("--vocab", type=int, default=0, help="0 = the profile's (pi 16000, pi-ml 32000)")
+    ap.add_argument("--scale", type=float, default=1.0, help="open dataset sizes x this (CI checks use 0.02)")
+    ap.add_argument("--sft-max-epochs", type=float, default=None,
+                    help="SFT repeat limit per example (default: pi off, pi-ml 6)")
     ap.add_argument("--max-docs", type=int, default=0, help="0 = whole Wikipedia dump")
     ap.add_argument("--data-seed", type=int, default=0)
     ap.add_argument("--no-external", dest="external", action="store_false", help="skip the open datasets")
@@ -342,6 +391,9 @@ def parse(argv=None):
     ap.add_argument("--release-pretrain", action="store_true", help="also upload the pretrain checkpoint")
     ap.add_argument("--dry-run-release", action="store_true")
     a = ap.parse_args(argv)
+    if not a.vocab:
+        from hgai11.profiles import profile
+        a.vocab = profile(a.profile)["vocab"]
     if a.release_tag and "release" not in a.stages:
         a.stages = list(a.stages) + ["release"]
     return a
