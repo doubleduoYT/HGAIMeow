@@ -301,6 +301,30 @@ def family_of(source: str) -> str:
     return FAMILY.get(source, "external-ko" if source.startswith("external") else "legacy")
 
 
+def mix_weights(train, mix=None, max_oversample: float = 8.0) -> dict:
+    """Sampling weight per source family.
+
+    The mix asks for a share of batches per family, but a family with few examples
+    (3 Korean OASST threads, say) would then be repeated hundreds of times. A family
+    is therefore never sampled more than `max_oversample` times its natural share.
+    """
+    mix = dict(mix or DEFAULT_MIX)
+    counts = defaultdict(int)
+    for e in train:
+        counts[family_of(e["source"])] += 1
+    n = sum(counts.values()) or 1
+    w = {k: v for k, v in mix.items() if counts.get(k)}
+    for _ in range(10):
+        total = sum(w.values()) or 1.0
+        norm = {k: v / total for k, v in w.items()}
+        capped = {k: min(v, max_oversample * counts[k] / n) for k, v in norm.items()}
+        if all(abs(capped[k] - norm[k]) < 1e-9 for k in norm):
+            break
+        w = capped
+    total = sum(w.values()) or 1.0
+    return {k: round(v / total, 4) for k, v in w.items()}
+
+
 def sft_stats(examples) -> dict:
     n = ny = emo = 0
     sent = defaultdict(int)
@@ -322,7 +346,8 @@ def sft_stats(examples) -> dict:
 
 
 def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
-              max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False):
+              max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False,
+              max_oversample: float = 8.0):
     rng = random.Random(seed)
     base = (legacy_examples(rng=rng) + game_examples(rng) + concept_examples(rng) + dialogue_examples()
             + knowledge_examples(rng) + external_examples())
@@ -347,11 +372,7 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     for k, v in dropped2.items():
         dropped[k] = dropped.get(k, 0) + v
     rng.shuffle(train)
-    mix = dict(mix or DEFAULT_MIX)
-    present = {family_of(e["source"]) for e in train}
-    weights = {k: v for k, v in mix.items() if k in present}
-    total = sum(weights.values()) or 1.0
-    weights = {k: round(v / total, 4) for k, v in weights.items()}
+    weights = mix_weights(train, mix, max_oversample)
     for e in train:
         e["family"] = family_of(e["source"])
     stats = defaultdict(int)

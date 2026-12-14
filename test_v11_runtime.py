@@ -163,6 +163,13 @@ class KnowledgeAndDataTests(unittest.TestCase):
         e.reply("Gunsaw 개발자는 누구야?", trace=tr)
         self.assertEqual(tr["fallback"], "v10")
 
+    def test_small_family_is_not_oversampled(self):
+        from hgai11.sft_data import mix_weights
+        train = [{"source": "external-ko"}] * 3 + [{"source": "external-en"}] * 4000 + [{"source": "dialogue"}] * 500
+        w = mix_weights(train, {"dialogue": 0.5, "external-ko": 0.3, "external-en": 0.2})
+        self.assertLessEqual(w["external-ko"], 8 * 3 / 4503 + 1e-3)   # was 0.3: 3 examples repeated ~100x more
+        self.assertAlmostEqual(sum(w.values()), 1.0, places=3)
+
     def test_sft_balance(self):
         from hgai11.sft_data import build_sft
         train, val, stats, info = build_sft(seed=2, with_stats=True)
