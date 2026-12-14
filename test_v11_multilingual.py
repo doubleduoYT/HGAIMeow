@@ -210,9 +210,16 @@ class FetchTest(unittest.TestCase):
         self.fetch = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.fetch)
         self.fetch.BASE = self.tmp
+        # Sources outside the Hub (Tatoeba, kaikki, Gutenberg, ...) are not reachable here:
+        # their probes answer "unreachable" without the network.
+        import extra_sources
+        self._head = extra_sources.head_ok
+        extra_sources.head_ok = lambda u: {"error": "offline test"}
         self._token = os.environ.pop("HF_TOKEN", None)
 
     def tearDown(self):
+        import extra_sources
+        extra_sources.head_ok = self._head
         for k, v in self._saved.items():
             if v is None:
                 sys.modules.pop(k, None)

@@ -134,6 +134,8 @@ def usable(entry, pr) -> str | None:
         return "optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)"
     if not pr.get("accessible"):
         err = pr.get("error", "")
+        if entry.get("source") == "url":
+            return "not accessible: " + err
         if "gated" in err.lower() or "401" in err or "403" in err:
             return "gated on the Hub: accept the terms with your account and set HF_TOKEN; " + err
         return "not accessible: " + err
@@ -315,9 +317,14 @@ def fetch_url(entry, filters, rng, scale):
 
 
 def fetch_sft(entry, filters, rng, scale):
-    from datasets import concatenate_datasets, load_dataset
+    from datasets import load_dataset
     configs = entry.get("configs_sft") or [entry.get("config")]
-    ds = concatenate_datasets([load_dataset(entry["hf_id"], c, split="train") for c in configs])
+    parts = [load_dataset(entry["hf_id"], c, split="train") for c in configs]
+    if len(parts) == 1:
+        ds = parts[0]
+    else:
+        from datasets import concatenate_datasets
+        ds = concatenate_datasets(parts)
     extra = {}
     if entry["kind"] == "kullm":
         prefixes = Counter()
