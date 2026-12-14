@@ -139,6 +139,17 @@ class DataTests(unittest.TestCase):
 
 
 class TrainEngineTests(unittest.TestCase):
+    def test_lr_continuation_segment(self):
+        from hgai11.train import TrainArgs, lr_at
+        a = TrainArgs(mode="pretrain", out="x", lr=1e-3, warmup=10, min_lr_ratio=0.1)
+        self.assertAlmostEqual(lr_at(99, a, 100), 1e-4, places=6)        # end of the first plan
+        # extended to 200 without a segment: jumps back into the middle of the cosine
+        self.assertGreater(lr_at(100, a, 200), 5e-4)
+        # with a segment: short re-warmup, then a full cosine over the new steps only
+        self.assertAlmostEqual(lr_at(100, a, 200, seg_start=100), 1e-4, places=6)
+        self.assertAlmostEqual(lr_at(110, a, 200, seg_start=100), 1e-3, places=6)
+        self.assertAlmostEqual(lr_at(200, a, 200, seg_start=100), 1e-4, places=6)
+
     def test_pretrain_resume_sft_engine_quantize(self):
         from hgai11.engine import HGAIEngineV11
         from hgai11.quantize import export_fp16, quantize_int8
@@ -152,6 +163,8 @@ class TrainEngineTests(unittest.TestCase):
         r2 = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre), steps=2, resume=True, **common),
                    status=lambda *_: None)
         self.assertEqual(r2["step"], 6)
+        self.assertEqual(load_checkpoint(pre.with_name("pre.last.pt"))[2]["lr_seg_start"], 4)
+
         pre2 = TMP / "pre2.pt"   # continued pretraining in a new job: --init, new LR plan, tokens carried
         r2b = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre2), steps=2, init=str(pre), **common),
                     status=lambda *_: None)

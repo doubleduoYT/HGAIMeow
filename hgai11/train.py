@@ -297,7 +297,11 @@ class SFTData:
 
 # ---------------------------------------------------------------- training
 
-def lr_at(step, a: TrainArgs, total, progress: float | None = None):
+def lr_at(step, a: TrainArgs, total, progress: float | None = None, seg_start: int = 0):
+    """Warmup + cosine over [seg_start, total). seg_start > 0 marks a continuation
+    segment: a run extended past its finished plan re-warms and decays over the
+    new steps only, instead of jumping back into the middle of the old cosine."""
+    step, total = step - seg_start, total - seg_start
     if step < a.warmup:
         return a.lr * (step + 1) / a.warmup
     p = min(1.0, (step - a.warmup) / max(1, total - a.warmup)) if progress is None else min(1.0, progress)
@@ -362,6 +366,11 @@ def train(a: TrainArgs, status=print):
     block = model.cfg.block_size
     planned = int(ck.get("total_steps", 0)) if ck else 0
     plan_steps = planned if planned > start else start + a.steps
+    # Continuation segment: kept while the plan is unfinished, new once it is extended.
+    seg_start = int(ck.get("lr_seg_start", 0)) if ck else 0
+    if ck and a.resume and planned and planned <= start:
+        seg_start = start
+        status(f"extending a finished plan: new LR segment {start}->{plan_steps} (warmup {a.warmup}, peak {a.lr})")
     if a.mode == "pretrain":
         data = TokenBinData(a.data, block)
         check_tokenizer(data.meta_path, tok)
@@ -408,6 +417,7 @@ def train(a: TrainArgs, status=print):
         nonlocal last_save
         extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total,
                  "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a),
+                 "lr_seg_start": seg_start,
                  "tokens_by_lang": data.tokens_by_lang(), "sft_mix": getattr(data, "mix_report", None)}
         save_checkpoint(last_path, model, tok, step, extra, opt)
         last_save = time.time()
@@ -442,7 +452,7 @@ def train(a: TrainArgs, status=print):
                     total = step
                     break
         for g in opt.param_groups:
-            g["lr"] = lr_at(step, a, total, progress)
+            g["lr"] = lr_at(step, a, total, progress, seg_start)
         loss_acc = 0.0
         for _ in range(a.grad_accum):
             x, y = data.batch("train", a.batch_size, rng)
