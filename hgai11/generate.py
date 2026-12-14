@@ -57,7 +57,7 @@ def generate(model: HGAILM, prompt: list[int], stop_ids: set[int], max_new_token
         if nxt in stop_ids:
             break
         out.append(nxt)
-        if cache.length >= limit:
+        if len(out) >= max_new_tokens or cache.length >= limit:
             break
         logits, _ = model(torch.tensor([[nxt]], device=device), cache=cache)
     if return_logprob:

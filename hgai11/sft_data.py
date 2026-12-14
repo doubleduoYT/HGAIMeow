@@ -356,6 +356,9 @@ for _t in TASK_FAMILIES:
     FAMILY[f"external-{_t}"] = f"external-{_t}"
 
 
+FAMILY["hgaim-gen"] = "hgaim-gen"
+ML_MIX = {k: v * .88 for k,v in ML_MIX.items()} | {"hgaim-gen": .12}
+
 def family_of(source: str) -> str:
     if source in FAMILY:
         return FAMILY[source]
@@ -459,9 +462,21 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
                                                          task_families=prof["ml_dialogues"]))
     if prof["ml_dialogues"]:
         base += ml_dialogue_examples()
+        from .gen.build import build
+        base.extend(build())
         mix = mix or ML_MIX
     # Evaluation prompts never appear in training (free-chat and multilingual held-out sets).
-    base, eval_overlap = remove_eval_overlap(base)
+    from .evalsets import protected_texts, flores_texts
+    base, eval_overlap = remove_eval_overlap(base, protected_texts() if prof["ml_dialogues"] else None)
+    if prof["ml_dialogues"]:
+        from .dataprep import OverlapIndex
+        idx = OverlapIndex()
+        for text in flores_texts():
+            idx.add(text)
+        before_filter = len(base)
+        base = [e for e in base if not any(idx.hits(m["content"]) for m in e["messages"]
+                                           if m["role"] == "assistant") and not idx.hits(e.get("context") or "")]
+        eval_overlap += before_filter - len(base)
     from .chat_format import is_english
     for e in base:  # the project's own ko/en data: label by script (system prompt stays SYSTEM_KO/EN)
         if not e.get("lang"):
@@ -472,7 +487,7 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     val_groups = {g for g in {e["group"] for e in base}
                   if int(hashlib.md5(g.encode()).hexdigest()[:8], 16) % 100 < val_pct}
     # Grounded examples stay in training: they test card selection, not memorization.
-    held = ("legacy", "concept", "dialogue", "knowledge", "hgaim-ml")
+    held = ("legacy", "concept", "dialogue", "knowledge", "hgaim-ml", "hgaim-gen")
     is_val = lambda e: e["group"] in val_groups and (e["source"] in held or e["source"].startswith("external-"))
     train = [e for e in base if not is_val(e)]
     val = [e for e in base if is_val(e)]
@@ -483,7 +498,8 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
                     if m["role"] == "assistant":
                         m["content"] = tone_down(m["content"], rng)
     train, dropped = cap_repetition(train, max_same_answer, max_same_sentence)
-    train += stitch(train, rng, int(len(train) * stitch_ratio))
+    if profile != "pi-ml":
+        train += stitch(train, rng, int(len(train) * stitch_ratio))
     # Stitched conversations reuse sentences; cap again (stitched ones are dropped first).
     train, dropped2 = cap_repetition(train, max_same_answer + 1, max_same_sentence)
     for k, v in dropped2.items():

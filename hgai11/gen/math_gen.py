@@ -104,25 +104,25 @@ T["add"] = {
     "zh-Hant": (["{n}有{qa}，又得到了{qb}。現在一共有多少{u}？", "{qa}加上{qb}一共是多少？"],
                 "{a} + {b} = {c}，所以一共是{c}{u}。"),
     "ru": (["У {n_gen} было {qa}, потом добавилось ещё {qb}. Сколько стало всего?", "Сколько будет, если к {a} прибавить {b}?"],
-           "{a} + {b} = {c}. Всего получилось {qc}."),
+           "{a} + {b} = {c}. Всего: {c}."),
     "es": (["{n} tenía {qa} y le dieron {qb} más. ¿Cuántas cosas tiene ahora?", "Si junto {qa} y {qb}, ¿cuántos son en total?"],
            "{a} + {b} = {c}, así que en total son {c}."),
     "pt": (["{n} tinha {qa} e ganhou mais {qb}. Quantos tem agora?", "Se eu juntar {qa} e {qb}, quantos são no total?"],
            "{a} + {b} = {c}, então no total são {c}."),
 }
 T["sub"] = {
-    "ko": (["{n}는 {qa}를 가지고 있었는데 친구에게 {b}{u}를 줬어. 몇 {u} 남았어?", "{qa} 중에서 {b}{u}를 먹으면 몇 {u}가 남아?"],
+    "ko": (["{n}는 {qa}를 가지고 있었는데 친구에게 {b}{u}를 줬어. 몇 {u} 남았어?", "{qa} 중에서 {b}{u}를 친구에게 주면 몇 {u}가 남아?"],
            "{a} - {b} = {c}. 남은 건 {c}{u}야."),
     "en": (["{n} had {qa} and gave {b} to a friend. How many are left?", "If I have {qa} and use {b}, how many {it} remain?"],
-           "{a} - {b} = {c}, so {qc} are left."),
-    "ja": (["{n}は{qa}持っていて、友だちに{b}{u}あげました。残りはいくつ？", "{qa}のうち{b}{u}食べると、いくつ残りますか？"],
+           "{a} - {b} = {c}, so the remaining count is {c}."),
+    "ja": (["{n}は{qa}持っていて、友だちに{b}{u}あげました。残りはいくつ？", "{qa}のうち{b}{u}友だちにあげると、いくつ残りますか？"],
            "{a} - {b} = {c}なので、残りは{c}{u}です。"),
-    "zh-Hans": (["{n}有{qa}，送给朋友{b}{u}。还剩多少{u}？", "{qa}吃掉{b}{u}以后还剩几{u}？"],
+    "zh-Hans": (["{n}有{qa}，送给朋友{b}{u}。还剩多少{u}？", "{qa}送出{b}{u}以后还剩几{u}？"],
                 "{a} - {b} = {c}，所以还剩{c}{u}。"),
-    "zh-Hant": (["{n}有{qa}，送給朋友{b}{u}。還剩多少{u}？", "{qa}吃掉{b}{u}以後還剩幾{u}？"],
+    "zh-Hant": (["{n}有{qa}，送給朋友{b}{u}。還剩多少{u}？", "{qa}送出{b}{u}以後還剩幾{u}？"],
                 "{a} - {b} = {c}，所以還剩{c}{u}。"),
     "ru": (["У {n_gen} было {qa}. {b} из них отдали друзьям. Сколько осталось?", "Сколько останется, если из {a} вычесть {b}?"],
-           "{a} − {b} = {c}. Осталось {qc}."),
+           "{a} − {b} = {c}. Осталось: {c}."),
     "es": (["{n} tenía {qa} y regaló {b}. ¿Cuántos le quedan?", "Si tengo {qa} y uso {b}, ¿cuántos quedan?"],
            "{a} - {b} = {c}, así que quedan {c}."),
     "pt": (["{n} tinha {qa} e deu {b} para um amigo. Quantos sobraram?", "Se eu tenho {qa} e uso {b}, quantos sobram?"],
@@ -140,7 +140,7 @@ T["mul"] = {
                 "{a} × {b} = {c}，所以一共有{c}{u}。"),
     "zh-Hant": (["有{a}個盒子，每個盒子裡有{b}{u}{it}。一共有多少{u}？", "{n}每天買{b}{u}{it}，買了{a}天。一共多少{u}？"],
                 "{a} × {b} = {c}，所以一共有{c}{u}。"),
-    "ru": (["Есть {a} коробок, в каждой по {b}. Сколько всего?", "Сколько будет {a} умножить на {b}?"],
+    "ru": (["Число коробок — {a}, в каждой по {b} предметов. Сколько всего?", "Сколько будет {a} умножить на {b}?"],
            "{a} × {b} = {c}. Всего {c}."),
     "es": (["Hay {a} cajas con {b} {it} cada una. ¿Cuántos hay en total?", "{n} compra {b} {it} al día durante {a} días. ¿Cuántos son?"],
            "{a} × {b} = {c}, así que hay {c} en total."),
@@ -324,7 +324,7 @@ def _values(kind, rng, lang):
         return {"a": a, "b": b, "c": a + b}
     if kind == "sub":
         a = rng.randint(6, 50)
-        b = rng.randint(1, a - 1)
+        b = rng.randint(1, a - 2)
         return {"a": a, "b": b, "c": a - b}
     if kind == "mul":
         a, b = rng.randint(2, 9), rng.randint(2, 12)
@@ -334,7 +334,7 @@ def _values(kind, rng, lang):
         return {"a": b * c, "b": b, "c": c}
     if kind == "change":
         m, step, lo, hi = MONEY[lang]
-        p = rng.randrange(lo, hi + 1, step) if step > 1 else rng.randint(lo, hi)
+        p = rng.randrange(lo, hi + 1, step) if step > 1 else rng.randint(max(2,lo), hi)
         k = rng.randint(2, 6)
         cost = p * k
         unit_bill = {"ko": 1000, "ja": 1000, "en": 10, "es": 10, "pt": 10, "zh-Hans": 10, "zh-Hant": 10, "ru": 100}[lang]
@@ -393,7 +393,7 @@ def make_math(lang, rng):
         else:
             v["b"] = v["a"] * v["c"]
     if kind == "order":
-        v["c"] = v["f"] * v["d"] if "(" in q else (v["a"] - v["e"] if " - " in q else v["a"] + v["e"])
+        v["c"] = v["f"] * v["d"] if qi == len(qs) - 1 else (v["a"] - v["e"] if " - " in q else v["a"] + v["e"])
         if v["c"] < 0:  # keep answers non-negative for young learners: swap to the plus form
             q, w, v["c"] = qs[0], work[0], v["a"] + v["e"]
     if kind == "percent":
@@ -433,7 +433,7 @@ def _ko_particles(s):
     # a name or a counted noun directly followed by a particle
     s = re.sub(r"([가-힣A-Za-z0-9]+)(는|가|를|와|로)(?=[\s.,?!]|$)", fix, s)
     # copula after a counted number: "3권야" -> "3권이야", "85점야" -> "85점이야"
-    return re.sub(r"((?:\d+|몇 )[가-힣]*)야(?=[\s.,?!]|$)", lambda m: iya(m.group(1)), s)
+    return re.sub(r"((?:\d+|몇 )[가-힣]*)(?<!이)야(?=[\s.,?!]|$)", lambda m: iya(m.group(1)), s)
 
 
 def gen_math(lang, n, rng):

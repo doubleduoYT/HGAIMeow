@@ -41,9 +41,21 @@ TRANSLATE_TEMPLATES = {
 }
 
 
+CHINESE_NAMES = {
+    "ko": ("중국어 간체", "중국어 번체"), "en": ("Simplified Chinese", "Traditional Chinese"),
+    "ja": ("簡体字中国語", "繁体字中国語"), "zh-Hans": ("简体中文", "繁体中文"),
+    "zh-Hant": ("簡體中文", "繁體中文"), "es": ("chino simplificado", "chino tradicional"),
+    "pt": ("chinês simplificado", "chinês tradicional"),
+    "ru": (("китайский (упрощённое письмо)", "по-китайски (упрощённое письмо)"),
+           ("китайский (традиционное письмо)", "по-китайски (традиционное письмо)")),
+}
+
+
 def translate_request(src_text, req_lang, tgt, rng):
     tpl = rng.choice(TRANSLATE_TEMPLATES[req_lang])
     name = LANG_NAME[req_lang][tgt]
+    if tgt.startswith("zh-"):
+        name = CHINESE_NAMES[req_lang][int(tgt == "zh-Hant")]
     if req_lang == "ru":
         return tpl.format(s=src_text, T0=name[0], T1=name[1])
     return tpl.format(s=src_text, T=name)

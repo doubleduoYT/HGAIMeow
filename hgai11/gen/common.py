@@ -8,7 +8,7 @@ from ..langs import cat_style
 
 GENERATOR = "hgai11.gen v1"
 LICENSE = ("project-original (HGSoft / DoubDu): composed by rule-based code from hand-written phrase banks "
-           "in this repository; no external dataset text and no output of any AI model")
+           "in this repository; no external dataset text; AI-assisted source authoring")
 
 
 # ---------------------------------------------------------------- Korean particles

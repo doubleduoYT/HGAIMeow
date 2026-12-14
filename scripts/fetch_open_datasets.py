@@ -433,7 +433,7 @@ def update_manifest(directory: Path, name, rec):
 
 
 def describe(entry):
-    keys = ("hf_id", "source", "license_url", "expected_license", "use", "profiles", "original_source", "commercial", "attribution",
+    keys = ("hf_id", "source", "license", "license_url", "expected_license", "use", "profiles", "original_source", "commercial", "attribution",
             "effective_license", "optional")
     return {k: entry[k] for k in keys if k in entry}
 
@@ -500,6 +500,8 @@ def main(argv=None):
                     rows, tally, extra = fetch_web(e, filters, rng, a.scale, set(pr.get("configs_present") or e["configs"]))
                 else:
                     rows, tally, extra = fetch_sft(e, filters, rng, a.scale)
+                if not rows:
+                    why = "no examples survived preprocessing"
             except Exception as exc:  # noqa: BLE001  one failing dataset must not stop the others
                 why = f"{type(exc).__name__}: {str(exc)[:300]}"
                 if "gated" in str(exc).lower():

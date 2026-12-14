@@ -193,7 +193,12 @@ class NumpyLM:
         # h @ emb.T on a transposed view falls off the fast path in numpy.
         if self.emb is not None:
             return (self.emb @ h[0])[None]
-        return ((self.emb_q.astype(np.float32) @ h[0]) * self.emb_s)[None]
+        # Bound the temporary fp32 cast to ~1.5 MiB at d=384 on Pi.
+        result = np.empty(len(self.emb_q), dtype=np.float32)
+        for start in range(0, len(result), 1024):
+            rows = slice(start, start + 1024)
+            result[rows] = self.emb_q[rows].astype(np.float32) @ h[0]
+        return (result * self.emb_s)[None]
 
     def forward(self, ids, cache: NpKVCache, all_positions: bool = False):
         """ids: list[int] (one sequence). Returns logits of the last position
@@ -288,7 +293,7 @@ class NumpyLM:
             if nxt in stop_ids:
                 break
             out.append(nxt)
-            if cache.length >= limit:
+            if len(out) >= max_new_tokens or cache.length >= limit:
                 break
             logits = self.forward([nxt], cache)
         if return_logprob:
@@ -337,6 +342,6 @@ def benchmark(path, weights="fp32", prompt="안녕! 오늘 뭐 하고 놀까?", 
     except (OSError, StopIteration):
         pass
     return {"backend": "numpy", "weights": weights, "load_s": round(load_s, 3), "prompt_tokens": len(toks),
-            "first_token_s": round(first, 4), "new_tokens": len(out), "tokens_per_s": round(len(out) / dt, 2),
+            "first_token_s": round(first, 4), "response_s": round(dt, 4), "new_tokens": len(out), "tokens_per_s": round(len(out) / dt, 2),
             "weight_mb": round(m.weight_bytes() / 2**20, 1), "peak_rss_mb": round(rss, 1),
             "machine": platform.machine(), "numpy": np.__version__}

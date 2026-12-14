@@ -52,7 +52,8 @@ def flores_texts(path=None) -> list[str]:
 
 def protected_texts() -> list[str]:
     """Texts no training row may overlap: evaluation prompts and FLORES-200 (if fetched)."""
-    return (regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
+    from .skills_eval import prompts
+    return (prompts() + regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
             + flores_texts())
 
 

@@ -40,7 +40,7 @@ DATA_STAGES = ["wiki", "external", "sft-data", "corpus", "tokenizer", "pack"]
 STAGES = DATA_STAGES + ["pretrain", "sft", "eval", "export", "status", "release"]
 # Changing any of these invalidates the data/tokenizer/model built so far.
 FINGERPRINT = ("profile", "preset", "vocab", "max_docs", "data_seed", "external", "block_size", "no_wiki", "scale")
-EXTERNAL_DIRS = ("external", "external_ml", "external_pretrain")
+EXTERNAL_DIRS = ("eval_ml", "external", "external_ml", "external_pretrain")
 
 
 def now():
@@ -160,7 +160,11 @@ class Pipeline:
             return {"skipped": "--no-wiki"}
         dump = self.work / "kowiki.xml.bz2"
         if not (dump.exists() and dump.stat().st_size > 500_000_000 and (self.work / "kowiki.ok").exists()):
-            self.run("wget", "-c", "-q", "--show-progress", "-O", dump, WIKI_URL)
+            try:
+                self.run("wget", "--tries=3", "--timeout=60", "-c", "-q", "--show-progress", "-O", dump, WIKI_URL)
+            except (SystemExit, OSError) as exc:
+                self.log(f"WARNING: wiki unavailable: {exc}")
+                return {"skipped": str(exc)}
             (self.work / "kowiki.ok").write_text(now())
         return {"bytes": dump.stat().st_size}
 
@@ -193,7 +197,7 @@ class Pipeline:
         if self.ml:
             args = ["run_hgai11.py", "corpus-ml", "--out", self.build / "corpus.jsonl", "--profile", self.a.profile,
                     "--seed", self.a.data_seed]
-            if not self.a.no_wiki:
+            if not self.a.no_wiki and (self.work / "kowiki.ok").exists():
                 args += ["--wiki", self.work / "kowiki.xml.bz2"]
             if self.a.max_docs:
                 args += ["--max-docs", self.a.max_docs]
@@ -201,7 +205,7 @@ class Pipeline:
             self.mirror()
             return res or {}
         args = ["run_hgai11.py", "corpus", "--out", self.build / "corpus.jsonl"]
-        if not self.a.no_wiki:
+        if not self.a.no_wiki and (self.work / "kowiki.ok").exists():
             args += ["--wiki", self.work / "kowiki.xml.bz2"]
         if self.a.max_docs:
             args += ["--max-docs", self.a.max_docs]
@@ -216,6 +220,8 @@ class Pipeline:
         res = self.py("run_hgai11.py", "tokenizer", "--corpus", self.build / "corpus.jsonl", "--sft-dir", self.build / "sft",
                       "--vocab-size", self.a.vocab, "--out", self.build / "hgai11_spm",
                       "--character-coverage", prof["character_coverage"], *extra)
+        if self.ml and self.a.vocab == 32000 and (res or {}).get("vocab_size") != 32000:
+            raise SystemExit("pi-ml tokenizer below 32K: add more corpus text and rebuild before training")
         shutil.copy2(self.build / "hgai11_spm.model", self.ck / "hgai11_spm.model")
         if self.ml:  # coverage / compression / byte fallback per language, on held-out multilingual text
             audit = self.py("run_hgai11.py", "tokaudit", "--tokenizer", self.build / "hgai11_spm.model",

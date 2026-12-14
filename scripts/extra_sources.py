@@ -479,7 +479,9 @@ def fetch_flores(entry, out=FLORES_OUT) -> dict:
     missing = sorted(set(FLORES_CODES.values()) - set(cols))
     if missing:
         raise LookupError(f"FLORES-200 devtest files missing for {missing}")
-    n = min(len(v) for v in cols.values())
+    n = len(next(iter(cols.values())))
+    if not n or any(len(v) != n or not all(s.strip() for s in v) for v in cols.values()):
+        raise ValueError("empty or misaligned FLORES-200 devtest data")
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         for i in range(n):
