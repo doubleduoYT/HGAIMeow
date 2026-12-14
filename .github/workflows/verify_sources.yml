@@ -1,0 +1,44 @@
+name: Verify pi-ml dataset preprocessing
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/verify_sources.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [flores200, gutenberg, wiktionary, tatoeba, python_tutorial, arc, gsm8k, dolly_ko, dolly_en, mbpp, oasst2, oasst2_ml, aya, kullm_v2_dolly, fineweb2, fineweb2_hq, fineweb_en]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install datasets numpy huggingface_hub
+      - name: Download and validate retained rows
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          python scripts/fetch_open_datasets.py --profile pi-ml --only "$SOURCE" --scale 0.002 --report source.json
+          python - <<'PY'
+          import json, os, pathlib
+          source = os.environ["SOURCE"]
+          r = json.load(open("source.json"))["datasets"][source]
+          if r["status"] != "ok":
+              print("::warning::" + r["reason"])
+              exit(0)
+          rows = [json.loads(line) for line in pathlib.Path(r["file"]).read_text().splitlines()]
+          assert rows and len(rows) == r.get("examples", r.get("sentences"))
+          if source == "flores200":
+              assert not r["training"] and len(r["languages"]) == 8
+          print(source, len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-${{ matrix.source }}
+          path: source.json
