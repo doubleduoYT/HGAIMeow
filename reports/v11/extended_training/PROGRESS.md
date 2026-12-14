@@ -8,8 +8,11 @@ Facts only. Nothing here is a quality approval; `deploy_allowed` stays false unt
 |---|---|
 | prepare | success, 10:04 to 11:35 (102 tests OK) |
 | pretrain1 | success, 11:36 to 16:22: step 0 to **3,794** of 10,000 (15.54M tokens), time budget reached, checkpoint saved |
-| pretrain2 | running since 16:22 |
-| pretrain3 / evaluate | waiting |
+| pretrain2 | success, 16:22 to 21:09: step 3,794 to **6,356** (26.03M tokens), time budget reached; val_loss 5.25 → **4.77** |
+| pretrain3 | running since 21:09 |
+| evaluate | waiting |
+
+pretrain2 ran only 2,562 steps in 285 minutes: 9.0 steps/min, about 610 tokens/s, against 13.3 in pretrain1. Hosted runners differ in CPU, so throughput is not constant. At pretrain2's speed, pretrain3 ends near step 8,900, **short of 10,000**. In that case the evaluate job runs SFT on an unfinished pretraining checkpoint, and the screen's `pretraining_target_reached` fails, as it should. `continue_pi_ml.yml` resumes an unfinished plan on its original LR schedule first (no LR jump), then extends it.
 
 pretrain1 measured progress:
 
