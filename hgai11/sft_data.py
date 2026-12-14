@@ -451,6 +451,20 @@ def apply_ml_identity(examples):
             e["system"] = SYSTEM_ML[e["lang"]]
 
 
+def disjoint_validation(train, val):
+    """Exclude complete validation records sharing a user turn with training."""
+    import unicodedata
+
+    def keys(row):
+        for m in row["messages"]:
+            if m["role"] == "user":
+                # Keep math operators, accents, and code punctuation significant.
+                yield " ".join(unicodedata.normalize("NFKC", m["content"]).casefold().split())
+
+    seen = {q for row in train for q in keys(row)}
+    return [row for row in val if seen.isdisjoint(keys(row))]
+
+
 def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
               max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False,
               max_oversample: float = 8.0, profile: str = "pi"):
@@ -504,6 +518,11 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     train, dropped2 = cap_repetition(train, max_same_answer + 1, max_same_sentence)
     for k, v in dropped2.items():
         dropped[k] = dropped.get(k, 0) + v
+    val_overlap = 0
+    if prof["ml_dialogues"]:
+        before_val = len(val)
+        val = disjoint_validation(train, val)
+        val_overlap = before_val - len(val)
     rng.shuffle(train)
     weights = mix_weights(train, mix, max_oversample)
     for e in train:
@@ -518,7 +537,7 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
             by_lang[e.get("lang") or "?"] += 1
         return train, val, stats, {"mix": weights, "dropped_by_cap": dropped, "before": before,
                                    "after": sft_stats(train), "profile": profile,
-                                   "removed_eval_overlap": eval_overlap, "examples_by_lang": dict(by_lang)}
+                                   "removed_val_overlap": val_overlap, "removed_eval_overlap": eval_overlap, "examples_by_lang": dict(by_lang)}
     return train, val, stats
 
 

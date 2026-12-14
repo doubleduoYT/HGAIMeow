@@ -17,8 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install datasets numpy huggingface_hub
+          python-version: '3.12'
+      - run: python -m pip install datasets numpy huggingface_hub 'pyarrow==22.0.0'
       - name: Download and validate retained rows
         env:
           SOURCE: ${{ matrix.source }}

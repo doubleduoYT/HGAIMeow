@@ -32,6 +32,8 @@ class GeneratedTest(unittest.TestCase):
         gen = [r for r in train if r["source"] == "hgaim-gen"]
         self.assertGreaterEqual(len(gen), 10000)
         self.assertFalse({r["group"] for r in gen} & {r["group"] for r in val})
+        from hgai11.sft_data import disjoint_validation
+        self.assertEqual(disjoint_validation(train, val), val)
         self.assertFalse(any(r["source"] == "stitched" for r in train))
 
     def test_chunked_projection(self):
