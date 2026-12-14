@@ -1,6 +1,6 @@
 {
-  "run_id": "49179605172",
-  "sha": "dd1523b3051ea423ea111bcd421d95b887d483c2",
+  "run_id": "49181722047",
+  "sha": "f26dcd034c9ae3ad2abb990bc89a9dd9bcafe9fa",
   "stages_done": [
     "wiki",
     "external",
@@ -16,6 +16,11 @@
   ],
   "session1_stopped_early": true,
   "resumed_from_checkpoint": true,
-  "external": {},
+  "external": {
+    "dolly_ko": "skipped",
+    "dolly_en": "ok",
+    "oasst2": "ok",
+    "mbpp": "ok"
+  },
   "release_dry_run": true
 }

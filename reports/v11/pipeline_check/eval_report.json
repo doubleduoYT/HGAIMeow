@@ -9,8 +9,8 @@
     "checkpoint": {
       "step": 40,
       "mode": "sft",
-      "best_val": 7.703186559677124,
-      "tokens_seen": 10741,
+      "best_val": 8.230477118492127,
+      "tokens_seen": 16371,
       "approved": null
     },
     "fallback": "v10",
@@ -18,7 +18,7 @@
     "external_model_required": false
   },
   "neural_mode": "on",
-  "heldout_loss": 7.7666,
+  "heldout_loss": 8.2249,
   "facts": {
     "pass": 144,
     "total": 230,

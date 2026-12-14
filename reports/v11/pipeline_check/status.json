@@ -6,8 +6,8 @@
     "succeeded": true,
     "mode": "sft",
     "step": 40,
-    "tokens_seen": 10741,
-    "best_val": 7.703186559677124,
+    "tokens_seen": 16371,
+    "best_val": 8.230477118492127,
     "meaning": "run finished with a finite held-out loss; not a quality verdict"
   },
   "quality": {
@@ -19,7 +19,7 @@
     "eval": null,
     "meaning": "human rubric scored and accepted by run_hgai11.py approve",
     "measured": {
-      "heldout_loss": 7.7666,
+      "heldout_loss": 8.2249,
       "facts": {
         "pass": 144,
         "total": 230,

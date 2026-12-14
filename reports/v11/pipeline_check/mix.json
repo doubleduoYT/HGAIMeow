@@ -1,8 +1,10 @@
 {
-  "dialogue": 0.2941,
-  "knowledge": 0.2353,
-  "game": 0.1471,
-  "legacy": 0.1765,
-  "concept": 0.0735,
-  "stitched": 0.0735
+  "dialogue": 0.2,
+  "knowledge": 0.16,
+  "game": 0.1,
+  "legacy": 0.12,
+  "concept": 0.05,
+  "stitched": 0.05,
+  "external-ko": 0.2,
+  "external-en": 0.12
 }
