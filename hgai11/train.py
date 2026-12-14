@@ -55,6 +55,7 @@ class TrainArgs:
     keep_every: int = 0              # keep a weights-only snapshot every N steps
     max_epochs: float = 0.0          # SFT: expected repeats of any example stay below this (0 = off)
     profile: str | None = None       # "pi" / "pi-ml": refuse a checkpoint, tokenizer or data of another profile
+    cpu_amp: str = "off"             # "auto": bf16 autocast on CPUs with native bf16 (AMX/AVX512-BF16); "bf16"; "off"
 
 
 # ---------------------------------------------------------------- checkpoints
@@ -297,6 +298,19 @@ class SFTData:
 
 # ---------------------------------------------------------------- training
 
+def cpu_has_native_bf16() -> bool:
+    """bf16 matmuls are only faster than fp32 on CPUs with AMX or AVX512-BF16."""
+    try:
+        flags = Path("/proc/cpuinfo").read_text()
+    except OSError:
+        return False
+    return "amx_bf16" in flags or "avx512_bf16" in flags
+
+
+def cpu_amp_enabled(mode: str) -> bool:
+    return mode == "bf16" or (mode == "auto" and cpu_has_native_bf16())
+
+
 def lr_at(step, a: TrainArgs, total, progress: float | None = None, seg_start: int = 0):
     """Warmup + cosine over [seg_start, total). seg_start > 0 marks a continuation
     segment: a run extended past its finished plan re-warms and decays over the
@@ -389,7 +403,13 @@ def train(a: TrainArgs, status=print):
         rng.bit_generator.state = ck["np_rng"]
 
     amp_dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
-    ctx = torch.autocast("cuda", dtype=amp_dtype) if device == "cuda" else nullcontext()
+    if device == "cuda":
+        ctx = torch.autocast("cuda", dtype=amp_dtype)
+    elif cpu_amp_enabled(a.cpu_amp):   # fp32 master weights and optimizer; bf16 matmuls only
+        ctx = torch.autocast("cpu", dtype=torch.bfloat16)
+        status("cpu autocast bf16 on")
+    else:
+        ctx = nullcontext()
     scaler = torch.amp.GradScaler("cuda", enabled=(device == "cuda" and amp_dtype == torch.float16))
     # A resumed run keeps its original LR plan; once that plan is finished,
     # --resume with --steps N extends it by N more steps.

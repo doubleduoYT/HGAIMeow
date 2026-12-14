@@ -114,6 +114,7 @@ jobs:
       - name: Install CPU dependencies
         run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32 training"
           python -m pip install sentencepiece protobuf numpy datasets huggingface_hub
       - uses: actions/download-artifact@v4
         with:
@@ -142,7 +143,7 @@ jobs:
       - name: SFT from the continued pretraining checkpoint
         if: needs.config.outputs.mode == 'pretrain+sft'
         run: |
-          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 215 --save-every-minutes 5
+          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 215 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY'
           import json, torch
           c = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)

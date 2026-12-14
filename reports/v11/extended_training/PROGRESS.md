@@ -7,8 +7,16 @@ Facts only. Nothing here is a quality approval; `deploy_allowed` stays false unt
 | Job | State (2026-12-14 ~12:10 UTC) |
 |---|---|
 | prepare | success, 10:04 to 11:35 (102 tests OK) |
-| pretrain1 | running since 11:36 (max 285 min of training) |
-| pretrain2 / pretrain3 / evaluate | waiting |
+| pretrain1 | success, 11:36 to 16:22: step 0 to **3,794** of 10,000 (15.54M tokens), time budget reached, checkpoint saved |
+| pretrain2 | running since 16:22 |
+| pretrain3 / evaluate | waiting |
+
+pretrain1 measured progress:
+
+- Speed was 13.3 steps/min, about **908 tokens/s** on the 4-vCPU runner. That is about 1/3 of the ko/en run, because of the 32K head and the larger embedding.
+- val_loss: 6.93 (step 250) → 6.04 (1,000) → 5.67 (2,000) → 5.44 (3,000) → **5.25 (3,794)**. It is still falling steadily, and the model is far from converged.
+- Tokens seen by language at step 3,794: ko 6.88M · zh-Hans 1.86M · ja 1.60M · ru 1.40M · pt 1.23M · es 1.17M · zh-Hant 0.78M · en 0.62M.
+- Projection: pretrain2 reaches about step 7,600. pretrain3 reaches 10,000 after about 3 hours. evaluate then starts; its SFT batches pad only to the longest sample, so they are much shorter than 512 tokens.
 
 prepare job facts (from its log):
 
@@ -57,10 +65,17 @@ Example, to start only after run 49260992753 has finished:
 
 ```json
 {"mode": "pretrain+sft", "source_run_id": 49260992753, "pretrain_artifact": "ml-pretrain-3",
- "target_step": 40000, "lr": 0.0004, "warmup": 200, "sft_steps": 3000}
+ "target_step": 25000, "lr": 0.0004, "warmup": 200, "sft_steps": 3000}
 ```
 
-Throughput reference: the ko/en pi run did 11,126 steps in 288 minutes, about 2,600 tokens/s on a 4-vCPU runner. 40,000 steps (about 164M tokens, one epoch) is roughly 4 sessions, if the 32K head is not much slower. A chained second continuation (`pretrain_run_id` = the previous continuation run, `pretrain_artifact` = `ml-continue-pretrain-4`) moves toward several hundred million tokens.
+Throughput: measured at about 908 tokens/s in fp32, so one 285-minute session gives about 3,800 steps (15.5M tokens). One continuation run (4 sessions) gives about 15,000 steps, so set `target_step` to about 25,000 for the first one.
+
+- Chain later runs with `pretrain_run_id` = the previous continuation run and `pretrain_artifact` = `ml-continue-pretrain-4`. Each 4-session run adds about 62M tokens in fp32.
+- `--cpu-amp auto` (new) runs bf16 matmuls with fp32 weights and optimizer, but only on CPUs with native bf16 (AMX / AVX512-BF16). Otherwise it stays fp32.
+- Local A/B test: pi preset, 150 steps, same data and seed.
+  - val_loss: fp32 3.4675 vs bf16 3.4708 (+0.1%).
+  - Time: 2.74 vs 1.45 minutes (1.9× faster).
+- The continuation workflow logs the runner's CPU flags, so the real speed of each session is recorded.
 
 ## Next
 

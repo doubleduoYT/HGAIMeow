@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import tempfile
@@ -165,6 +166,10 @@ class TrainEngineTests(unittest.TestCase):
         self.assertEqual(r2["step"], 6)
         self.assertEqual(load_checkpoint(pre.with_name("pre.last.pt"))[2]["lr_seg_start"], 4)
 
+        r_amp = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(TMP / "amp.pt"), steps=2, cpu_amp="bf16",
+                                **common), status=lambda *_: None)
+        self.assertTrue(math.isfinite(r_amp["last_loss"]))   # bf16 autocast on CPU trains with fp32 weights
+        self.assertEqual(next(load_checkpoint(TMP / "amp.pt")[0].parameters()).dtype, torch.float32)
         pre2 = TMP / "pre2.pt"   # continued pretraining in a new job: --init, new LR plan, tokens carried
         r2b = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre2), steps=2, init=str(pre), **common),
                     status=lambda *_: None)
