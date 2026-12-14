@@ -234,6 +234,21 @@ def query_lang(text: str, prev: str | None = None) -> str:
     return "en"
 
 
+TRANSLATION_REQUEST = re.compile(
+    r"번역|옮겨|(영어|한국어|일본어|중국어|러시아어|스페인어|포르투갈어)로\s*(뭐|어떻게|하면|말해)|"
+    r"\btranslat|\bin (english|korean|japanese|chinese|russian|spanish|portuguese)\?|"
+    r"翻訳|翻译|翻譯|翻成|語で何|语怎么说|語怎麼說|文怎麼說|"
+    r"перев[оеи]д|по-(английски|корейски|японски|китайски|испански|португальски|русски)|"
+    r"tradu[cz]|se dice|se diz|en (inglés|coreano|japonés|chino|ruso|portugués)\?|em (inglês|coreano|japonês|chinês|russo|espanhol)\?",
+    re.I)
+
+
+def is_translation_request(text: str) -> bool:
+    """A request whose answer is (partly) in another language: the reply-language
+    check must not reject it."""
+    return bool(TRANSLATION_REQUEST.search(text or ""))
+
+
 def lang_share(text: str, lang: str) -> float:
     """Rough share of letters written in the script of `lang` (Latin counted per ~word)."""
     c = script_counts(_PAREN.sub(" ", text))

@@ -222,8 +222,12 @@ def knowledge_examples(rng: random.Random, grounded_prob: float = 0.6, distracto
     return out
 
 
-def external_examples(max_per_source: int | None = None, dirs=("data/external",), langs=None):
-    """Open datasets fetched with a verified license (scripts/fetch_open_datasets.py)."""
+def external_examples(max_per_source: int | None = None, dirs=("data/external",), langs=None, task_families=False):
+    """Open datasets fetched with a verified license (scripts/fetch_open_datasets.py).
+
+    task_families (pi-ml): rows with a task (math, science, translation, lexicon,
+    code) get their own mix family, so a large set of one kind cannot crowd out
+    the conversations of its language."""
     out = []
     files = []
     for d in dirs:
@@ -238,9 +242,9 @@ def external_examples(max_per_source: int | None = None, dirs=("data/external",)
             lang = r.get("lang") or "ko"
             if langs is not None and lang not in langs:
                 continue
-            src = f"external-{lang}"
+            src = f"external-{r['task']}" if task_families and r.get("task") in TASK_FAMILIES else f"external-{lang}"
             out.append(_rec(r["messages"], src, r.get("context"), f"{p.stem}:{i}")
-                       | {"license": r.get("license"), "lang": lang})
+                       | {"license": r.get("license"), "lang": lang, "origin": r.get("source")})
     return out
 
 
@@ -342,6 +346,14 @@ ML_MIX = {**{k: round(v * 0.55, 4) for k, v in DEFAULT_MIX.items()},
           "hgaim-ml": 0.12, "external-ja": 0.06, "external-zh-Hans": 0.06, "external-zh-Hant": 0.03,
           "external-ru": 0.06, "external-es": 0.06, "external-pt": 0.06}
 FAMILY["hgaim-ml"] = "hgaim-ml"
+# pi-ml task families (external_examples(task_families=True)); shares taken from the
+# language families above in proportion, so the total stays 1.
+TASK_FAMILIES = ("math", "science", "translation", "lexicon", "code")
+TASK_MIX = {"external-math": 0.03, "external-science": 0.02, "external-translation": 0.05,
+            "external-lexicon": 0.02, "external-code": 0.02}
+ML_MIX = {k: round(v * (1 - sum(TASK_MIX.values())), 4) for k, v in ML_MIX.items()} | TASK_MIX
+for _t in TASK_FAMILIES:
+    FAMILY[f"external-{_t}"] = f"external-{_t}"
 
 
 def family_of(source: str) -> str:
@@ -443,7 +455,8 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     prof = get_profile(profile)
     rng = random.Random(seed)
     base = (legacy_examples(rng=rng) + game_examples(rng) + concept_examples(rng) + dialogue_examples()
-            + knowledge_examples(rng) + external_examples(dirs=prof["sft_dirs"], langs=set(prof["langs"])))
+            + knowledge_examples(rng) + external_examples(dirs=prof["sft_dirs"], langs=set(prof["langs"]),
+                                                         task_families=prof["ml_dialogues"]))
     if prof["ml_dialogues"]:
         base += ml_dialogue_examples()
         mix = mix or ML_MIX

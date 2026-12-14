@@ -12,3 +12,5 @@ data/external/*.jsonl
 data/external_ml/*.jsonl
 data/external_pretrain/*.jsonl
 data/external_ml/PROBE.json
+data/cache/
+data/eval_ml/*.jsonl

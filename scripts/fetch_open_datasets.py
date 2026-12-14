@@ -47,6 +47,8 @@ from hgai11.dataprep import (MinHashDedup, OverlapIndex, Tally, doc_reasons, mas
 from hgai11.evalsets import protected_texts  # noqa: E402
 from hgai11.langs import chinese_variant, detect_lang, normalize, zh_marked  # noqa: E402
 
+sys.path.insert(0, str(BASE / "scripts"))
+
 CARD_FLAGS = ["deepl", "gpt-4", "gpt-3.5", "chatgpt", "openai", "sharegpt", "non-commercial", "noncommercial",
               "research purposes only", "research only", "cc-by-nc"]
 
@@ -72,13 +74,29 @@ def sft_dir(entry) -> Path:
 
 
 def out_dir(entry) -> Path:
+    if entry.get("use") == "eval":
+        return BASE / "data/eval_ml"
     return BASE / "data/external_pretrain" if entry.get("use") == "pretrain" else sft_dir(entry)
 
 
 # ---------------------------------------------------------------- Hub probe
 
+def probe_url(entry) -> dict:
+    """Sources outside the Hub: reachable URLs; the license is the one the source
+    publishes (registry "license", "license_url"), checked by hand and recorded."""
+    from extra_sources import head_ok
+    rec = {"urls": {u: head_ok(u) for u in entry.get("probe_urls", [])}}
+    bad = {u: r for u, r in rec["urls"].items() if r.get("status") not in (200, 206)}
+    rec.update(accessible=not bad, hub_license=entry.get("license"), license_url=entry.get("license_url"))
+    if bad:
+        rec["error"] = "unreachable: " + json.dumps(bad)[:300]
+    return rec
+
+
 def probe(entry) -> dict:
     """What the Hub says about a dataset, without downloading it."""
+    if entry.get("source") == "url":
+        return probe_url(entry)
     from huggingface_hub import HfApi
     rec = {"hf_id": entry["hf_id"]}
     try:
@@ -240,7 +258,8 @@ class Filters:
 
     def sft(self, rec) -> list[str]:
         msgs = rec["messages"]
-        reasons = sft_reasons(msgs, rec.get("context"), rec.get("lang"))
+        # translation rows answer in the target language (reply_lang), not the asker's
+        reasons = sft_reasons(msgs, rec.get("context"), rec.get("reply_lang") or rec.get("lang"))
         if reasons:
             return reasons
         if any(self.eval.hits(m["content"]) for m in msgs if m["role"] == "user"):
@@ -285,9 +304,20 @@ def scaled(n, scale):
     return max(1, int(round(n * scale))) if n else n
 
 
+URL_KINDS = ("tatoeba", "kaikki", "gutenberg", "pydocs")
+
+
+def fetch_url(entry, filters, rng, scale):
+    import extra_sources as xs
+    fn = {"tatoeba": xs.fetch_tatoeba, "kaikki": xs.fetch_kaikki, "gutenberg": xs.fetch_gutenberg,
+          "pydocs": xs.fetch_pydocs}[entry["kind"]]
+    return fn(entry, filters, rng, scale, resolve_lang, scaled)
+
+
 def fetch_sft(entry, filters, rng, scale):
-    from datasets import load_dataset
-    ds = load_dataset(entry["hf_id"], entry.get("config"), split="train")
+    from datasets import concatenate_datasets, load_dataset
+    configs = entry.get("configs_sft") or [entry.get("config")]
+    ds = concatenate_datasets([load_dataset(entry["hf_id"], c, split="train") for c in configs])
     extra = {}
     if entry["kind"] == "kullm":
         prefixes = Counter()
@@ -297,7 +327,9 @@ def fetch_sft(entry, filters, rng, scale):
             raise LookupError("no rows with id prefix " + "/".join(entry["keep_id_prefixes"])
                               + f"; prefixes seen: {dict(prefixes.most_common(10))}")
     else:
-        raw = list({"dolly": conv_dolly, "oasst": conv_oasst, "mbpp": conv_mbpp, "aya": conv_aya}[entry["kind"]](ds, entry))
+        from extra_sources import conv_arc, conv_gsm8k
+        raw = list({"dolly": conv_dolly, "oasst": conv_oasst, "mbpp": conv_mbpp, "aya": conv_aya, "gsm8k": conv_gsm8k,
+                    "arc": conv_arc}[entry["kind"]](ds, entry))
     rng.shuffle(raw)
     cap = scaled(entry["max_examples"], scale)
     per_lang = scaled(entry.get("max_per_lang"), scale) if entry.get("max_per_lang") else None
@@ -310,6 +342,8 @@ def fetch_sft(entry, filters, rng, scale):
         r["lang"] = resolve_lang(r.pop("lang_hint", None), replies)
         if per_lang and full[r["lang"]] >= per_lang:
             continue
+        if entry.get("task"):
+            r["task"] = entry["task"]
         reasons = filters.sft(r)
         if reasons:
             tally.drop(reasons)
@@ -392,7 +426,7 @@ def update_manifest(directory: Path, name, rec):
 
 
 def describe(entry):
-    keys = ("hf_id", "expected_license", "use", "profiles", "original_source", "commercial", "attribution",
+    keys = ("hf_id", "source", "license_url", "expected_license", "use", "profiles", "original_source", "commercial", "attribution",
             "effective_license", "optional")
     return {k: entry[k] for k in keys if k in entry}
 
@@ -425,6 +459,23 @@ def main(argv=None):
         out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return report
     rng = random.Random(a.seed)
+    # Evaluation-only sources (FLORES-200) first: their sentences join the protected
+    # texts, so no training row of this run can overlap them.
+    for e in [e for e in todo if e.get("use") == "eval"]:
+        rec = describe(e) | {"fetched": now(), "probe": probe(e), "use": "eval", "training": False}
+        why = usable(e, rec["probe"])
+        if why is None:
+            try:
+                from extra_sources import fetch_flores
+                rec.update(status="ok", **fetch_flores(e))
+            except Exception as exc:  # noqa: BLE001
+                why = f"{type(exc).__name__}: {str(exc)[:300]}"
+        if why is not None:
+            rec.update(status="skipped", reason=why)
+        print(e["name"], rec["status"], rec.get("sentences", rec.get("reason")), file=sys.stderr)
+        update_manifest(out_dir(e), e["name"], rec)
+        report["datasets"][e["name"]] = rec
+    todo = [e for e in todo if e.get("use") != "eval"]
     filters = Filters(protected_texts(), seed=a.seed)
     preload(filters, {e["name"] for e in todo})
     # SFT first: pretraining documents are then checked against the SFT answers.
@@ -436,7 +487,9 @@ def main(argv=None):
         why = usable(e, pr)
         if why is None:
             try:
-                if e.get("use") == "pretrain":
+                if e["kind"] in URL_KINDS:
+                    rows, tally, extra = fetch_url(e, filters, rng, a.scale)
+                elif e.get("use") == "pretrain":
                     rows, tally, extra = fetch_web(e, filters, rng, a.scale, set(pr.get("configs_present") or e["configs"]))
                 else:
                     rows, tally, extra = fetch_sft(e, filters, rng, a.scale)

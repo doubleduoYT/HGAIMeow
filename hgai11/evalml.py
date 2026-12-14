@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import subprocess
 import sys
 import tempfile
@@ -257,6 +258,62 @@ def quantization_report(fp32_npz, int8_npz, texts_by_lang, threads=0, max_texts=
                         "int8": round(Path(int8_npz).stat().st_size / 2**20, 1)}}
 
 
+# ---------------------------------------------------------------- translation (FLORES-200, evaluation only)
+
+def chrf(hyp: str, ref: str, n: int = 6, beta: float = 2.0) -> float:
+    """chrF (Popovic 2015): character n-gram F-score, n = 1..6, beta = 2, spaces removed."""
+    from collections import Counter as _C
+    h, r = re.sub(r"\s+", "", hyp or ""), re.sub(r"\s+", "", ref or "")
+    precs, recs = [], []
+    for k in range(1, n + 1):
+        hc = _C(h[i:i + k] for i in range(len(h) - k + 1))
+        rc = _C(r[i:i + k] for i in range(len(r) - k + 1))
+        if not hc or not rc:
+            continue
+        match = sum((hc & rc).values())
+        precs.append(match / sum(hc.values()))
+        recs.append(match / sum(rc.values()))
+    if not precs:
+        return 0.0
+    p, rr = sum(precs) / len(precs), sum(recs) / len(recs)
+    return 0.0 if p + rr == 0 else 100 * (1 + beta ** 2) * p * rr / (beta ** 2 * p + rr)
+
+
+FLORES_DIRECTIONS = (("ko", "en"), ("en", "ko"), ("en", "ja"), ("en", "zh-Hans"), ("en", "zh-Hant"),
+                     ("en", "ru"), ("en", "es"), ("en", "pt"), ("ja", "ko"))
+
+
+def flores_eval(engine, per_direction: int = 20, max_new_tokens: int = 80, seed: int = 7) -> dict:
+    """Raw model translation quality on FLORES-200 devtest (never trained on).
+    The request is worded in the source language, as in training; temperature 0."""
+    from .evalsets import flores_rows
+    rows = flores_rows()
+    if not rows or engine.backend is None:
+        return {"skipped": "FLORES-200 not fetched (scripts/fetch_open_datasets.py --profile pi-ml)"
+                if not rows else "no model"}
+    import random as _r
+    import sys as _s
+    from .langs import system_prompt
+    _s.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    from extra_sources import translate_request
+    rng = _r.Random(seed)
+    sample = rng.sample(rows, min(per_direction, len(rows)))
+    out = {}
+    for src, tgt in FLORES_DIRECTIONS:
+        scores, ok = [], 0
+        for r in sample:
+            q = translate_request(r[src], src, tgt, rng)
+            engine.history.clear()
+            g, _ = engine._generate(q, [], 0.0, max_new_tokens, system=system_prompt(src, engine.profile)
+                                    if src not in ("ko", "en") else engine._system_koen(src))
+            scores.append(chrf(g, r[tgt]))
+            ok += lang_ok(g, tgt)
+        out[f"{src}>{tgt}"] = {"chrf": round(sum(scores) / len(scores), 2), "target_lang_rate": round(ok / len(sample), 3),
+                               "n": len(sample)}
+    out["mean_chrf"] = round(sum(v["chrf"] for k, v in out.items() if isinstance(v, dict)) / len(FLORES_DIRECTIONS), 2)
+    return out
+
+
 # ---------------------------------------------------------------- driver
 
 def run_eval_ml(checkpoint, out_dir, heldout=(), baseline=None, npz_fp32=None, npz_int8=None, neural="on",
@@ -275,6 +332,7 @@ def run_eval_ml(checkpoint, out_dir, heldout=(), baseline=None, npz_fp32=None, n
                         threads=threads)
     rep["dialogue"], rows = dialogue_quality(eng, eval_prompts())
     rep["regression"] = regression(eng)
+    rep["translation_flores200"] = flores_eval(eng, max_new_tokens=max_new_tokens)
     with (out_dir / "eval_ml_samples.jsonl").open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")

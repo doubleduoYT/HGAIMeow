@@ -208,7 +208,9 @@ def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: f
 def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     """The reply must be in the answer language: `lang` when the caller decided it
     (engine: query_lang with the previous turn), else the language of `q`."""
-    from .langs import route_lang
+    from .langs import is_translation_request, route_lang
+    if lang is not None and is_translation_request(q):
+        return ["bad_length"] if not text or len(text) < 1 or len(text) > 700 else []
     ml = route_lang(q) if lang is None else (None if lang in ("ko", "en") else lang)
     if ml is not None:  # ja / zh / ru / es / pt: the reply must be in the same language
         from .dataprep import language_reasons as lang_check

@@ -34,8 +34,26 @@ def regression_questions() -> list[str]:
     return [t["q"] for t in json.loads(p.read_text(encoding="utf-8")) if t.get("q")]
 
 
+FLORES_PATH = BASE / "data" / "eval_ml" / "flores200_devtest.jsonl"
+
+
+def flores_rows(path=None) -> list[dict]:
+    """FLORES-200 devtest rows ({"id", "ko", "en", ...}) fetched by
+    scripts/fetch_open_datasets.py. Evaluation only: never training data."""
+    p = Path(path or FLORES_PATH)
+    if not p.exists():
+        return []
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def flores_texts(path=None) -> list[str]:
+    return [v for r in flores_rows(path) for k, v in r.items() if k != "id"]
+
+
 def protected_texts() -> list[str]:
-    return regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
+    """Texts no training row may overlap: evaluation prompts and FLORES-200 (if fetched)."""
+    return (regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
+            + flores_texts())
 
 
 def neural_eval_prompts() -> list[str]:
