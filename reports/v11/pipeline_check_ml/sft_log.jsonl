@@ -1,1 +1,1 @@
-{"step": 40, "train_loss": 7.7503, "val_loss": 8.006, "best_val": 8.006, "lr": 8e-05, "tokens_seen": 25895, "minutes": 3.63, "tokens_by_lang": {"ru": 2973, "ko": 6970, "es": 2717, "pt": 1539, "en": 4182, "zh-Hant": 2542, "zh-Hans": 3536, "ja": 1436}}
+{"step": 40, "train_loss": 7.3525, "val_loss": 7.6373, "best_val": 7.6373, "lr": 8e-05, "tokens_seen": 19157, "minutes": 1.94, "tokens_by_lang": {"en": 4063, "ko": 6104, "es": 1602, "ru": 2559, "ja": 977, "zh-Hant": 371, "pt": 1639, "zh-Hans": 1842}}

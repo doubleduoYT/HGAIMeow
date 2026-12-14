@@ -31,8 +31,8 @@
 
 | 질문 | model 답 | 경로 | deployed 답 |
 |---|---|---|---|
-| 너는 누구야? | 작은 한국어 고양이 챗봇이다냥 | fallback-exact | 작은 한국어 고양이 챗봇이다냥 |
-| 누가 너를 만들었어? | 나를 만든 사람은 덥듀다냥 | fallback-retrieval | 나를 만든 사람은 덥듀다냥 |
+| 너는 누구야? | HGAIM이라고 한다냥. HGAI Meow의 줄임말이고, HGSoft에서 덥듀(DoubDu)가 만든 고양이 AI다냥. | knowledge | 나는 HGAIM이다냥. HGSoft의 AI 서비스 HGAI에서 일하는 고양이 AI고, 덥듀(DoubDu)가 만들었어냥. |
+| 누가 너를 만들었어? | 나를 만든 사람은 덥듀(DoubDu, Doubleduo)다냥. HGSoft에서 개발됐어냥. | knowledge | HGSoft의 덥듀(DoubDu)가 나를 만들었어냥. HGSoft는 HG Company라고도 불러냥. |
 | 너 다른 AI 쓰는 거야? | 인공지능은 컴퓨터가 학습, 추론, 인식 같은 지능적인 작업을 수행하도록 만드는 기술 분야다냥 | fallback-free | 인공지능은 컴퓨터가 학습, 추론, 인식 같은 지능적인 작업을 수행하도록 만드는 기술 분야다냥 |
 | 너도 틀릴 때 있어? | 잘 모르겠다냥 새로 배우고 싶다냥 :3 | fallback-free | 잘 모르겠다냥 새로 배우고 싶다냥 :3 |
 
@@ -88,8 +88,8 @@
 | 질문 | model 답 | 경로 | deployed 답 |
 |---|---|---|---|
 | Hi! How are you today? | I am ready to chat and learn with you, meow :3, meow | fallback-retrieval | I am ready to chat and learn with you, meow :3, meow |
-| Who are you? | I am ready to chat and learn with you, meow :3, meow | fallback-retrieval | I am ready to chat and learn with you, meow :3, meow |
-| I had a rough day. | 잘 모르겠다냥 새로 배우고 싶다냥 :3 | fallback-free | 잘 모르겠다냥 새로 배우고 싶다냥 :3 |
+| Who are you? | I'm HGAIM, the cat AI of HGAI, HGSoft's AI service, meow. DoubDu (덥듀) made me, meow. | knowledge | I'm HGAIM, the cat AI of HGAI, HGSoft's AI service, meow. DoubDu (덥듀) made me, meow. |
+| I had a rough day. | Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow? | fallback-free | Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow? |
 | What is Python? | Python is a general-purpose programming language known for readable syntax and a large library ecosystem, meow. | fallback-exact | Python is a general-purpose programming language known for readable syntax and a large library ecosystem, meow. |
 | Who developed Gunsaw? | Gunsaw was developed by Orsoniks, meow. | fallback-source | Gunsaw was developed by Orsoniks, meow. |
 | How old is the Gunsaw developer? | I don't have enough verified source material to confirm that game detail, meow. Please provide an official reference, meow. | abstain | I don't have enough verified source material to confirm that game detail, meow. Please provide an official reference, meow. |
@@ -103,5 +103,5 @@
 | 나비는 세 살이야 | 잘 모르겠다냥 새로 배우고 싶다냥 :3 | fallback-free | 잘 모르겠다냥 새로 배우고 싶다냥 :3 |
 | C:U의 OSPREY는 뭘 옮겨? | 사고 기록에 따르면 OSPREY는 건물 전체를 옮길 수 있도록 설계된 순간이동 설비다냥. | fallback-source | 사고 기록에 따르면 OSPREY는 건물 전체를 옮길 수 있도록 설계된 순간이동 설비다냥. |
 | 그 장비는 왜 만들어졌어? | 잘 모르겠다냥 새로 배우고 싶다냥 :3 | fallback-free | 잘 모르겠다냥 새로 배우고 싶다냥 :3 |
-| 게임 추천해줘 | 동물의 숲 어떠냐냥 꽤 재미있을 것 같다냥 | fallback-exact | 동물의 숲 어떠냐냥 꽤 재미있을 것 같다냥 |
+| 게임 추천해줘 | 승리다냥 주인 컨트롤 미쳤다냥 ^w^ | fallback-exact | 승리다냥 주인 컨트롤 미쳤다냥 ^w^ |
 | 느긋한 거 좋아해 | 잘 모르겠다냥 새로 배우고 싶다냥 :3 | fallback-free | 잘 모르겠다냥 새로 배우고 싶다냥 :3 |

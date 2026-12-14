@@ -11,7 +11,7 @@
     "original_source": "CommonCrawl web pages (2013-2024 dumps), filtered by Hugging Face",
     "commercial": "ODC-By 1.0 permits commercial use of the database; the text stays the authors' and the CommonCrawl terms of use apply. Used only for pretraining, never redistributed",
     "attribution": "FineWeb-2, Hugging Face (ODC-By 1.0), built from CommonCrawl",
-    "fetched": "2026-12-14T07:08:54+00:00",
+    "fetched": "2026-12-14T08:45:05+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "HuggingFaceFW/fineweb-2",
@@ -37,9 +37,9 @@
       "ja": 1239407,
       "zh-Hant": 474048,
       "zh-Hans": 1214967,
-      "ru": 2700727,
-      "es": 2469340,
-      "pt": 2170226
+      "ru": 2526716,
+      "es": 2309140,
+      "pt": 2126732
     },
     "filter": {
       "kept": {
@@ -54,16 +54,16 @@
       "kept_total": 5200,
       "dropped": {
         "too_short": 193,
-        "repetitive": 91,
-        "boilerplate": 805,
-        "truncated": 251,
-        "near_duplicate": 254,
-        "mojibake": 59,
-        "too_long": 23,
+        "repetitive": 93,
+        "boilerplate": 806,
+        "truncated": 254,
+        "near_duplicate": 248,
+        "mojibake": 60,
+        "too_long": 26,
         "wrong_language": 10,
-        "overlaps_eval": 1
+        "overlaps_eval": 76
       },
-      "dropped_total": 1687
+      "dropped_total": 1766
     },
     "configs": {
       "kor_Hang": {
@@ -86,26 +86,26 @@
         }
       },
       "rus_Cyrl": {
-        "scanned": 936,
+        "scanned": 976,
         "kept": {
           "ru": 800
         }
       },
       "spa_Latn": {
-        "scanned": 951,
+        "scanned": 983,
         "kept": {
           "es": 800
         }
       },
       "por_Latn": {
-        "scanned": 992,
+        "scanned": 999,
         "kept": {
           "pt": 800
         }
       }
     },
     "file": "data/external_pretrain/fineweb2.jsonl",
-    "sha256": "a4d76a5dfdf013bfe0febe0213034c62095dfdb886ad66a912fceec1901a04e1"
+    "sha256": "61f5362d3386553047908f87dd97a54e5509aa4471473c6129e65eb34159191b"
   },
   "fineweb2_hq": {
     "hf_id": "epfml/FineWeb2-HQ",
@@ -119,7 +119,7 @@
     "original_source": "top-quality subset of FineWeb-2 selected by an EPFL classifier (CommonCrawl)",
     "commercial": "ODC-By 1.0, same terms as FineWeb-2",
     "attribution": "FineWeb2-HQ, EPFL (ODC-By 1.0), derived from FineWeb-2 / CommonCrawl",
-    "fetched": "2026-12-14T07:10:37+00:00",
+    "fetched": "2026-12-14T08:46:17+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "epfml/FineWeb2-HQ",
@@ -143,11 +143,11 @@
     "examples": 4400,
     "chars_by_lang": {
       "ja": 1313113,
-      "zh-Hans": 1405151,
+      "zh-Hans": 1405011,
       "zh-Hant": 704987,
-      "ru": 3830932,
-      "es": 2413498,
-      "pt": 2278464
+      "ru": 3527092,
+      "es": 2327387,
+      "pt": 2190709
     },
     "filter": {
       "kept": {
@@ -160,18 +160,18 @@
       },
       "kept_total": 4400,
       "dropped": {
-        "duplicate": 888,
+        "duplicate": 873,
         "mojibake": 49,
         "boilerplate": 389,
         "too_short": 349,
-        "near_duplicate": 319,
-        "truncated": 248,
+        "near_duplicate": 309,
+        "truncated": 252,
         "repetitive": 48,
-        "overlaps_eval": 1,
+        "overlaps_eval": 136,
         "too_long": 34,
         "wrong_language": 5
       },
-      "dropped_total": 2330
+      "dropped_total": 2444
     },
     "configs": {
       "kor_Hang": "missing",
@@ -189,26 +189,26 @@
         }
       },
       "rus_Cyrl": {
-        "scanned": 1173,
+        "scanned": 1218,
         "kept": {
           "ru": 800
         }
       },
       "spa_Latn": {
-        "scanned": 1055,
+        "scanned": 1102,
         "kept": {
           "es": 800
         }
       },
       "por_Latn": {
-        "scanned": 1082,
+        "scanned": 1103,
         "kept": {
           "pt": 800
         }
       }
     },
     "file": "data/external_pretrain/fineweb2_hq.jsonl",
-    "sha256": "f0263f3a9a41c7af531f76ba8034a4368192dd5346f40fdcf9335e2d1a3e5298"
+    "sha256": "2fb79041e46a212bf038ebb073b56b94cd094be7d963b518d982a258c4504ef8"
   },
   "fineweb_en": {
     "hf_id": "HuggingFaceFW/fineweb",
@@ -222,7 +222,7 @@
     "original_source": "CommonCrawl web pages, filtered by Hugging Face (English)",
     "commercial": "ODC-By 1.0, same terms as FineWeb-2",
     "attribution": "FineWeb, Hugging Face (ODC-By 1.0), built from CommonCrawl",
-    "fetched": "2026-12-14T07:12:27+00:00",
+    "fetched": "2026-12-14T08:47:31+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "HuggingFaceFW/fineweb",
@@ -239,7 +239,7 @@
     "status": "ok",
     "examples": 600,
     "chars_by_lang": {
-      "en": 1675258
+      "en": 1638755
     },
     "filter": {
       "kept": {
@@ -251,22 +251,187 @@
         "truncated": 36,
         "near_duplicate": 46,
         "wrong_language": 1,
+        "overlaps_eval": 7,
         "too_long": 2,
         "repetitive": 4,
-        "overlaps_eval": 2,
         "too_short": 1
       },
-      "dropped_total": 105
+      "dropped_total": 110
     },
     "configs": {
       "sample-10BT": {
-        "scanned": 706,
+        "scanned": 711,
         "kept": {
           "en": 600
         }
       }
     },
     "file": "data/external_pretrain/fineweb_en.jsonl",
-    "sha256": "33560f9fc8a082d57f21f04ad36428e8a7d5fc14a2aa1ca1c88d71fc7ac7a5e9"
+    "sha256": "96c31c3ef3cac5451c38f0183ad842bbedec2003cfbf1734861a1a62ba08d91d"
+  },
+  "gutenberg": {
+    "source": "url",
+    "license_url": "https://www.gutenberg.org/policy/license.html",
+    "expected_license": [
+      "public-domain"
+    ],
+    "use": "pretrain",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "Project Gutenberg eBooks",
+    "commercial": "public domain: every author has a recorded death year of 1953 or earlier (life+70 everywhere, including Korea); Project Gutenberg header/footer (trademark license) removed",
+    "attribution": "Project Gutenberg (https://www.gutenberg.org); book ids, titles and authors in MANIFEST.json",
+    "fetched": "2026-12-14T08:47:44+00:00",
+    "scale": 0.02,
+    "probe": {
+      "urls": {
+        "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv": {
+          "status": 200,
+          "bytes": 21290329
+        }
+      },
+      "accessible": true,
+      "hub_license": "public-domain",
+      "license_url": "https://www.gutenberg.org/policy/license.html"
+    },
+    "status": "ok",
+    "examples": 72,
+    "chars_by_lang": {
+      "en": 38649,
+      "es": 34487,
+      "pt": 40557,
+      "ru": 43160,
+      "ja": 6876
+    },
+    "filter": {
+      "kept": {
+        "en": 19,
+        "es": 15,
+        "pt": 17,
+        "ru": 18,
+        "ja": 3
+      },
+      "kept_total": 72,
+      "dropped": {
+        "near_duplicate": 7,
+        "truncated": 2,
+        "repetitive": 3,
+        "boilerplate": 1
+      },
+      "dropped_total": 13
+    },
+    "candidates": {
+      "en": 36455,
+      "ja": 3,
+      "es": 614,
+      "pt": 517,
+      "ru": 3
+    },
+    "books": [
+      {
+        "id": 8523,
+        "lang": "en",
+        "title": "Val d'Arno\r\nTen Lectures on the Tuscan Art Directly Antecedent to the Florentine Year of Victories; Given Before the Uni",
+        "authors": "Ruskin, John, 1819-1900",
+        "author_died": 1900,
+        "chunks": 19
+      },
+      {
+        "id": 77561,
+        "lang": "es",
+        "title": "A los pies de Venus (los Borgia)",
+        "authors": "Blasco Ibáñez, Vicente, 1867-1928",
+        "author_died": 1928,
+        "chunks": 15
+      },
+      {
+        "id": 18220,
+        "lang": "pt",
+        "title": "A Cidade e as Serras",
+        "authors": "Queirós, Eça de, 1845-1900",
+        "author_died": 1900,
+        "chunks": 17
+      },
+      {
+        "id": 16527,
+        "lang": "ru",
+        "title": "1001 задача для умственного счета",
+        "authors": "Rachinskii, Sergei Aleksandrovich, 1836-1902",
+        "author_died": 1902,
+        "chunks": 18
+      },
+      {
+        "id": 2592,
+        "lang": "ja",
+        "title": "マルチン・ルターの小信仰問答書",
+        "authors": "Luther, Martin, 1483-1546",
+        "author_died": 1546,
+        "chunks": 3
+      }
+    ],
+    "file": "data/external_pretrain/gutenberg.jsonl",
+    "sha256": "b0b900f27016c644166e8a5227764467e82b8c8454d4879fc96af16b8db50cc9"
+  },
+  "python_tutorial": {
+    "source": "url",
+    "license_url": "https://docs.python.org/3/license.html",
+    "expected_license": [
+      "psf-2.0"
+    ],
+    "use": "pretrain",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "The Python Tutorial (CPython documentation, Doc/tutorial)",
+    "commercial": "allowed under the PSF License Agreement v2 (documentation text); code examples also 0BSD",
+    "attribution": "The Python Tutorial, Python Software Foundation (PSF License v2)",
+    "fetched": "2026-12-14T08:47:51+00:00",
+    "scale": 0.02,
+    "probe": {
+      "urls": {
+        "https://raw.githubusercontent.com/python/cpython/3.13/Doc/tutorial/introduction.rst": {
+          "status": 200,
+          "bytes": 18965
+        }
+      },
+      "accessible": true,
+      "hub_license": "psf-2.0",
+      "license_url": "https://docs.python.org/3/license.html"
+    },
+    "status": "ok",
+    "examples": 52,
+    "chars_by_lang": {
+      "en": 113857
+    },
+    "filter": {
+      "kept": {
+        "en": 52
+      },
+      "kept_total": 52,
+      "dropped": {
+        "truncated": 1,
+        "near_duplicate": 3,
+        "repetitive": 26,
+        "too_short": 1
+      },
+      "dropped_total": 31
+    },
+    "files": {
+      "appetite": 2,
+      "interpreter": 1,
+      "introduction": 5,
+      "controlflow": 6,
+      "datastructures": 5,
+      "modules": 6,
+      "inputoutput": 7,
+      "errors": 2,
+      "classes": 10,
+      "stdlib": 5,
+      "stdlib2": 2,
+      "floatingpoint": 1
+    },
+    "file": "data/external_pretrain/python_tutorial.jsonl",
+    "sha256": "2743c7ac81a01724d12b860440428320e629eec247212c64074b04313916875a"
   }
 }

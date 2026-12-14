@@ -1,32 +1,37 @@
 {
   "mix": {
-    "dialogue": 0.11,
-    "knowledge": 0.088,
-    "game": 0.055,
-    "legacy": 0.066,
-    "concept": 0.0275,
-    "stitched": 0.0275,
-    "external-ko": 0.11,
-    "external-en": 0.066,
-    "hgaim-ml": 0.12,
-    "external-ja": 0.06,
-    "external-zh-Hans": 0.06,
-    "external-zh-Hant": 0.03,
-    "external-ru": 0.06,
-    "external-es": 0.06,
-    "external-pt": 0.06
+    "dialogue": 0.0947,
+    "knowledge": 0.0758,
+    "game": 0.0474,
+    "legacy": 0.0569,
+    "concept": 0.0237,
+    "stitched": 0.0237,
+    "external-ko": 0.0947,
+    "external-en": 0.0569,
+    "hgaim-ml": 0.1034,
+    "external-ja": 0.0517,
+    "external-zh-Hans": 0.0517,
+    "external-zh-Hant": 0.0258,
+    "external-ru": 0.0517,
+    "external-es": 0.0517,
+    "external-pt": 0.0517,
+    "external-math": 0.03,
+    "external-science": 0.02,
+    "external-translation": 0.0501,
+    "external-lexicon": 0.02,
+    "external-code": 0.0183
   },
   "dropped_by_cap": {
     "legacy": 47,
     "abstain": 54,
-    "stitched": 59
+    "stitched": 54
   },
   "before": {
-    "examples": 3792,
-    "assistant_turns": 3997,
-    "nyang_per_turn": 1.04,
-    "emoticon_share": 0.089,
-    "distinct_final_answers": 2740,
+    "examples": 4118,
+    "assistant_turns": 4323,
+    "nyang_per_turn": 0.96,
+    "emoticon_share": 0.082,
+    "distinct_final_answers": 3065,
     "max_sentence_repeats": 24,
     "top_sentences": [
       [
@@ -72,23 +77,15 @@
     ]
   },
   "after": {
-    "examples": 4021,
-    "assistant_turns": 4911,
-    "nyang_per_turn": 0.86,
-    "emoticon_share": 0.015,
-    "distinct_final_answers": 2842,
+    "examples": 4380,
+    "assistant_turns": 5341,
+    "nyang_per_turn": 0.79,
+    "emoticon_share": 0.013,
+    "distinct_final_answers": 3149,
     "max_sentence_repeats": 6,
     "top_sentences": [
       [
-        "hithere",
-        6
-      ],
-      [
-        "혼자참지마라",
-        6
-      ],
-      [
-        "거기에범인흔적이있다",
+        "오류메시지를복사해서천천히보자",
         6
       ],
       [
@@ -96,7 +93,27 @@
         6
       ],
       [
+        "울고싶으면울어도된다",
+        6
+      ],
+      [
+        "혼자참지마라",
+        6
+      ],
+      [
+        "내가여기있다",
+        6
+      ],
+      [
         "그흐름타고조금더해보자",
+        6
+      ],
+      [
+        "thepacificoceanisthelargestoceanonearth",
+        6
+      ],
+      [
+        "창문열고시원한바람쐬어라",
         6
       ],
       [
@@ -104,19 +121,7 @@
         6
       ],
       [
-        "상상만해도침고인다",
-        6
-      ],
-      [
-        "고로롱고로롱",
-        6
-      ],
-      [
-        "여러it주제를다루거나특이한거개발도하는회사다",
-        6
-      ],
-      [
-        "혼자가아니다",
+        "오늘은핵심3개만잡아도된다",
         6
       ]
     ]
@@ -124,13 +129,13 @@
   "profile": "pi-ml",
   "removed_eval_overlap": 20,
   "examples_by_lang": {
-    "ko": 2972,
-    "zh-Hans": 101,
-    "pt": 75,
-    "en": 577,
-    "es": 108,
-    "zh-Hant": 48,
-    "ja": 80,
-    "ru": 60
+    "ko": 2993,
+    "zh-Hans": 102,
+    "en": 769,
+    "pt": 113,
+    "ja": 130,
+    "es": 126,
+    "ru": 95,
+    "zh-Hant": 52
   }
 }

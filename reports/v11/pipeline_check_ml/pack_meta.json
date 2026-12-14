@@ -1,28 +1,28 @@
 {
-  "train_tokens": 14629005,
-  "val_tokens": 65159,
+  "train_tokens": 14521935,
+  "val_tokens": 66023,
   "vocab_size": 32000,
-  "tokenizer_sha256": "6f142b15ad0bef4d49369a92eca362ae752b3b9a52d2596ab2b2221045ee6f54",
+  "tokenizer_sha256": "effc0deb0bacf2eee12a67fc52bb485f01b65351a9267dcaee36cf173aac9446",
   "tokens_by_lang": {
     "train": {
-      "ko": 6112400,
-      "es": 1140262,
-      "ja": 1574054,
-      "zh-Hans": 1824445,
-      "zh-Hant": 892846,
-      "en": 548840,
-      "pt": 1171627,
-      "ru": 1364531
+      "ko": 6007774,
+      "pt": 1152183,
+      "en": 587009,
+      "zh-Hans": 1823704,
+      "ru": 1355251,
+      "ja": 1576967,
+      "es": 1126474,
+      "zh-Hant": 892573
     },
     "val": {
-      "zh-Hant": 3575,
+      "ko": 11539,
       "zh-Hans": 17396,
-      "ko": 11533,
-      "en": 1852,
-      "ru": 6557,
-      "ja": 12536,
-      "pt": 6585,
-      "es": 5125
+      "ja": 12518,
+      "es": 5141,
+      "zh-Hant": 3574,
+      "ru": 6619,
+      "pt": 6542,
+      "en": 2694
     }
   },
   "lang_codes": [

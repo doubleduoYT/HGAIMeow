@@ -1,6 +1,6 @@
 {
-  "run_id": "49231683018",
-  "sha": "af480e3605e413143561c3ad972ab371c108b0e5",
+  "run_id": "49245688968",
+  "sha": "42c1d16914b8a60797e20fd4916320945eb31dd2",
   "stages_done": [
     "wiki",
     "external",
@@ -17,6 +17,12 @@
   "session1_stopped_early": true,
   "resumed_from_checkpoint": true,
   "datasets": {
+    "flores200": {
+      "status": "ok",
+      "examples": null,
+      "kept_by_lang": null,
+      "reason": null
+    },
     "dolly_ko": {
       "status": "skipped",
       "examples": null,
@@ -83,6 +89,52 @@
       },
       "reason": null
     },
+    "gsm8k": {
+      "status": "ok",
+      "examples": 60,
+      "kept_by_lang": {
+        "en": 60
+      },
+      "reason": null
+    },
+    "arc": {
+      "status": "ok",
+      "examples": 50,
+      "kept_by_lang": {
+        "en": 50
+      },
+      "reason": null
+    },
+    "tatoeba": {
+      "status": "ok",
+      "examples": 120,
+      "kept_by_lang": {
+        "ru": 11,
+        "en": 33,
+        "ko": 15,
+        "pt": 23,
+        "ja": 21,
+        "es": 12,
+        "zh-Hans": 2,
+        "zh-Hant": 3
+      },
+      "reason": null
+    },
+    "wiktionary": {
+      "status": "ok",
+      "examples": 96,
+      "kept_by_lang": {
+        "en": 17,
+        "ko": 15,
+        "ja": 14,
+        "zh-Hans": 7,
+        "zh-Hant": 3,
+        "ru": 15,
+        "es": 13,
+        "pt": 12
+      },
+      "reason": null
+    },
     "fineweb2": {
       "status": "ok",
       "examples": 5200,
@@ -117,36 +169,56 @@
         "en": 600
       },
       "reason": null
+    },
+    "gutenberg": {
+      "status": "ok",
+      "examples": 72,
+      "kept_by_lang": {
+        "en": 19,
+        "es": 15,
+        "pt": 17,
+        "ru": 18,
+        "ja": 3
+      },
+      "reason": null
+    },
+    "python_tutorial": {
+      "status": "ok",
+      "examples": 52,
+      "kept_by_lang": {
+        "en": 52
+      },
+      "reason": null
     }
   },
   "pretrain_tokens_by_lang": {
-    "ko": 201545,
-    "en": 19097,
-    "ja": 47970,
-    "zh-Hans": 69164,
-    "zh-Hant": 28212,
-    "ru": 45374,
-    "es": 41600,
-    "pt": 38558
+    "ko": 201179,
+    "en": 19011,
+    "ja": 53584,
+    "zh-Hans": 64581,
+    "zh-Hant": 32619,
+    "ru": 48736,
+    "es": 39653,
+    "pt": 32157
   },
   "sft_tokens_by_lang": {
-    "ru": 2973,
-    "ko": 6970,
-    "es": 2717,
-    "pt": 1539,
-    "en": 4182,
-    "zh-Hant": 2542,
-    "zh-Hans": 3536,
-    "ja": 1436
+    "en": 4063,
+    "ko": 6104,
+    "es": 1602,
+    "ru": 2559,
+    "ja": 977,
+    "zh-Hant": 371,
+    "pt": 1639,
+    "zh-Hans": 1842
   },
   "ko_en_regression": {
     "baseline": "baseline/hgai11_fp16.pt",
     "by_lang": {
       "ko": {
         "bits_per_char": {
-          "candidate": 5.5338,
+          "candidate": 5.5761,
           "baseline": 5.8255,
-          "change_pct": -5.01
+          "change_pct": -4.28
         },
         "lang_match": {
           "candidate": 1.0,
@@ -154,28 +226,28 @@
         },
         "neural_share": {
           "candidate": 0.0,
-          "baseline": 0.464
+          "baseline": 0.393
         }
       },
       "en": {
         "bits_per_char": {
-          "candidate": 3.8431,
-          "baseline": 3.8922,
-          "change_pct": -1.26
+          "candidate": 3.8175,
+          "baseline": 3.9489,
+          "change_pct": -3.33
         },
         "lang_match": {
-          "candidate": 0.333,
-          "baseline": 0.333
+          "candidate": 1.0,
+          "baseline": 1.0
         },
         "neural_share": {
           "candidate": 0.0,
-          "baseline": 0.056
+          "baseline": 0.0
         }
       }
     },
     "regression_tests": {
       "candidate": 0.8889,
-      "baseline": 0.7778
+      "baseline": 0.8333
     },
     "degraded": false,
     "degraded_reasons": []

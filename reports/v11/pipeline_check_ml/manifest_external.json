@@ -13,7 +13,7 @@
     "commercial": "allowed under CC BY-SA 3.0 (attribution, share-alike for the data)",
     "attribution": "Databricks Dolly 15k (Databricks, CC BY-SA 3.0), Korean translation by NLP&AI Lab, Korea University",
     "optional": true,
-    "fetched": "2026-12-14T07:08:07+00:00",
+    "fetched": "2026-12-14T08:42:59+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "nlpai-lab/databricks-dolly-15k-ko",
@@ -43,7 +43,7 @@
     "original_source": "written by Databricks employees (2023)",
     "commercial": "allowed under CC BY-SA 3.0",
     "attribution": "databricks-dolly-15k, Databricks, Inc. (CC BY-SA 3.0)",
-    "fetched": "2026-12-14T07:08:08+00:00",
+    "fetched": "2026-12-14T08:42:59+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "databricks/databricks-dolly-15k",
@@ -91,7 +91,7 @@
     "original_source": "volunteer-written conversations collected by the OpenAssistant project",
     "commercial": "allowed under Apache-2.0",
     "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
-    "fetched": "2026-12-14T07:08:10+00:00",
+    "fetched": "2026-12-14T08:43:00+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "OpenAssistant/oasst2",
@@ -137,7 +137,7 @@
     "original_source": "crowd-sourced Python problems, Google Research",
     "commercial": "allowed under CC BY 4.0",
     "attribution": "MBPP, Google Research (CC BY 4.0)",
-    "fetched": "2026-12-14T07:08:37+00:00",
+    "fetched": "2026-12-14T08:43:18+00:00",
     "scale": 0.02,
     "probe": {
       "hf_id": "google-research-datasets/mbpp",
@@ -162,6 +162,6 @@
     },
     "converted": 370,
     "file": "data/external/mbpp.jsonl",
-    "sha256": "814cc60c44361d3ca8eeab1b9f26576d783a03ba31a70f08f2b5a37e9bbd09ec"
+    "sha256": "ccf217344ec46dc9e5995a70a7c754d782d62f5519edea2dd63d86042e8dbe5a"
   }
 }
