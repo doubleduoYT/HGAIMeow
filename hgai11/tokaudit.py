@@ -37,7 +37,13 @@ def load_tokenizer(path) -> Tokenizer:
 
 
 def tokenizer_info(tok: Tokenizer) -> dict:
-    from sentencepiece import sentencepiece_model_pb2 as pb  # type: ignore
+    try:
+        from sentencepiece import sentencepiece_model_pb2 as pb  # type: ignore  (needs protobuf)
+    except ImportError:
+        sp = tok.sp
+        n_byte = sum(1 for i in range(tok.vocab_size) if sp.is_byte(i))
+        return {"vocab_size": tok.vocab_size, "byte_fallback": n_byte == 256, "byte_pieces": n_byte,
+                "note": "protobuf not installed: trainer settings not read"}
     m = pb.ModelProto()
     m.ParseFromString(tok.proto)
     ts, ns = m.trainer_spec, m.normalizer_spec
