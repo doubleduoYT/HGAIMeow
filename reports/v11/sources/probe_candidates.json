@@ -1,18 +1,113 @@
 {
   "search": {
-    "TinyStories": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "Tiny-Ko-Stories": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "TinyStories Korean": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "tiny ko stories": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "gsm8k": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "ai2_arc": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "tatoeba": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "flores": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "flores_plus": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "wiktionary": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "gutenberg": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "mbpp": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")",
-    "python code exercises": "error TypeError(\"HfApi.list_datasets() got an unexpected keyword argument 'direction'\")"
+    "TinyStories": [
+      "roneneldan/TinyStories",
+      "touati-kamel/TinyStories-Algerian-Darija",
+      "roneneldan/TinyStoriesInstruct",
+      "Seungho702/Cultural-TinyStories-EN-ES",
+      "noanabeshima/TinyStoriesV2",
+      "152334H/tinystories",
+      "g0ster/TinyStories-Korean",
+      "micmacfree/tinystories-camfranglish"
+    ],
+    "Tiny-Ko-Stories": [
+      "psymon/Tiny-Ko-Stories",
+      "JosephLee/tiny-ko-stories-sft",
+      "JosephLee/tiny-ko-stories-feedback"
+    ],
+    "TinyStories Korean": [
+      "g0ster/TinyStories-Korean",
+      "huggingno305/TinyStories-Korean",
+      "blueapple8259/TinyStories-korean-edu"
+    ],
+    "tiny ko stories": [
+      "psymon/Tiny-Ko-Stories",
+      "JosephLee/tiny-ko-stories-sft",
+      "JosephLee/tiny-ko-stories-feedback"
+    ],
+    "gsm8k": [
+      "openai/gsm8k",
+      "ellamind/gsm8k-platinum-multilingual",
+      "madrylab/gsm8k-platinum",
+      "LazyAGI/GSM8K_Deepseek_R1_Distill-Data-7148",
+      "Eurolingua/gsm8kx",
+      "N8Programs/gsm8k-r1",
+      "verl-team/gsm8k-v0.4.1",
+      "lorn666/maxrl_smollm2_360m_gsm8k_rollouts_topk32"
+    ],
+    "ai2_arc": [
+      "allenai/ai2_arc",
+      "jiyounglee0523/TransEnV_ai2_arc",
+      "ai4bharat/ai2_arc-hi",
+      "marlosb/ai2_arc-pt",
+      "KETI-NLP/kor_ai2_arc",
+      "RiTA-nlp/ai2_arc_ita",
+      "marcov/ai2_arc_ARC-Easy_promptsource",
+      "jeggers/ai2_arc_easy_formatted"
+    ],
+    "tatoeba": [
+      "Helsinki-NLP/tatoeba_mt",
+      "ZomiLearner/English-Zomi-OPUS_Tatoeba_v20230412",
+      "Helsinki-NLP/tatoeba",
+      "michal-stefanik/tatoeba_mt_ces-x",
+      "mteb/tatoeba-bitext-mining",
+      "sentence-transformers/parallel-sentences-tatoeba",
+      "SevenAIGmbH/tatoeba_mt_parquet",
+      "wecover/OPUS_Tatoeba"
+    ],
+    "flores": [
+      "openlanguagedata/flores_plus",
+      "mteb/FloresBitextMining",
+      "facebook/flores",
+      "severo/flores_101",
+      "yileitu/DCO_FLORES101_ALL_MODELS_EVAL_RESULTS",
+      "facebook/2M-Flores-ASL",
+      "gsarti/flores_101",
+      "mteb/flores"
+    ],
+    "flores_plus": [
+      "openlanguagedata/flores_plus",
+      "alexei-v-ivanov-amd/flores_plus",
+      "darkaIO/flores-plus-translation-eval",
+      "seanpoyner/flores-plus-layer-agnosticism",
+      "israel/flores_plus",
+      "locailabs/flores_plus",
+      "AdleBenSalem/flores-plus-doc-level",
+      "HiTZ/flores_plus_gender"
+    ],
+    "wiktionary": [
+      "Reza2kn/wiktionary-ipa-audio-en",
+      "jake-anto/wiktionary",
+      "cluesurf/wiktionary-english",
+      "shb777/wiktionary-en",
+      "cstr/en-wiktionary-extracted",
+      "akpsahan/wiktionary",
+      "MichaelR207/wiktionary_pronunciations-final",
+      "cstr/en-wiktionary-extracted-all"
+    ],
+    "gutenberg": [
+      "sedthh/gutenberg_english",
+      "manu/project_gutenberg",
+      "common-pile/project_gutenberg",
+      "common-pile/project_gutenberg_filtered",
+      "open-llm-leaderboard/Triangle104__Pans_Gutenbergum_V0.2-details",
+      "SaylorTwift/the_pile_books3_minus_gutenberg",
+      "ChristophSchuhmann/1-sentence-level-gutenberg-en_arxiv_pubmed_soda",
+      "argilla/gutenberg_spacy-ner"
+    ],
+    "mbpp": [
+      "google-research-datasets/mbpp",
+      "evalplus/mbppplus",
+      "ellamind/mbpp-multilingual",
+      "allenai/multilingual_mbpp",
+      "lmarena-ai/PPE-MBPP-Plus-Best-of-K",
+      "Muennighoff/mbpp",
+      "RL-Forgetting-Experiments-3/mbpp-code-rl-artifacts",
+      "redwoodresearch/mbpp_extended"
+    ],
+    "python code exercises": [
+      "anubrag/Python-CodeExercises-Evol"
+    ]
   },
   "datasets": {
     "Helsinki-NLP/tatoeba": {
@@ -136,6 +231,47 @@
         "The original project was founded by Trang Ho in 2006, hosted on Sourceforge under the codename of multilangdict."
       ]
     },
+    "JosephLee/tiny-ko-stories-feedback": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 21,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:n<1K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train.parquet"
+      ],
+      "card_mentions": [
+        "llm"
+      ],
+      "card_lines": []
+    },
+    "JosephLee/tiny-ko-stories-sft": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 42,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train-00000-of-00001.parquet",
+        "data/validation-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "llm"
+      ],
+      "card_lines": [
+        "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))를 가공한 것입니다."
+      ]
+    },
     "allenai/ai2_arc": {
       "license": [
         "cc-by-sa-4.0"
@@ -185,6 +321,23 @@
       "card_mentions": [
         "generated"
       ],
+      "card_lines": []
+    },
+    "blueapple8259/TinyStories-korean-edu": {
+      "license": "cdla-sharing-1.0",
+      "gated": false,
+      "downloads": 31,
+      "tags": [
+        "language:ko",
+        "license:cdla-sharing-1.0",
+        "size_categories:100K<n<1M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data.json"
+      ],
+      "card_mentions": [],
       "card_lines": []
     },
     "codeparrot/apps": {
@@ -347,6 +500,31 @@
         "Licensed with Creative Commons Attribution Share Alike 4.0. License available [here](https://creativecommons.org/licenses/by-sa/4.0/)."
       ]
     },
+    "g0ster/TinyStories-Korean": {
+      "license": "mit",
+      "gated": false,
+      "downloads": 1084,
+      "tags": [
+        "language:ko",
+        "language:en",
+        "license:mit",
+        "size_categories:10M<n<100M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "TinyStories-Korean-train.txt",
+        "TinyStories-Korean-valid.txt"
+      ],
+      "card_mentions": [
+        "translated"
+      ],
+      "card_lines": [
+        "This dataset is a translated version of [roneneldan](https://huggingface.co/roneneldan)'s [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset.",
+        "to translate, and I changed it back to a txt file.",
+        "title={TinyStories Korean translations},"
+      ]
+    },
     "google-research-datasets/mbpp": {
       "license": [
         "cc-by-4.0"
@@ -387,8 +565,33 @@
         "### Licensing Information"
       ]
     },
+    "huggingno305/TinyStories-Korean": {
+      "license": "mit",
+      "gated": false,
+      "downloads": 60,
+      "tags": [
+        "language:ko",
+        "language:en",
+        "license:mit",
+        "size_categories:10M<n<100M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "TinyStories-Korean-train.txt",
+        "TinyStories-Korean-valid.txt"
+      ],
+      "card_mentions": [
+        "translated"
+      ],
+      "card_lines": [
+        "This dataset is a translated version of [roneneldan](https://huggingface.co/roneneldan)'s [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset.",
+        "to translate, and I changed it back to a txt file.",
+        "title={TinyStories Korean translations},"
+      ]
+    },
     "kaist-ai/tiny-ko-stories": {
-      "error": "RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1fa41c-78d7fdcb2f69267c2ccf6d6c;7703b250-c53f-4c5c-bb25-96fd61694657)\n\nRepository Not Found for url: https://huggingface.co/api/datasets/kaist-ai/tiny-ko-storie"
+      "error": "RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1fa61d-74f8e6b07d611d4a45e8164d;f6116209-2a8f-439c-aa01-b3cba0628a22)\n\nRepository Not Found for url: https://huggingface.co/api/datasets/kaist-ai/tiny-ko-storie"
     },
     "manu/project_gutenberg": {
       "license": null,
@@ -579,6 +782,36 @@
         "If any of them fails, please inspect the translations, following the hints in the test output."
       ]
     },
+    "psymon/Tiny-Ko-Stories": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 757,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:1M<n<10M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train.jsonl"
+      ],
+      "card_mentions": [
+        "synthetic",
+        "translated"
+      ],
+      "card_lines": [
+        "최종 공개본은 여러 모델과 여러 단계의 품질 점검을 거쳐 만들었습니다. 주요 생성 모델은 Gemma 4 31B, GPT-5.5, Claude Opus 4.7/4.8입니다.",
+        "A translated dataset was not enough for that question. To study Korean names, sentence rhythm, mimetic and ideophonic words, color expressions, and small story structures, we needed stories written in Korean from the start. Tiny-Ko-Stories ",
+        "| License | CC BY 4.0 |",
+        "## Generation Direction",
+        "## Generation Models",
+        "The final release was produced through multiple models and quality review passes. The main generation models were Gemma 4 31B, GPT-5.5, and Claude Opus 4.7/4.8.",
+        "The public file contains only the story `text`. It does not include internal generation metadata.",
+        "## License",
+        "The dataset is released under the **Creative Commons Attribution 4.0 International (CC BY 4.0)** license. You may freely use it in any form, but please provide visible attribution to **Tiny-Ko-Stories**."
+      ]
+    },
     "roneneldan/TinyStories": {
       "license": "cdla-sharing-1.0",
       "gated": false,
@@ -727,6 +960,22 @@
     "python_docs_text": {
       "url": "https://docs.python.org/3/archives/python-3.13-docs-text.zip",
       "error": "HTTPError: HTTP Error 404: Not Found"
+    },
+    "python_docs_text_314": {
+      "url": "https://docs.python.org/3/archives/python-3.14-docs-text.zip",
+      "error": "HTTPError: HTTP Error 404: Not Found"
+    },
+    "python_docs_archives": {
+      "url": "https://docs.python.org/3/download.html",
+      "status": 200,
+      "bytes": 11476,
+      "type": "text/html"
+    },
+    "python_tutorial_src": {
+      "url": "https://raw.githubusercontent.com/python/cpython/main/Doc/tutorial/introduction.rst",
+      "status": 200,
+      "bytes": 19188,
+      "type": "text/plain; charset=utf-8"
     }
   }
 }
