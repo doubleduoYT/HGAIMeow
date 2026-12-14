@@ -363,8 +363,30 @@ def fetch_sft(entry, filters, rng, scale):
     return kept, tally, extra
 
 
+def web_rows(repo, config):
+    """Read only text/url synchronously. Avoid leaving native Arrow scanner
+    workers holding Python file objects after an early quota break."""
+    try:
+        from datasets import load_dataset_builder
+        from pyarrow.parquet import ParquetFile
+        import fsspec
+    except ImportError:
+        from datasets import load_dataset
+        yield from load_dataset(repo, name=config, split="train", streaming=True)
+        return
+    builder = load_dataset_builder(repo, name=config)
+    files = (builder.config.data_files or {}).get("train", [])
+    if not files or not all(str(f).endswith(".parquet") for f in files):
+        yield from builder.as_streaming_dataset(split="train")
+        return
+    for path in files:
+        with fsspec.open(str(path), "rb") as stream:
+            with ParquetFile(stream, pre_buffer=False) as pf:
+                for batch in pf.iter_batches(batch_size=256, columns=["text", "url"], use_threads=False):
+                    yield from batch.to_pylist()
+
+
 def fetch_web(entry, filters, rng, scale, present=None):
-    from datasets import load_dataset
     cap = scaled(entry["max_docs_per_lang"], scale)
     tally, kept, extra = Tally(), [], {"configs": {}}
     for config, lang in entry["configs"].items():
@@ -375,8 +397,7 @@ def fetch_web(entry, filters, rng, scale, present=None):
         got = Counter()
         scanned = 0
         try:
-            ds = load_dataset(entry["hf_id"], name=config, split="train", streaming=True)
-            for row in ds:
+            for row in web_rows(entry["hf_id"], config):
                 scanned += 1
                 if scanned > entry.get("max_scan_factor", 4) * sum(quota.values()) or all(
                         got[k] >= v for k, v in quota.items()):
