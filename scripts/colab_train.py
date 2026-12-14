@@ -271,7 +271,15 @@ class Pipeline:
         sft = self.ck / "hgai11_sft.pt"
         rep = self.py("run_hgai11.py", "eval", "--checkpoint", sft, "--sft-dir", self.build / "sft", "--out", self.rep)
         self.py("run_hgai11.py", "ask", "--checkpoint", sft, "--out", self.rep)
-        return {"heldout_loss": (rep or {}).get("heldout_loss")}
+        res = {"heldout_loss": (rep or {}).get("heldout_loss")}
+        if self.ml or self.a.eval_ml:
+            args = ["run_hgai11.py", "eval-ml", "--checkpoint", sft, "--out", self.rep,
+                    "--heldout", self.build / "pretrain.val.texts.jsonl", self.build / "sft" / "val.jsonl"]
+            if self.a.baseline:
+                args += ["--baseline", self.a.baseline]
+            ml = self.py(*args, log_name="eval_ml.out") or {}
+            res["eval_ml"] = {k: ml.get(k) for k in ("ko_en_regression", "regression_pass_rate")}
+        return res
 
     def st_export(self):
         sft = self.ck / "hgai11_sft.pt"
@@ -294,7 +302,8 @@ class Pipeline:
                  "**Pre-release. Not approved for deployment.** "
                  f"training.succeeded={st['training']['succeeded']}, quality.approved={st['quality']['approved']}, "
                  f"deploy_allowed={st['deploy_allowed']}.", "",
-                 f"- preset `{self.a.preset}`, vocab {self.a.vocab}, model {st.get('model')}",
+                 f"- profile `{self.a.profile}`, preset `{self.a.preset}`, vocab {self.a.vocab}, model {st.get('model')}"
+                 + (" (multilingual experiment: NOT compatible with pi checkpoints or tokenizer)" if self.ml else ""),
                  f"- SFT step {st['training']['step']}, tokens seen {st['training']['tokens_seen']}, "
                  f"best val {st['training']['best_val']}",
                  f"- measured: `{json.dumps(q, ensure_ascii=False)}`", "",
@@ -312,6 +321,7 @@ class Pipeline:
         rel.mkdir(exist_ok=True)
         files = [self.ck / "hgai11_int8.npz", self.ck / "hgai11_fp16.pt", self.ck / "hgai11_spm.model",
                  self.rep / "eval_report.json", self.rep / "questions.md", self.rep / "status.json",
+                 self.rep / "eval_ml_report.json", self.rep / "tokaudit.json", self.rep / "external_report.json",
                  self.rep / "pretrain_log.jsonl", self.rep / "sft_log.jsonl", self.rep / "bench_npz.json"]
         if self.a.release_pretrain:
             files.append(self.ck / "hgai11_pretrain.pt")
@@ -385,6 +395,9 @@ def parse(argv=None):
     ap.add_argument("--keep-every", type=int, default=2500)
     ap.add_argument("--session-minutes", type=float, default=0.0,
                     help="stop training cleanly after this long (each call); rerun to continue")
+    ap.add_argument("--eval-ml", action="store_true", help="also run eval-ml for the pi profile")
+    ap.add_argument("--baseline", default=None,
+                    help="ko/en baseline checkpoint for eval-ml (e.g. the v11 run 2 hgai11_int8.npz)")
     ap.add_argument("--init-pretrain", default=None, help="continue pretraining from this checkpoint (same tokenizer)")
     # release
     ap.add_argument("--release-tag", default=None, help="new pre-release tag, e.g. v11.1.0-colab-pi-1")

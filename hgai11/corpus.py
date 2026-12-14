@@ -200,6 +200,7 @@ def pack_tokens(tok, docs: Iterable, out_prefix: str | Path, val_every: int = 20
     files = {k: open(f"{out_prefix}.{k}.bin", "wb") for k in counts}
     lang_file = None
     lang_val = {}
+    val_texts, heldout = {}, None
     try:
         for d in docs:
             text, lang = (d, None) if isinstance(d, str) else d
@@ -222,8 +223,13 @@ def pack_tokens(tok, docs: Iterable, out_prefix: str | Path, val_every: int = 20
                     if lang not in lang_val:
                         lang_val[lang] = open(f"{out_prefix}.val.{lang}.bin", "wb")
                     lang_val[lang].write(ids.tobytes())
+                    if val_texts.get(lang, 0) < 200:  # held-out text for eval-ml (bits per character)
+                        if heldout is None:
+                            heldout = open(f"{out_prefix}.val.texts.jsonl", "w", encoding="utf-8")
+                        heldout.write(json.dumps({"text": text[:3000], "lang": lang}, ensure_ascii=False) + "\n")
+                        val_texts[lang] = val_texts.get(lang, 0) + 1
     finally:
-        for f in list(files.values()) + list(lang_val.values()) + ([lang_file] if lang_file else []):
+        for f in list(files.values()) + list(lang_val.values()) + [x for x in (lang_file, heldout) if x]:
             f.close()
     meta = {"train_tokens": counts["train"], "val_tokens": counts["val"], "vocab_size": tok.vocab_size,
             "tokenizer_sha256": hashlib.sha256(tok.proto).hexdigest()}

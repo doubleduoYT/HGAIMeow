@@ -275,5 +275,149 @@ class FetchTest(unittest.TestCase):
         self.assertIn("license", rep["datasets"]["aya"]["reason"])
 
 
+class RoutingTest(unittest.TestCase):
+    """ko/en questions must stay on the existing path; other languages get their own."""
+
+    def test_ko_en_never_routed(self):
+        from hgai11.evalsets import FREE_PROMPTS_EN, FREE_PROMPTS_KO, regression_questions
+        for q in FREE_PROMPTS_KO + FREE_PROMPTS_EN + regression_questions():
+            self.assertIsNone(langs.route_lang(q), q)
+
+    def test_other_languages_routed(self):
+        from hgai11.evalsets import ml_eval
+        rows = [r for r in ml_eval() if r["lang"] not in ("ko", "en")]
+        routed = sum(langs.route_lang(r["prompt"]) is not None for r in rows)
+        self.assertGreaterEqual(routed / len(rows), 0.8)
+
+    def test_engine_answers_in_the_asked_language(self):
+        from hgai11.engine import HGAIEngineV11
+        e = HGAIEngineV11(None, seed=1)
+        for q, lang in (("あなたは誰？", "ja"), ("你叫什么名字？", "zh-Hans"), ("你是誰？", "zh-Hant"),
+                        ("Кто ты?", "ru"), ("¿Cómo te llamas?", "es"), ("Qual é o seu nome?", "pt"),
+                        ("今日の天気は？", "ja")):
+            tr = {}
+            a = e.reply(q, trace=tr)
+            self.assertEqual(tr.get("lang"), lang, q)
+            self.assertNotRegex(a, "[가-힣]{3}냥", q)  # never the Korean v10 fallback
+            self.assertTrue(langs.detect_lang(a.replace("덥듀", "")) in (lang, "zh-Hans", "zh-Hant") or lang == "pt", a)
+        tr = {}
+        self.assertIn("84", e.reply("12 × 7は？", trace=tr))
+        self.assertEqual(tr["route"], "rule")
+
+    def test_checks_language_for_other_languages(self):
+        from hgai11.checks import language_reasons
+        self.assertEqual(language_reasons("わたしはHGAIです。よろしくお願いします。", "あなたは誰？"), [])
+        self.assertEqual(language_reasons("나는 HGAI야. 반가워.", "あなたは誰？"), ["language_mismatch"])
+        self.assertEqual(language_reasons("나는 고양이야", "너는 누구야?"), [])  # ko path unchanged
+
+
+class MixCapTest(unittest.TestCase):
+    def test_cap_shares_redistributes(self):
+        from hgai11.sft_data import cap_shares
+        w = cap_shares({"a": 0.5, "b": 0.3, "c": 0.2}, {"a": 0.1})
+        self.assertAlmostEqual(w["a"], 0.1)
+        self.assertAlmostEqual(sum(w.values()), 1.0)
+        self.assertAlmostEqual(w["b"] / w["c"], 1.5)
+
+    def test_eight_times_cap_kept(self):
+        from hgai11.sft_data import mix_weights
+        train = [{"source": "dialogue"}] * 990 + [{"source": "external-ko"}] * 10
+        w = mix_weights(train, {"dialogue": 0.5, "external-ko": 0.5})
+        self.assertLessEqual(w["external-ko"], 8 * 10 / 1000 + 1e-4)
+
+    def test_family_of_new_languages(self):
+        from hgai11.sft_data import family_of
+        self.assertEqual(family_of("external-ja"), "external-ja")
+        self.assertEqual(family_of("external-ko"), "external-ko")
+        self.assertEqual(family_of("hgaim-ml"), "hgaim-ml")
+
+    def test_pi_profile_has_no_ml_data(self):
+        from hgai11.sft_data import build_sft
+        train, val, stats = build_sft()
+        self.assertNotIn("hgaim-ml", stats)
+        self.assertTrue(all(e.get("lang") in ("ko", "en") for e in train))
+
+    def test_eval_prompts_removed(self):
+        from hgai11.evalsets import neural_eval_prompts
+        from hgai11.sft_data import build_sft
+        from hgai11.dataprep import OverlapIndex
+        train, val, stats = build_sft(profile="pi-ml")
+        idx = OverlapIndex()
+        for t in neural_eval_prompts():
+            idx.add(t)
+        self.assertFalse(any(idx.hits(m["content"]) for e in train + val for m in e["messages"] if m["role"] == "user"))
+        self.assertIn("hgaim-ml", stats)
+
+
+@unittest.skipUnless(importlib.util.find_spec("torch") and importlib.util.find_spec("sentencepiece"), "needs torch")
+class TrainMlTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import sentencepiece as spm
+        cls.d = Path(tempfile.mkdtemp())
+        text = cls.d / "t.txt"
+        lines = [t for v in SAMPLES.values() for t in v] * 20
+        text.write_text("\n".join(lines), encoding="utf-8")
+        from hgai11.tokenizer import SPECIAL_TOKENS
+        spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(cls.d / "m"), vocab_size=600,
+                                       byte_fallback=True, character_coverage=1.0, hard_vocab_limit=False,
+                                       user_defined_symbols=SPECIAL_TOKENS, pad_id=0, unk_id=1, bos_id=2, eos_id=3,
+                                       minloglevel=2)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.d)
+
+    def test_pack_counts_languages_and_training_logs_them(self):
+        from hgai11.corpus import pack_tokens
+        from hgai11.tokenizer import Tokenizer
+        from hgai11.train import TrainArgs, train
+        tok = Tokenizer(self.d / "m.model")
+        docs = [(" ".join(SAMPLES[l] * 6) + f" {i}", l) for i in range(30) for l in ("ko", "ja", "ru")]
+        meta = pack_tokens(tok, docs, self.d / "p", val_every=5)
+        self.assertEqual(set(meta["tokens_by_lang"]["train"]), {"ko", "ja", "ru"})
+        self.assertTrue((self.d / "p.train.lang.bin").exists())
+        self.assertTrue((self.d / "p.val.texts.jsonl").exists())
+        res = train(TrainArgs(mode="pretrain", out=str(self.d / "pre.pt"), tokenizer=str(self.d / "m.model"),
+                              data=str(self.d / "p"), preset="tiny", steps=3, batch_size=2, block_size=32,
+                              eval_every=3, eval_batches=1, device="cpu"), status=lambda *_: None)
+        import torch
+        ck = torch.load(self.d / "pre.last.pt", weights_only=False)
+        self.assertEqual(sum(ck["tokens_by_lang"].values()), 3 * 2 * 32)
+        self.assertEqual(res["step"], 3)
+
+    def test_tokenizer_guard(self):
+        from hgai11.corpus import pack_tokens
+        from hgai11.tokenizer import Tokenizer
+        from hgai11.train import check_tokenizer
+        tok = Tokenizer(self.d / "m.model")
+        pack_tokens(tok, [("안녕하세요 반가워요", "ko")] * 3, self.d / "g", val_every=0)
+        check_tokenizer(self.d / "g.meta.json", tok)
+        meta = json.loads((self.d / "g.meta.json").read_text())
+        meta["tokenizer_sha256"] = "0" * 64
+        (self.d / "g.meta.json").write_text(json.dumps(meta))
+        with self.assertRaises(ValueError):
+            check_tokenizer(self.d / "g.meta.json", tok)
+
+    def test_sft_epoch_cap(self):
+        from hgai11.tokenizer import Tokenizer
+        from hgai11.train import SFTData
+        tok = Tokenizer(self.d / "m.model")
+        sft = self.d / "sft"
+        sft.mkdir(exist_ok=True)
+        rows = [{"messages": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": f"Hello {i}."}],
+                 "source": "dialogue", "family": "dialogue", "lang": "en"} for i in range(5)]
+        rows += [{"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": f"Привет {i}."}],
+                  "source": "external-ru", "family": "external-ru", "lang": "ru"} for i in range(200)]
+        (sft / "train.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows))
+        (sft / "mix.json").write_text(json.dumps({"dialogue": 0.5, "external-ru": 0.5}))
+        d = SFTData(sft, tok, 64, planned_samples=600, max_epochs=4)
+        self.assertLessEqual(d.mix_report["dialogue"]["expected_epochs"], 4.0 + 1e-6)
+        self.assertGreater(d.mix_report["external-ru"]["weight"], 0.9)
+        free = SFTData(sft, tok, 64)
+        fams, w, _ = free.mix
+        self.assertAlmostEqual(float(w[fams.index("dialogue")]), 0.5)
+
+
 if __name__ == "__main__":
     unittest.main()

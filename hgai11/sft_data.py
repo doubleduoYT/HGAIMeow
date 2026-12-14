@@ -353,26 +353,26 @@ def family_of(source: str) -> str:
 
 
 def cap_shares(weights: dict, caps: dict) -> dict:
-    """Normalize weights to shares, limit each share to caps[k] and hand the
-    excess to the uncapped families (iteratively). If every family is capped
-    the shares are returned at their caps, renormalized."""
+    """Normalize weights to shares, limit each share to caps[k] and give the
+    excess to the uncapped families in proportion to their weights (water
+    filling: a family that hits its cap stays fixed). If every family is
+    capped, the data cannot fill the plan: shares are proportional to the caps
+    (each family is then repeated equally beyond its limit)."""
     w = {k: v for k, v in weights.items() if v > 0}
-    for _ in range(20):
-        total = sum(w.values()) or 1.0
-        norm = {k: v / total for k, v in w.items()}
-        over = {k for k, v in norm.items() if k in caps and v > caps[k] + 1e-12}
-        if not over:
-            return norm
-        fixed = {k: caps[k] for k in over}
-        free = {k: v for k, v in norm.items() if k not in over}
+    fixed = {}
+    while True:
+        free = {k: v for k, v in w.items() if k not in fixed}
         rest = 1.0 - sum(fixed.values())
         if not free or rest <= 0:
             t = sum(fixed.values()) or 1.0
-            return {**{k: v / t for k, v in fixed.items()}, **{k: 0.0 for k in free}}
-        ft = sum(free.values()) or 1.0
-        w = {**fixed, **{k: v / ft * rest for k, v in free.items()}}
-    total = sum(w.values()) or 1.0
-    return {k: v / total for k, v in w.items()}
+            return {k: fixed.get(k, 0.0) / t for k in w}
+        ft = sum(free.values())
+        share = {k: v / ft * rest for k, v in free.items()}
+        over = {k for k, v in share.items() if k in caps and v > caps[k] + 1e-12}
+        if not over:
+            return {**fixed, **share}
+        for k in over:
+            fixed[k] = caps[k]
 
 
 def mix_weights(train, mix=None, max_oversample: float = 8.0) -> dict:

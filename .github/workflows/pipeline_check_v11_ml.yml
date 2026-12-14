@@ -1,0 +1,154 @@
+name: HGAI v11 multilingual pipeline check (push PIPELINE_CHECK_V11_ML.json)
+
+# Validates the pi-ml profile end to end with SMALL REAL data on a GitHub CPU runner:
+#   * Hub probe of every dataset (access, gated flag, license, configs, card keywords)
+#   * fetch at --scale (aya, kullm-v2 Dolly rows, oasst2, FineWeb-2, FineWeb2-HQ, FineWeb ...),
+#     no HF_TOKEN: the gated Korean Dolly must be skipped, not fail the run
+#   * multilingual corpus + balanced 32k tokenizer + per-language packing
+#   * tokenizer audit: run 2 (16k, pi profile) vs the new 32k tokenizer
+#   * pretraining interrupted by --session-minutes, local disk lost, resumed from Drive copy
+#   * SFT with repeat caps -> eval -> eval-ml (per-language ppl, dialogue quality,
+#     ko/en regression vs the run 2 model, fp32 vs int8) -> int8 .npz -> release DRY RUN
+#   * all unit/regression test suites
+# Nothing is published or deployed. The model is far too short-trained to be useful.
+
+on:
+  push:
+    paths:
+      - PIPELINE_CHECK_V11_ML.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hgai-v11-ml-pipeline-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      WORK: ${{ github.workspace }}/work_ml
+      LOCAL: ${{ github.workspace }}/build_local_ml
+      REPORT: reports/v11/pipeline_check_ml
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentencepiece numpy datasets huggingface_hub
+          nproc; free -g
+      - name: Read configuration
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import json
+          c = json.load(open("PIPELINE_CHECK_V11_ML.json"))
+          args = ["--profile", c.get("profile", "pi-ml"), "--preset", c.get("preset", "pi"),
+                  "--vocab", str(c.get("vocab", 32000)), "--scale", str(c.get("scale", 0.02)),
+                  "--max-docs", str(c.get("max_docs", 3000)), "--pre-steps", str(c.get("pre_steps", 120)),
+                  "--sft-steps", str(c.get("sft_steps", 40)), "--batch-size", str(c.get("batch", 8)),
+                  "--grad-accum", "1", "--eval-every", str(c.get("eval_every", 40)),
+                  "--keep-every", str(c.get("keep_every", 60)), "--warmup", "20", "--save-every-minutes", "1"]
+          print("ARGS=" + " ".join(args))
+          print(f"INTERRUPT_MINUTES={c.get('interrupt_minutes', 3)}")
+          print(f"BASELINE_RELEASE={c.get('baseline_release', 'v11.0.0-github-run2')}")
+          PY
+
+      - name: Unit and regression tests (all suites)
+        run: |
+          mkdir -p "$REPORT"
+          python -m unittest test_v11_runtime test_v11 test_v10_fixes test_v14_style test_v16_1_routing \
+            test_v16_grounded test_v16_stable_integration test_v11_multilingual 2>&1 | tee "$REPORT/unittest.log" | tail -5
+          tail -3 "$REPORT/unittest.log" | grep -q "^OK"
+
+      - name: Baseline model (v11 run 2, read-only download)
+        run: |
+          mkdir -p baseline
+          gh release download "$BASELINE_RELEASE" -R "$GITHUB_REPOSITORY" -D baseline -p hgai11_fp16.pt -p hgai11_spm.model
+          ls -la baseline
+
+      - name: Hub probe (access, license, configs) without HF_TOKEN
+        run: |
+          python scripts/fetch_open_datasets.py --profile pi-ml --probe --report "$REPORT/probe.json"
+
+      - name: Session 1 (data, then pretraining stopped by the session limit)
+        run: |
+          set +e
+          python scripts/colab_train.py --work "$WORK" --local-build "$LOCAL" $ARGS \
+            --baseline baseline/hgai11_fp16.pt --session-minutes "$INTERRUPT_MINUTES" 2>&1 | tee session1.log
+          echo "session 1 exit code: ${PIPESTATUS[0]}" | tee -a session1.log
+          python -c "import json;print(list(json.load(open('$WORK/state.json'))['done']))"
+          ls -la "$WORK/checkpoints"
+
+      - name: Lose the local disk (new Colab VM), keep only WORK
+        run: rm -rf "$LOCAL" data/external/*.jsonl data/external_ml/*.jsonl data/external_pretrain/*.jsonl
+
+      - name: Session 2 (resume to the end, release dry-run)
+        run: |
+          python scripts/colab_train.py --work "$WORK" --local-build "$LOCAL" $ARGS \
+            --baseline baseline/hgai11_fp16.pt --release-tag v11.9.9-ml-pipeline-check --dry-run-release 2>&1 | tee session2.log
+          grep -h "resume from" "$WORK/reports/pretrain.out" | head -3
+
+      - name: Tokenizer audit (run 2 16k vs new 32k) on the fetched multilingual text
+        if: always()
+        run: |
+          python run_hgai11.py tokaudit --tokenizer baseline/hgai11_spm.model "$WORK/checkpoints/hgai11_spm.model" \
+            --samples data/ml "$WORK/external_ml" "$WORK/external_pretrain" --per-lang 300 \
+            --out "$REPORT/tokaudit_compare.json" > /dev/null || true
+
+      - name: Collect reports
+        if: always()
+        run: |
+          mkdir -p "$REPORT"
+          cp -f session1.log session2.log "$REPORT/" 2>/dev/null || true
+          for f in state.json pipeline.log; do cp -f "$WORK/$f" "$REPORT/" 2>/dev/null || true; done
+          cp -f "$WORK"/reports/{status.json,eval_report.json,eval_ml_report.json,eval_ml_samples.jsonl,tokaudit.json,external_report.json,questions.md,bench_npz.json,pretrain_log.jsonl,sft_log.jsonl,pretrain.out,sft.out} "$REPORT/" 2>/dev/null || true
+          for d in external external_ml external_pretrain; do cp -f "$WORK/$d/MANIFEST.json" "$REPORT/manifest_$d.json" 2>/dev/null || true; done
+          cp -f "$WORK"/build/sft/{mix.json,stats.json} "$REPORT/" 2>/dev/null || true
+          cp -f "$WORK"/build/corpus.jsonl.stats.json "$REPORT/corpus_stats.json" 2>/dev/null || true
+          cp -f "$WORK"/build/pretrain.meta.json "$REPORT/pack_meta.json" 2>/dev/null || true
+          cp -f "$WORK/release/NOTES.md" "$REPORT/release_notes_dry_run.md" 2>/dev/null || true
+          ls -la "$WORK/checkpoints" > "$REPORT/checkpoints.txt" 2>/dev/null || true
+          python - <<'PY'
+          import json, os, pathlib
+          r = pathlib.Path(os.environ["REPORT"])
+          def load(name):
+              p = r / name
+              return json.loads(p.read_text()) if p.exists() else {}
+          s1 = (r / "session1.log").read_text(errors="replace") if (r / "session1.log").exists() else ""
+          out = (r / "pretrain.out").read_text(errors="replace") if (r / "pretrain.out").exists() else ""
+          st, ext, ml = load("state.json"), load("external_report.json"), load("eval_ml_report.json")
+          last = [json.loads(l) for l in (r / "sft_log.jsonl").read_text().splitlines()] if (r / "sft_log.jsonl").exists() else []
+          pre = [json.loads(l) for l in (r / "pretrain_log.jsonl").read_text().splitlines()] if (r / "pretrain_log.jsonl").exists() else []
+          summary = {
+              "run_id": os.environ["GITHUB_RUN_ID"], "sha": os.environ["GITHUB_SHA"],
+              "stages_done": list(st.get("done", {})),
+              "session1_stopped_early": "rerun the same command to resume" in s1,
+              "resumed_from_checkpoint": "resume from" in out,
+              "datasets": {k: {"status": v.get("status"), "examples": v.get("examples"),
+                               "kept_by_lang": (v.get("filter") or {}).get("kept"), "reason": v.get("reason")}
+                           for k, v in ext.get("datasets", {}).items()},
+              "pretrain_tokens_by_lang": (pre[-1] if pre else {}).get("tokens_by_lang"),
+              "sft_tokens_by_lang": (last[-1] if last else {}).get("tokens_by_lang"),
+              "ko_en_regression": ml.get("ko_en_regression"),
+              "release_dry_run": bool(st.get("releases")),
+          }
+          (r / "SUMMARY.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+          print(json.dumps(summary, indent=2, ensure_ascii=False))
+          PY
+          cat "$REPORT/SUMMARY.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit reports to the branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$REPORT"
+          git commit -m "Record HGAI v11 multilingual pipeline check ${GITHUB_RUN_ID} [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 10; done

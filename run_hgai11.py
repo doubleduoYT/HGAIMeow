@@ -153,6 +153,20 @@ def cmd_eval(a):
                      ensure_ascii=False, indent=2))
 
 
+def cmd_eval_ml(a):
+    from hgai11.evalml import run_eval_ml
+    rep = run_eval_ml(a.checkpoint, a.out, heldout=a.heldout, baseline=a.baseline, npz_fp32=a.npz_fp32,
+                      npz_int8=a.npz_int8, neural=a.neural, max_seconds=a.max_seconds,
+                      max_new_tokens=a.max_new_tokens, seed=a.seed, threads=a.threads, skip_quant=a.skip_quant,
+                      max_texts=a.max_texts)
+    short = {k: rep[k] for k in ("perplexity", "ko_en_regression") if k in rep}
+    short["dialogue_final"] = {l: v["final"] for l, v in rep["dialogue"].items()}
+    short["regression_pass_rate"] = rep["regression"]["pass_rate"]
+    if "quantization" in rep:
+        short["quantization"] = {k: v for k, v in rep["quantization"].items() if k != "speed_memory"}
+    print(json.dumps(short, ensure_ascii=False))
+
+
 def cmd_approve(a):
     from hgai11.evaluate import approve
     print(json.dumps(approve(a.checkpoint, Path(a.report) / "eval_report.json", Path(a.report) / "human_rubric.csv",
@@ -383,6 +397,22 @@ def main():
     p.add_argument("--neural", default="on", choices=["on", "auto", "off"],
                    help="on: measure the model itself; auto: measure what users get")
     p.set_defaults(fn=cmd_eval)
+
+    p = sub.add_parser("eval-ml", help="per-language perplexity, dialogue quality, ko/en regression, fp32 vs int8")
+    p.add_argument("--checkpoint", required=True, help=".pt or .npz")
+    p.add_argument("--out", default="reports/v11_ml")
+    p.add_argument("--heldout", nargs="*", default=[], help="JSONL with held-out text ({text,lang} or SFT val)")
+    p.add_argument("--baseline", default=None, help="ko/en baseline checkpoint, e.g. the v11 run 2 model")
+    p.add_argument("--npz-fp32", default=None)
+    p.add_argument("--npz-int8", default=None)
+    p.add_argument("--skip-quant", action="store_true")
+    p.add_argument("--neural", default="on", choices=["on", "auto", "off"])
+    p.add_argument("--max-seconds", type=float, default=12.0, help="Pi reply time budget kept during evaluation")
+    p.add_argument("--max-new-tokens", type=int, default=80)
+    p.add_argument("--max-texts", type=int, default=60)
+    p.add_argument("--threads", type=int, default=0)
+    p.add_argument("--seed", type=int, default=7)
+    p.set_defaults(fn=cmd_eval_ml)
 
     p = sub.add_parser("approve")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")

@@ -1,0 +1,16 @@
+{
+  "run": 1,
+  "purpose": "plumbing check of the multilingual pi-ml profile with small real data on a CPU runner (not a training run)",
+  "profile": "pi-ml",
+  "preset": "pi",
+  "vocab": 32000,
+  "scale": 0.02,
+  "max_docs": 3000,
+  "pre_steps": 120,
+  "sft_steps": 40,
+  "batch": 8,
+  "eval_every": 40,
+  "keep_every": 60,
+  "interrupt_minutes": 3,
+  "baseline_release": "v11.0.0-github-run2"
+}
