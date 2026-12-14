@@ -206,6 +206,17 @@ def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: f
 
 
 def language_reasons(text: str, q: str) -> list[str]:
+    from .langs import route_lang
+    ml = route_lang(q)
+    if ml is not None:  # ja / zh / ru / es / pt: the reply must be in the same language
+        from .dataprep import language_reasons as lang_check
+        if not text or len(text) < 2 or len(text) > 700:
+            return ["bad_length"]
+        from .langs import detect_lang
+        d = detect_lang(text)
+        if d is None or lang_check(text, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
+            return ["language_mismatch"]
+        return []
     english_q = bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q)
     if not text or len(text) < 2 or len(text) > 700:
         return ["bad_length"]

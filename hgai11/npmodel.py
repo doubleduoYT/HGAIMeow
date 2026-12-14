@@ -195,8 +195,9 @@ class NumpyLM:
             return (self.emb @ h[0])[None]
         return ((self.emb_q.astype(np.float32) @ h[0]) * self.emb_s)[None]
 
-    def forward(self, ids, cache: NpKVCache):
-        """ids: list[int] (one sequence). Returns logits of the last position."""
+    def forward(self, ids, cache: NpKVCache, all_positions: bool = False):
+        """ids: list[int] (one sequence). Returns logits of the last position
+        (or of every position, [T, vocab], with all_positions=True: perplexity)."""
         c = self.cfg
         start = cache.length
         T = len(ids)
@@ -226,8 +227,24 @@ class NumpyLM:
             g = L["ff.gate"](h)
             x = x + L["ff.down"]((g / (1.0 + np.exp(-g))) * L["ff.up"](h))
         assert x.dtype == np.float32, x.dtype
+        if all_positions:
+            h = self._rms(x, self.norm)
+            if self.emb is not None:
+                return h @ self.emb.T
+            return (h @ self.emb_q.astype(np.float32).T) * self.emb_s
         x = self._rms(x[-1:], self.norm)
         return self._logits(x)[0]
+
+    def nll(self, ids) -> tuple[float, int, int]:
+        """(summed negative log-likelihood, predicted tokens, top-1 hits) of a sequence."""
+        ids = list(ids)[: self.cfg.block_size]
+        if len(ids) < 2:
+            return 0.0, 0, 0
+        z = self.forward(ids[:-1], NpKVCache(self.cfg.n_layer), all_positions=True).astype(np.float64)
+        m = z.max(-1, keepdims=True)
+        logp = z - m - np.log(np.exp(z - m).sum(-1, keepdims=True))
+        tgt = np.asarray(ids[1:])
+        return float(-logp[np.arange(len(tgt)), tgt].sum()), len(tgt), int((z.argmax(-1) == tgt).sum())
 
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
                  repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None):

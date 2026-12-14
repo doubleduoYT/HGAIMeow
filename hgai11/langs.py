@@ -36,8 +36,16 @@ SIMP |= set("绍猫吗只养么们鸡鸭猪龟虾说话读书写字学习练习�
             "热冷风云雾灯灯级岛湾诗词画乐戏剧剧场体育赛场队员团园圆环环境卫护丽礼节庆贺鲜饮饭汤面条肠胆脏")
 TRAD |= set("紹貓嗎隻養麼們雞鴨豬龜蝦說話讀書寫字學習練習鐘點錢幣銀行醫院圖書館電視電話汽車飛機鐵路橋頭腦"
             "熱冷風雲霧燈燈級島灣詩詞畫樂戲劇劇場體育賽場隊員團園圓環環境衛護麗禮節慶賀鮮飲飯湯麵條腸膽臟")
-SIMP -= TRAD
-TRAD -= SIMP
+# Common pairs (simplified, traditional) that short questions often hinge on.
+_PAIRS = ("谁誰 吗嗎 么麼 怎怎 样樣 欢歡 气氣 爱愛 觉覺 让讓 给給 应應 该該 么麼 认認 识識 叫叫 哪哪 里裡 "
+          "边邊 后後 从從 无無 习習 难難 节節 热熱 级級 单單 业業 万萬 与與 两兩 乐樂 产產 亲親 们們 价價")
+for _p in _PAIRS.split():
+    if _p[0] != _p[1]:
+        SIMP.add(_p[0])
+        TRAD.add(_p[1])
+_overlap = SIMP & TRAD
+SIMP -= _overlap
+TRAD -= _overlap
 
 _WORDS = re.compile(r"[a-zà-ÿ]+", re.I)
 EN_WORDS = {"the", "is", "are", "you", "and", "what", "how", "i", "it", "to", "of", "a", "in", "my", "your", "do",
@@ -87,14 +95,19 @@ def zh_marked(text: str) -> str | None:
     return None if s == t else ("zh-Hant" if t > s else "zh-Hans")
 
 
-def latin_lang(text: str) -> str:
+def latin_scores(text: str) -> dict:
     words = [w.lower() for w in _WORDS.findall(text)]
-    if not words:
-        return "en"
     score = {"en": sum(w in EN_WORDS for w in words), "es": sum(w in ES_WORDS for w in words),
              "pt": sum(w in PT_WORDS for w in words)}
     score["es"] += 2 * len(ES_MARK.findall(text))
     score["pt"] += 2 * len(PT_MARK.findall(text))
+    return score
+
+
+def latin_lang(text: str) -> str:
+    if not _WORDS.search(text):
+        return "en"
+    score = latin_scores(text)
     best = max(score, key=lambda k: (score[k], k == "en"))
     if score[best] > 0:
         return best
@@ -131,6 +144,22 @@ def detect_lang(text: str, default: str | None = None) -> str | None:
     if c["han"]:
         return chinese_variant(text)
     return default
+
+
+def route_lang(text: str) -> str | None:
+    """Language for the runtime's multilingual path, or None for ko/en/unsure.
+
+    Conservative on purpose: a ko/en question must never leave the existing
+    ko/en path, so Spanish/Portuguese need clear evidence (marker words or
+    accents) over English, and very short Latin text stays English."""
+    d = detect_lang(text)
+    if d in ("ja", "zh-Hans", "zh-Hant", "ru"):
+        return d
+    if d in ("es", "pt"):
+        sc = latin_scores(text)
+        if sc[d] - sc["en"] >= 2 or (ES_ACCENT.search(text) and sc[d] > sc["en"]):
+            return d
+    return None
 
 
 def lang_share(text: str, lang: str) -> float:
@@ -226,3 +255,46 @@ def normalize(text: str) -> str:
     text = unicodedata.normalize("NFC", text or "")
     text = re.sub(r"[​-‏  ﻿]", "", text)
     return re.sub(r"[ \t　]+", " ", text).strip()
+
+
+# ---------------------------------------------------------------- runtime intents (non-neural answers)
+# Greeting and identity questions in the languages the v10 engine cannot speak.
+# Facts are only those in this repository: HGAI, a cat AI made by Doubleduo (덥듀)
+# of HG Company, small enough to run on a Raspberry Pi.
+INTENTS = {
+    "ja": [(r"誰|名前|自己紹介|何者", "identity"), (r"こんにちは|こんばんは|おはよう|はじめまして|やあ", "greeting")],
+    "zh-Hans": [(r"谁|名字|介绍|是什么AI", "identity"), (r"你好|您好|早上好|晚上好|嗨", "greeting")],
+    "zh-Hant": [(r"誰|名字|介紹|是什麼AI", "identity"), (r"你好|您好|早安|晚安|嗨", "greeting")],
+    "ru": [(r"кто ты|как тебя зовут|твоё имя|твое имя|представься|о себе", "identity"),
+           (r"привет|здравствуй|добрый (день|вечер)|доброе утро", "greeting")],
+    "es": [(r"quién eres|quien eres|cómo te llamas|como te llamas|tu nombre|preséntate|presentate", "identity"),
+           (r"\bhola\b|buenos días|buenas (tardes|noches)", "greeting")],
+    "pt": [(r"quem é você|quem e voce|seu nome|como você se chama|como voce se chama|apresente", "identity"),
+           (r"\bolá\b|\bola\b|\boi\b|bom dia|boa (tarde|noite)", "greeting")],
+}
+INTENT_REPLIES = {
+    "identity": {
+        "ja": "わたしはHGAIです。HG CompanyのDoubleduo（덥듀）が作った猫のAIです。",
+        "zh-Hans": "我是HGAI，是HG Company的Doubleduo（덥듀）做的猫咪AI。",
+        "zh-Hant": "我是HGAI，是HG Company的Doubleduo（덥듀）做的貓咪AI。",
+        "ru": "Я HGAI — кошачий ИИ, которого создал Doubleduo (덥듀) из HG Company.",
+        "es": "Soy HGAI, una IA gata creada por Doubleduo (덥듀) de HG Company.",
+        "pt": "Eu sou a HGAI, uma IA gata criada por Doubleduo (덥듀) da HG Company.",
+    },
+    "greeting": {
+        "ja": "こんにちは！会えてうれしいです。",
+        "zh-Hans": "你好！很高兴见到你。",
+        "zh-Hant": "你好！很高興見到你。",
+        "ru": "Привет! Рада тебя видеть.",
+        "es": "¡Hola! Me alegra verte.",
+        "pt": "Olá! Que bom te ver.",
+    },
+}
+
+
+def intent_of(text: str, lang: str) -> str | None:
+    import re as _re
+    for pat, name in INTENTS.get(lang, ()):
+        if _re.search(pat, text, _re.I):
+            return name
+    return None

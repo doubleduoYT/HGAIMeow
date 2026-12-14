@@ -31,6 +31,7 @@ from .chat_format import encode_dialogue, is_english
 from .checks import check_reply, ko_stems, salient  # noqa: F401  (re-exported for older imports)
 from .corpus import BASE_DIR, _strip_nyang
 from .knowledge import KnowledgeIndex
+from .langs import INTENT_REPLIES, LIMITED, SYSTEM, cat_style, intent_of, route_lang
 from .sft_data import card_line, light_nyang
 from .tokenizer import Tokenizer
 
@@ -52,6 +53,39 @@ FALLBACK = {"ko": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 
             "en": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more?"}
 UNSUPPORTED = re.compile(r"출시일|발매일|출시\s*연도|가격|비용|성우|나이|몇\s*살|판매량|"
                          r"\brelease\s+date\b|\bprice\b|\bcost\b|\bvoice\s+actor\b|\bhow\s+old\b|\bcopies\b", re.I)
+
+
+ML_CALC = {"ja": "答えは{v}です。", "zh-Hans": "答案是{v}。", "zh-Hant": "答案是{v}。", "ru": "Ответ: {v}.",
+           "es": "El resultado es {v}.", "pt": "O resultado é {v}."}
+
+
+class MLDialogues:
+    """Hand-written multilingual replies (data/ml/dialogues_ml.jsonl): the
+    non-neural answer for ja/zh/ru/es/pt, in the asker's language. The v10
+    engine only speaks Korean/English, so it is never used for these."""
+
+    def __init__(self, path=None):
+        import json
+        self.items = []
+        p = Path(path or BASE_DIR / "data" / "ml" / "dialogues_ml.jsonl")
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    m = r["messages"]
+                    if r.get("category") != "switch" and len(m) >= 2:
+                        self.items.append((r["lang"], m[0]["content"], m[1]["content"]))
+
+    def best(self, q, lang, threshold=0.5):
+        from .dataprep import similar_prompt
+        best, score = None, 0.0
+        for l, u, a in self.items:
+            if l != lang:
+                continue
+            s = similar_prompt(q, u)
+            if s > score:
+                best, score = a, s
+        return (best, score) if best and score >= threshold else (None, score)
 
 
 def is_approved(ck: dict) -> bool:
@@ -146,6 +180,7 @@ class HGAIEngineV11:
         self.v10 = HGAIEngine(BASE_DIR / "train.txt", v10_model, "main", "cpu", seed, load_model=load_v10)
         self.retriever = self.v10.retriever
         self.knowledge = KnowledgeIndex()
+        self.ml_dialogues = MLDialogues()
         self.backend = None
         self.model = self.tok = None
         self.meta = {}
@@ -213,14 +248,14 @@ class HGAIEngineV11:
         return not card_coverage_reasons(text, cards, q, min_ko_overlap) and not claim_reasons(text, q, cards, history_text)
 
     # ------------------------------------------------------------ main
-    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None):
+    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None, system=None):
         msgs = []
         for u, a in self.history[-4:]:
             msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
         msgs.append({"role": "user", "content": q})
         ctx = "\n".join(cards) if cards else None
-        toks, _ = encode_dialogue(self.tok, msgs, ctx, block_size=self.backend.block_size - max_new_tokens,
-                                  add_generation_prompt=True)
+        toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system,
+                                  block_size=self.backend.block_size - max_new_tokens, add_generation_prompt=True)
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
         ids, logp = self.backend.generate(toks, self.stop, max_new_tokens, temperature, seed, deadline=deadline)
         return clean_text(self.tok.decode(ids)), logp
@@ -237,6 +272,10 @@ class HGAIEngineV11:
         if not q:
             trace["route"] = "rule"
             return "냥? 뭔가 말해줘라냥 :3"
+        ml = route_lang(q)
+        if ml is not None:
+            trace["lang"] = ml
+            return self._reply_ml(q, ml, temperature, max_new_tokens, trace)
         answer = self._rules(q)
         if answer is not None:
             trace["route"] = "rule"
@@ -277,6 +316,50 @@ class HGAIEngineV11:
         # Unapproved model, neural off or failed checks: the v10 engine answers.
         trace["fallback"] = "v10"
         styled = _EMOTICON_NYANG.sub(r"\1", self.v10.reply(user))
+        self._record(q, styled)
+        return styled
+
+    def _reply_ml(self, q, lang, temperature, max_new_tokens, trace):
+        """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
+        hand-written reply in that language -> a short honest reply in that language."""
+        calc = calculator_reply(q)
+        if calc is not None:
+            m = re.search(r"계산하면\s*(.+?)다냥", calc)
+            trace["route"] = "rule"
+            return self._finish_ml(q, ML_CALC[lang].format(v=m.group(1) if m else calc), lang)
+        if self.backend is not None and self.neural_enabled:
+            hist = " ".join(u + " " + a for u, a in self.history[-4:])
+            attempts = []
+            deadline = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
+            for attempt in range(2):
+                if deadline is not None and time.monotonic() >= deadline:
+                    attempts.append({"text": "", "logprob": None, "reasons": ["time_budget"]})
+                    break
+                g, logp = self._generate(q, [], temperature if attempt == 0 else 0.3, max_new_tokens, deadline,
+                                         system=SYSTEM[lang])
+                if deadline is not None and time.monotonic() >= deadline:
+                    attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
+                    break
+                res = check_reply(q, g, history_text=hist, kind="free", logprob=logp, min_logprob=self.min_logprob)
+                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons})
+                if res:
+                    trace.update(route="neural+free", attempts=attempts)
+                    return self._finish_ml(q, g, lang)
+            trace["attempts"] = attempts
+        trace["route"] = "fallback-free"
+        intent = intent_of(q, lang)
+        if intent:
+            trace["fallback"] = "ml-intent"
+            return self._finish_ml(q, INTENT_REPLIES[intent][lang], lang)
+        hit, score = self.ml_dialogues.best(q, lang)
+        if hit:
+            trace["fallback"] = "ml-dialogue"
+            return self._finish_ml(q, hit, lang)
+        trace["fallback"] = "ml-limited"
+        return self._finish_ml(q, LIMITED[lang], lang)
+
+    def _finish_ml(self, q, answer, lang):
+        styled = cat_style(answer, lang)
         self._record(q, styled)
         return styled
 
