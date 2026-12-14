@@ -55,7 +55,7 @@ def export_npz(checkpoint, out, quant: str = "int8", extra_meta: dict | None = N
             arrays[name] = w.astype(np.float16)
         else:
             arrays[name] = w.astype(np.float32)
-    meta = {k: ck.get(k) for k in ("version", "step", "mode", "best_val", "tokens_seen", "approved")}
+    meta = {k: ck.get(k) for k in ("version", "step", "mode", "best_val", "tokens_seen", "approved", "profile")}
     meta.update(extra_meta or {})
     meta["format"] = FORMAT
     meta["quant"] = quant

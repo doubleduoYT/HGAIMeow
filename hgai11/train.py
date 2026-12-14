@@ -54,6 +54,7 @@ class TrainArgs:
     save_every_minutes: float = 0.0  # also write the resumable .last.pt between evals
     keep_every: int = 0              # keep a weights-only snapshot every N steps
     max_epochs: float = 0.0          # SFT: expected repeats of any example stay below this (0 = off)
+    profile: str | None = None       # "pi" / "pi-ml": refuse a checkpoint, tokenizer or data of another profile
 
 
 # ---------------------------------------------------------------- checkpoints
@@ -65,6 +66,7 @@ def save_checkpoint(path, model, tok, step, extra=None, optimizer=None):
         "tokenizer": tok.proto,
         "model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
         "step": step,
+        "profile": checkpoint_profile({}, tok),
     }
     if optimizer is not None:
         state["optimizer"] = optimizer.state_dict()
@@ -82,6 +84,46 @@ def load_checkpoint(path, device="cpu"):
     model = HGAILM(ModelConfig(**ck["config"]))
     model.load_state_dict({k: v.float() for k, v in ck["model"].items()})
     return model.to(device), tok, ck
+
+
+def checkpoint_profile(ck: dict, tok) -> str | None:
+    """Profile stamped in the checkpoint, else the one its tokenizer size implies
+    (checkpoints from before the stamp)."""
+    from .profiles import profile_of_vocab
+    return ck.get("profile") or profile_of_vocab(tok.vocab_size)
+
+
+def data_profile(a: "TrainArgs") -> str | None:
+    """Profile the training data was built for: the SFT directory's stats.json
+    (written by sft-data --profile), or the vocabulary size in a pack's meta."""
+    from .profiles import profile_of_vocab
+    if not a.data:
+        return None
+    if a.mode == "sft":
+        p = Path(a.data) / "stats.json"
+        return json.loads(p.read_text(encoding="utf-8")).get("profile") if p.exists() else None
+    p = Path(f"{a.data}.meta.json")
+    if p.exists():
+        v = json.loads(p.read_text(encoding="utf-8")).get("vocab_size")
+        return profile_of_vocab(v) if v else None
+    return None
+
+
+def check_profile(a: "TrainArgs", ck: dict, tok, where: str):
+    """A pi checkpoint must never continue as pi-ml (or the reverse): the
+    tokenizers differ (16k vs 32k), so the weights would be trained against the
+    wrong token ids. Checked for --init, --resume and new runs alike."""
+    have = checkpoint_profile(ck, tok)
+    want = a.profile or data_profile(a)
+    data = data_profile(a)
+    problems = []
+    if a.profile and have and have != a.profile:
+        problems.append(f"{where} is a {have} model ({tok.vocab_size} tokens) but --profile is {a.profile}")
+    if data and have and data != have:
+        problems.append(f"{a.data} was built for {data} but {where} is a {have} model")
+    if problems:
+        raise ValueError("; ".join(problems) + ". Start the run from the right profile's tokenizer or checkpoint.")
+    return have or want
 
 
 # ---------------------------------------------------------------- data
@@ -161,7 +203,8 @@ class SFTData:
             langs = []
             for r in recs:
                 # ko/en keep the original system prompts (pi compatibility); other languages get their own.
-                system = SYSTEM.get(r.get("lang"))
+                # pi-ml records carry their own ko/en prompt (sft_data.build_sft, profile pi-ml).
+                system = r.get("system") or SYSTEM.get(r.get("lang"))
                 toks, mask = encode_dialogue(tok, r["messages"], r.get("context"), system=system,
                                              block_size=block_size + 1)
                 x, y = to_training_example(toks, mask)
@@ -290,10 +333,12 @@ def train(a: TrainArgs, status=print):
     init_tokens = 0
     if a.resume and last_path.exists():
         model, tok, ck = load_checkpoint(last_path, device)
+        check_profile(a, ck, tok, str(last_path))
         start, best = int(ck["step"]), float(ck.get("best_val", 1e9))
         status(f"resume from {last_path} step={start}")
     elif a.init:
         model, tok, init_ck = load_checkpoint(a.init, device)
+        check_profile(a, init_ck, tok, str(a.init))
         from .model import Attention
         for m in model.modules():
             if isinstance(m, torch.nn.Dropout):
@@ -307,6 +352,7 @@ def train(a: TrainArgs, status=print):
         status(f"init from {a.init} ({init_ck.get('mode')} step {init_ck.get('step')}, tokens {init_tokens:,} carried)")
     else:
         tok = Tokenizer(a.tokenizer)
+        check_profile(a, {}, tok, str(a.tokenizer))
         overrides = {"dropout": a.dropout}
         if a.block_size:
             overrides["block_size"] = a.block_size

@@ -386,6 +386,8 @@ def main():
         p.add_argument("--keep-every", type=int, default=0, help="keep a weights-only .stepN.pt snapshot every N steps")
         p.add_argument("--max-epochs", type=float, default=0.0,
                        help="SFT: limit expected repeats per example (by unique examples and tokens); 0 = off")
+        p.add_argument("--profile", default=None, choices=["pi", "pi-ml"],
+                       help="refuse a tokenizer/checkpoint/data of another profile (always checked against the data)")
         p.set_defaults(fn=fn)
 
     p = sub.add_parser("eval")

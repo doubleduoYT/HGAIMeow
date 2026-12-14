@@ -420,6 +420,22 @@ def sft_stats(examples) -> dict:
             "max_sentence_repeats": top[0][1] if top else 0, "top_sentences": top}
 
 
+def apply_ml_identity(examples):
+    """pi-ml only: the cat AI is HGAIM (HGAI is the service). Older project data
+    says "HGAI" for the cat; rewrite those self-references and give ko/en examples
+    the pi-ml system prompt. The pi profile keeps its data and prompts as they are."""
+    from .identity import normalize_self_name
+    from .langs import SYSTEM_ML
+    for e in examples:
+        for m in e["messages"]:
+            if m["role"] == "assistant":
+                m["content"] = normalize_self_name(m["content"])
+        if e.get("context"):
+            e["context"] = normalize_self_name(e["context"])
+        if e.get("lang") in ("ko", "en"):
+            e["system"] = SYSTEM_ML[e["lang"]]
+
+
 def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
               max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False,
               max_oversample: float = 8.0, profile: str = "pi"):
@@ -437,6 +453,8 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     for e in base:  # the project's own ko/en data: label by script (system prompt stays SYSTEM_KO/EN)
         if not e.get("lang"):
             e["lang"] = "en" if is_english(e["messages"][0]["content"]) else "ko"
+    if profile == "pi-ml":
+        apply_ml_identity(base)
     before = sft_stats(base) if with_stats else None
     val_groups = {g for g in {e["group"] for e in base}
                   if int(hashlib.md5(g.encode()).hexdigest()[:8], 16) % 100 < val_pct}

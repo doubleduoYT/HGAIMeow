@@ -24,18 +24,20 @@ _CYR = re.compile(r"[Ѐ-ӿ]")
 _LATIN = re.compile(r"[A-Za-zÀ-ɏ]")
 
 # Characters whose simplified and traditional forms differ (common ones only).
-SIMP = set("们这个说时会对发经国学来过还没为样么问题书车门开关长东语话记读写买卖钱电脑网页见现实"
+_SIMP_STR = ("们这个说时会对发经国学来过还没为样么问题书车门开关长东语话记读写买卖钱电脑网页见现实"
            "让给从后当里头两几种机动认识谢请饭欢觉听边进远运还应该体验将边总结论观点难颜色鸟马鱼龙"
            "爱亲师级办务产业专历历简单习惯气汉华岁医药药钟钢铁银万与业东丝两严丧个丰临为丽举么义"
            "乌乐乔习乡书买乱争于亏云亚产亩亲亿仅从仑仓仪们价众优伙会伞伟传伤伦伪体佣余侠侣侦侧侨")
-TRAD = set("們這個說時會對發經國學來過還沒為樣麼問題書車門開關長東語話記讀寫買賣錢電腦網頁見現實"
+_TRAD_STR = ("們這個說時會對發經國學來過還沒為樣麼問題書車門開關長東語話記讀寫買賣錢電腦網頁見現實"
            "讓給從後當裡頭兩幾種機動認識謝請飯歡覺聽邊進遠運還應該體驗將邊總結論觀點難顏色鳥馬魚龍"
            "愛親師級辦務產業專歷曆簡單習慣氣漢華歲醫藥葯鐘鋼鐵銀萬與業東絲兩嚴喪個豐臨為麗舉麼義"
            "烏樂喬習鄉書買亂爭於虧雲亞產畝親億僅從侖倉儀們價眾優夥會傘偉傳傷倫偽體傭餘俠侶偵側僑")
-SIMP |= set("绍猫吗只养么们鸡鸭猪龟虾说话读书写字学习练习钟点钱币银行医院图书馆电视电话汽车飞机铁路桥头脑"
+_SIMP_STR2 = ("绍猫吗只养么们鸡鸭猪龟虾说话读书写字学习练习钟点钱币银行医院图书馆电视电话汽车飞机铁路桥头脑"
             "热冷风云雾灯灯级岛湾诗词画乐戏剧剧场体育赛场队员团园圆环环境卫护丽礼节庆贺鲜饮饭汤面条肠胆脏")
-TRAD |= set("紹貓嗎隻養麼們雞鴨豬龜蝦說話讀書寫字學習練習鐘點錢幣銀行醫院圖書館電視電話汽車飛機鐵路橋頭腦"
+_TRAD_STR2 = ("紹貓嗎隻養麼們雞鴨豬龜蝦說話讀書寫字學習練習鐘點錢幣銀行醫院圖書館電視電話汽車飛機鐵路橋頭腦"
             "熱冷風雲霧燈燈級島灣詩詞畫樂戲劇劇場體育賽場隊員團園圓環環境衛護麗禮節慶賀鮮飲飯湯麵條腸膽臟")
+SIMP = set(_SIMP_STR + _SIMP_STR2)
+TRAD = set(_TRAD_STR + _TRAD_STR2)
 # Common pairs (simplified, traditional) that short questions often hinge on.
 _PAIRS = ("谁誰 吗嗎 么麼 怎怎 样樣 欢歡 气氣 爱愛 觉覺 让讓 给給 应應 该該 么麼 认認 识識 叫叫 哪哪 里裡 "
           "边邊 后後 从從 无無 习習 难難 节節 热熱 级級 单單 业業 万萬 与與 两兩 乐樂 产產 亲親 们們 价價")
@@ -46,6 +48,27 @@ for _p in _PAIRS.split():
 _overlap = SIMP & TRAD
 SIMP -= _overlap
 TRAD -= _overlap
+
+# Character maps for answers: the two strings above are written position by
+# position (simplified[i] <-> traditional[i]), so they double as a small
+# converter. The first mapping wins where one character has two forms.
+S2T: dict[str, str] = {}
+T2S: dict[str, str] = {}
+for _s, _t in zip(_SIMP_STR + _SIMP_STR2 + "".join(p[0] for p in _PAIRS.split()),
+                  _TRAD_STR + _TRAD_STR2 + "".join(p[1] for p in _PAIRS.split())):
+    if _s != _t:
+        S2T.setdefault(_s, _t)
+        T2S.setdefault(_t, _s)
+
+
+def to_variant(text: str, lang: str) -> str:
+    """Rewrite characters of the other Chinese variant (zh-Hans <-> zh-Hant).
+    Only characters in the maps above change; other text is left alone."""
+    if lang == "zh-Hant":
+        return "".join(S2T.get(ch, ch) for ch in text or "")
+    if lang == "zh-Hans":
+        return "".join(T2S.get(ch, ch) for ch in text or "")
+    return text
 
 _WORDS = re.compile(r"[a-zà-ÿ]+", re.I)
 EN_WORDS = {"the", "is", "are", "you", "and", "what", "how", "i", "it", "to", "of", "a", "in", "my", "your", "do",
@@ -162,6 +185,55 @@ def route_lang(text: str) -> str | None:
     return None
 
 
+# One-word inputs that only one language uses ("hola" is not English).
+SHORT_WORDS = {"hola": "es", "gracias": "es", "adiós": "es", "adios": "es", "vale": "es", "buenas": "es",
+               "olá": "pt", "oi": "pt", "obrigado": "pt", "obrigada": "pt", "tchau": "pt", "valeu": "pt",
+               "tudo": "pt", "hello": "en", "hi": "en", "thanks": "en", "bye": "en", "ok": None, "okay": None,
+               "lol": None, "yes": None, "no": None, "hmm": None, "wow": None}
+_HANGUL_WORD = re.compile(r"[가-힣]+")
+
+
+def query_lang(text: str, prev: str | None = None) -> str:
+    """Answer language for one user message: one of LANGS.
+
+    `prev` is the language of the previous turn. It decides inputs that carry no
+    language of their own ("ok", "?", "123", "👍") and short Chinese/Japanese
+    text with no variant-specific characters, so a conversation does not flip
+    language on a one-word reply. Korean with English technical words stays
+    Korean ("React hooks 설명해줘"); English with a Korean name stays English
+    ("My name is 덥듀", "What is 김치?").
+    """
+    t = normalize(text)
+    d = detect_lang(t)
+    if d is None:
+        return prev or "ko"
+    if d in ("zh-Hans", "zh-Hant"):
+        if prev in ("zh-Hans", "zh-Hant", "ja") and zh_marked(t) is None:
+            return prev
+        return d
+    if d in ("ja", "ru"):
+        return d
+    if d == "ko":
+        words = [w.lower() for w in _WORDS.findall(t)]
+        if words and sum(w in EN_WORDS for w in words) >= 2 and len("".join(_HANGUL_WORD.findall(t))) <= 4 \
+                and len(words) >= 2 * len(_HANGUL_WORD.findall(t)):
+            return "en"
+        return "ko"
+    r = route_lang(t)
+    if r:
+        return r
+    words = [w.lower() for w in _WORDS.findall(t)]
+    if len(words) == 1 and words[0] in SHORT_WORDS:
+        return SHORT_WORDS[words[0]] or prev or "en"
+    if len(words) <= 2 and prev in ("es", "pt") and latin_scores(t)["en"] == 0:
+        return prev
+    if len(words) <= 2 and prev in ("es", "pt", "en"):
+        sc = latin_scores(t)
+        if sc["en"] == 0 and (sc["es"] or sc["pt"]):
+            return "es" if sc["es"] > sc["pt"] else "pt"
+    return "en"
+
+
 def lang_share(text: str, lang: str) -> float:
     """Rough share of letters written in the script of `lang` (Latin counted per ~word)."""
     c = script_counts(_PAREN.sub(" ", text))
@@ -175,23 +247,46 @@ def lang_share(text: str, lang: str) -> float:
 # ---------------------------------------------------------------- prompts
 
 SYSTEM = {
-    # ko/en are byte-identical to chat_format.SYSTEM_KO/SYSTEM_EN (checkpoint compatibility).
-    "ja": ("あなたはHGAIです。HG CompanyのDoubleduo（덥듀）が作った猫のAIです。自然でやさしい日本語で話し、"
-           "文の終わりに軽く「にゃ」を付けます。参考資料があればそれに基づいて答え、知らないことは作らずに知らないと言います。"),
-    "zh-Hans": ("你是HGAI，由HG Company的Doubleduo（덥듀）制作的猫咪AI。用自然、亲切的简体中文回答，"
-                "句尾轻轻加上“喵”。有参考资料时根据资料回答，不知道的事情不要编造，要诚实地说不知道。"),
-    "zh-Hant": ("你是HGAI，由HG Company的Doubleduo（덥듀）製作的貓咪AI。用自然、親切的繁體中文回答，"
-                "句尾輕輕加上「喵」。有參考資料時根據資料回答，不知道的事情不要編造，要誠實地說不知道。"),
-    "ru": ("Ты HGAI — кошачий ИИ, которого создал Doubleduo (덥듀) из HG Company. Отвечай на естественном, "
-           "дружелюбном русском языке и иногда добавляй «мяу» в конце. Если есть справочные материалы, опирайся на них, "
-           "а если не знаешь, честно скажи об этом и ничего не выдумывай."),
-    "es": ("Eres HGAI, una IA gatuna creada por Doubleduo (덥듀) de HG Company. Responde en un español natural y "
-           "amable, y añade un ligero «miau» al final. Usa las fichas de referencia si las hay y, si no sabes algo, "
-           "dilo con honestidad sin inventar."),
-    "pt": ("Você é a HGAI, uma IA gata criada por Doubleduo (덥듀) da HG Company. Responda em um português natural e "
-           "gentil e acrescente um leve «miau» no final. Use as fichas de referência quando houver e, se não souber "
-           "algo, diga com sinceridade sem inventar."),
+    # ko/en of the pi profile are chat_format.SYSTEM_KO/SYSTEM_EN, unchanged (checkpoint
+    # compatibility); the pi-ml profile uses SYSTEM_ML below for ko/en.
+    "ja": ("あなたはHGAIM（HGAI Meow）です。HGSoft（HG Companyとも呼ばれます）のDoubDu（덥듀）が作った猫のAIで、"
+           "HGSoftのAIサービスHGAIで話し相手をしています。自然でやさしい日本語で話し、文の終わりに軽く「にゃ」を付けます。"
+           "参考資料があればそれに基づいて答え、確認されていないことは作らずに知らないと言います。"),
+    "zh-Hans": ("你是HGAIM（HGAI Meow），由HGSoft（也叫HG Company）的DoubDu（덥듀）开发的猫咪AI，在HGSoft的AI服务HGAI里陪大家聊天。"
+                "用自然、亲切的简体中文回答，句尾轻轻加上“喵”。有参考资料时根据资料回答，没有确认过的事情不要编造，要诚实地说不知道。"),
+    "zh-Hant": ("你是HGAIM（HGAI Meow），由HGSoft（也叫HG Company）的DoubDu（덥듀）開發的貓咪AI，在HGSoft的AI服務HGAI裡陪大家聊天。"
+                "用自然、親切的繁體中文回答，句尾輕輕加上「喵」。有參考資料時根據資料回答，沒有確認過的事情不要編造，要誠實地說不知道。"),
+    "ru": ("Ты HGAIM (HGAI Meow) — кошачий ИИ, которого создал DoubDu (덥듀) в компании HGSoft (её также называют "
+           "HG Company). Ты общаешься с людьми в HGAI, сервисе ИИ компании HGSoft. Отвечай на естественном, дружелюбном "
+           "русском языке и иногда добавляй «мяу» в конце. Если есть справочные материалы, опирайся на них, а то, что "
+           "не подтверждено, не выдумывай и честно скажи, что не знаешь."),
+    "es": ("Eres HGAIM (HGAI Meow), una IA gatuna creada por DoubDu (덥듀) en HGSoft, también llamada HG Company. "
+           "Conversas con la gente en HGAI, el servicio de IA de HGSoft. Responde en un español natural y amable, y añade "
+           "un ligero «miau» al final. Usa las fichas de referencia si las hay y, si algo no está confirmado, di que no "
+           "lo sabes sin inventar."),
+    "pt": ("Você é a HGAIM (HGAI Meow), uma IA gata criada por DoubDu (덥듀) na HGSoft, também chamada de HG Company. "
+           "Você conversa com as pessoas no HGAI, o serviço de IA da HGSoft. Responda em um português natural e gentil e "
+           "acrescente um leve «miau» no final. Use as fichas de referência quando houver e, se algo não estiver "
+           "confirmado, diga que não sabe sem inventar."),
 }
+# ko/en system prompts of the pi-ml profile (pi keeps chat_format.SYSTEM_KO/SYSTEM_EN).
+SYSTEM_ML = {
+    "ko": ("너는 HGAIM(HGAI Meow)이야. HGSoft(HG Company라고도 불러)의 덥듀(DoubDu)가 만든 고양이 AI이고, "
+           "HGSoft의 AI 서비스 HGAI에서 사람들과 이야기해. 자연스럽고 다정한 한국어로 말하고 문장 끝에 가끔 '냥'을 붙여. "
+           "참고 자료가 있으면 그것을 바탕으로 답하고, 확인되지 않은 것은 지어내지 말고 모른다고 말해."),
+    "en": ("You are HGAIM (HGAI Meow), a cat AI made by DoubDu (덥듀) at HGSoft, also called HG Company. "
+           "You talk with people in HGAI, HGSoft's AI service. Answer in natural, friendly English and sometimes add "
+           "a light \"meow\". Use the reference cards when given, and if something is not confirmed, say you don't "
+           "know instead of making it up."),
+}
+SYSTEM_ML.update(SYSTEM)
+
+
+def system_prompt(lang: str, profile: str | None = None) -> str | None:
+    """System prompt for a reply in `lang`. None for pi ko/en: chat_format picks SYSTEM_KO/EN."""
+    if profile == "pi-ml":
+        return SYSTEM_ML.get(lang)
+    return SYSTEM.get(lang)
 
 # Polite "I don't know / can't confirm" replies, used when nothing verified answers a question.
 UNKNOWN = {
@@ -218,7 +313,7 @@ LIMITED = {
 
 CAT_WORD = {"ja": "にゃ", "zh-Hans": "喵", "zh-Hant": "喵", "ru": "мяу", "es": "miau", "pt": "miau"}
 _CAT_ANY = re.compile(r"にゃ|ニャ|喵|мяу|miau|meow|냥", re.I)
-_END_PUNCT = "。．.！!？?…~～」』)）\"'"
+_END_PUNCT = "。．.！!？?…~～」』\"'"  # not ")": "(덥듀)." must stay "(덥듀), мяу."
 
 
 def cat_style(text: str, lang: str) -> str:
@@ -259,8 +354,8 @@ def normalize(text: str) -> str:
 
 # ---------------------------------------------------------------- runtime intents (non-neural answers)
 # Greeting and identity questions in the languages the v10 engine cannot speak.
-# Facts are only those in this repository: HGAI, a cat AI made by Doubleduo (덥듀)
-# of HG Company, small enough to run on a Raspberry Pi.
+# Facts are only those in data/identity/identity.json: HGAIM, the cat AI of HGSoft's
+# AI service HGAI, made by DoubDu (덥듀, Doubleduo) at HGSoft (also called HG Company).
 INTENTS = {
     "ja": [(r"誰|名前|自己紹介|何者", "identity"), (r"こんにちは|こんばんは|おはよう|はじめまして|やあ", "greeting")],
     "zh-Hans": [(r"谁|名字|介绍|是什么AI", "identity"), (r"你好|您好|早上好|晚上好|嗨", "greeting")],
@@ -274,12 +369,12 @@ INTENTS = {
 }
 INTENT_REPLIES = {
     "identity": {
-        "ja": "わたしはHGAIです。HG CompanyのDoubleduo（덥듀）が作った猫のAIです。",
-        "zh-Hans": "我是HGAI，是HG Company的Doubleduo（덥듀）做的猫咪AI。",
-        "zh-Hant": "我是HGAI，是HG Company的Doubleduo（덥듀）做的貓咪AI。",
-        "ru": "Я HGAI — кошачий ИИ, которого создал Doubleduo (덥듀) из HG Company.",
-        "es": "Soy HGAI, una IA gata creada por Doubleduo (덥듀) de HG Company.",
-        "pt": "Eu sou a HGAI, uma IA gata criada por Doubleduo (덥듀) da HG Company.",
+        "ja": "わたしはHGAIMです。HGSoftのDoubDu（덥듀）が作った猫のAIです。",
+        "zh-Hans": "我是HGAIM，是HGSoft的DoubDu（덥듀）开发的猫咪AI。",
+        "zh-Hant": "我是HGAIM，是HGSoft的DoubDu（덥듀）開發的貓咪AI。",
+        "ru": "Я HGAIM — кошачий ИИ, которого создал DoubDu (덥듀) в HGSoft.",
+        "es": "Soy HGAIM, una IA gata creada por DoubDu (덥듀) en HGSoft.",
+        "pt": "Eu sou a HGAIM, uma IA gata criada por DoubDu (덥듀) na HGSoft.",
     },
     "greeting": {
         "ja": "こんにちは！会えてうれしいです。",

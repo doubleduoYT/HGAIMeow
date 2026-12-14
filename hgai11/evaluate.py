@@ -43,7 +43,10 @@ def heldout_loss(engine: HGAIEngineV11, sft_dir: str | Path, max_examples: int =
         return None
     losses, weights = [], []
     for r in read_jsonl(p)[:max_examples]:
-        toks, mask = encode_dialogue(engine.tok, r["messages"], r.get("context"), block_size=engine.model.cfg.block_size + 1)
+        from .langs import SYSTEM
+        system = r.get("system") or SYSTEM.get(r.get("lang"))  # same prompt as in training (train.SFTData)
+        toks, mask = encode_dialogue(engine.tok, r["messages"], r.get("context"), system=system,
+                                     block_size=engine.model.cfg.block_size + 1)
         x, y = to_training_example(toks, mask)
         n = sum(t != -100 for t in y)
         if not n:

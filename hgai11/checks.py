@@ -205,9 +205,11 @@ def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: f
     return out
 
 
-def language_reasons(text: str, q: str) -> list[str]:
+def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
+    """The reply must be in the answer language: `lang` when the caller decided it
+    (engine: query_lang with the previous turn), else the language of `q`."""
     from .langs import route_lang
-    ml = route_lang(q)
+    ml = route_lang(q) if lang is None else (None if lang in ("ko", "en") else lang)
     if ml is not None:  # ja / zh / ru / es / pt: the reply must be in the same language
         from .dataprep import language_reasons as lang_check
         if not text or len(text) < 2 or len(text) > 700:
@@ -217,7 +219,7 @@ def language_reasons(text: str, q: str) -> list[str]:
         if d is None or lang_check(text, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
             return ["language_mismatch"]
         return []
-    english_q = bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q)
+    english_q = (lang == "en") if lang is not None else (bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q))
     if not text or len(text) < 2 or len(text) > 700:
         return ["bad_length"]
     if english_q and re.search(r"[가-힣]", text):
@@ -228,12 +230,13 @@ def language_reasons(text: str, q: str) -> list[str]:
 
 
 def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
-                logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4) -> CheckResult:
+                logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4,
+                lang: str | None = None) -> CheckResult:
     cards = list(cards)
     reasons = []
     if logprob is not None and logprob < min_logprob:
         reasons.append("low_confidence")
-    reasons += language_reasons(text, q)
+    reasons += language_reasons(text, q, lang)
     reasons += repetition_reasons(text)
     reasons += abnormal_reasons(text, q)
     reasons += relevance_reasons(q, text, cards, history_text, kind)

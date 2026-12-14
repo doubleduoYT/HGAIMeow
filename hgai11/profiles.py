@@ -42,3 +42,11 @@ def profile(name: str) -> dict:
     if name not in PROFILES:
         raise ValueError(f"unknown profile {name!r}; choose from {sorted(PROFILES)}")
     return PROFILES[name]
+
+
+def profile_of_vocab(vocab_size: int) -> str | None:
+    """The profile whose tokenizer has this many pieces (pi 16k, pi-ml 32k)."""
+    for name, p in PROFILES.items():
+        if p["vocab"] == int(vocab_size):
+            return name
+    return None
