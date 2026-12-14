@@ -1,5 +1,5 @@
 {
-  "run": 2,
+  "run": 3,
   "purpose": "plumbing check of the multilingual pi-ml profile with small real data on a CPU runner (not a training run)",
   "profile": "pi-ml",
   "preset": "pi",
