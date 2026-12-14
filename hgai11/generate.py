@@ -12,10 +12,17 @@ from .model import HGAILM, KVCache
 def generate(model: HGAILM, prompt: list[int], stop_ids: set[int], max_new_tokens: int = 128,
              temperature: float = 0.7, top_k: int = 40, top_p: float = 0.9,
              repetition_penalty: float = 1.1, seed: int | None = None,
-             device: str = "cpu", return_logprob: bool = False, deadline: float | None = None):
+             device: str = "cpu", return_logprob: bool = False, deadline: float | None = None,
+             min_new_tokens: int = 0):
     """Sample up to max_new_tokens. With return_logprob, also return the mean
     log-probability (temperature 1, before penalties) of the chosen tokens,
-    a cheap confidence signal used by the runtime quality gate."""
+    a cheap confidence signal used by the runtime quality gate.
+
+    min_new_tokens: stop tokens are not allowed before this many tokens. An
+    undertrained chat model often puts most probability on <|end|> right after
+    <|assistant|>, which turns into an empty reply; with min_new_tokens=1 the
+    model has to say something, and the reply checks judge whether it is any good.
+    The confidence logprob still counts the real (unmasked) probabilities."""
     model.eval()
     limit = model.cfg.block_size
     max_new_tokens = min(max_new_tokens, limit - 1)
@@ -33,6 +40,8 @@ def generate(model: HGAILM, prompt: list[int], stop_ids: set[int], max_new_token
             break
         z = logits[0, -1].float()
         base_logp = torch.log_softmax(z, -1)
+        if len(out) < min_new_tokens and stop_ids:
+            z[torch.tensor(sorted(stop_ids), device=z.device)] = -float("inf")
         if repetition_penalty and repetition_penalty != 1.0 and out:
             seen = torch.tensor(sorted(set(out[-64:])), device=z.device)
             vals = z[seen]

@@ -252,7 +252,7 @@ class NumpyLM:
         return float(-logp[np.arange(len(tgt)), tgt].sum()), len(tgt), int((z.argmax(-1) == tgt).sum())
 
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
-                 repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None):
+                 repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0):
         limit = self.cfg.block_size
         max_new_tokens = min(max_new_tokens, limit - 1)
         prompt = list(prompt)[-(limit - max_new_tokens):]
@@ -267,6 +267,8 @@ class NumpyLM:
             m = z.max()
             base_logp = z - m - np.log(np.exp(z - m).sum())
             z = z.copy()
+            if len(out) < min_new_tokens and stop_ids:  # see generate.generate
+                z[np.array(sorted(stop_ids))] = -np.inf
             if repetition_penalty and repetition_penalty != 1.0 and out:
                 seen = np.array(sorted(set(out[-64:])))
                 vals = z[seen]

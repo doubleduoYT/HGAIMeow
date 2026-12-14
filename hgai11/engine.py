@@ -183,7 +183,7 @@ class TorchBackend:
     def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
         from .generate import generate
         return generate(self.model, prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                        seed=seed, device=self.device, return_logprob=True, deadline=deadline)
+                        seed=seed, device=self.device, return_logprob=True, deadline=deadline, min_new_tokens=1)
 
     def num_params(self):
         return sum(p.numel() for p in self.model.parameters()) if hasattr(self.model, "parameters") else 0
@@ -202,7 +202,7 @@ class NumpyBackend:
 
     def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                                   seed=seed, return_logprob=True, deadline=deadline)
+                                   seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=1)
 
     def num_params(self):
         return self.model.num_params()

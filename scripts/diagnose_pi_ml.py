@@ -52,6 +52,10 @@ def main():
                 values, indices = torch.topk(probs, 5)
                 first = int(indices[0])
                 raw = generate(model, prompt, stop, max_new_tokens=32, temperature=0)
+                # Same, but a stop token may not come first: what the model would say
+                # if it did not end the turn immediately (runtime uses this).
+                forced = generate(model, prompt, stop, max_new_tokens=32, temperature=0, min_new_tokens=1)
+                stop_p = float(probs[sorted(stop)].sum())
                 rows.append({
                     "category": category, "lang": lang, "prompt": q,
                     "prompt_ends_in_assistant": prompt[-1] == tok.token("<|assistant|>"),
@@ -59,11 +63,17 @@ def main():
                     "first_top5": [{"id": int(i), "piece": tok.sp.id_to_piece(int(i)), "p": float(v)}
                                    for i, v in zip(indices, values)],
                     "raw_ids": raw, "raw_decoded": tok.decode(raw),
+                    "first_stop_prob": round(stop_p, 4),
+                    "forced_ids": forced, "forced_decoded": tok.decode(forced),
+                    "whitespace_only": bool(raw) and not tok.decode(raw).strip(),
                 })
     result = {"checkpoint_step": ck.get("step"), "profile": ck.get("profile"),
               "sft_labels": dict(counts), "stop_ids": sorted(stop),
               "first_stop_count": sum(r["first_is_stop"] for r in rows),
               "empty_raw_count": sum(not r["raw_decoded"].strip() for r in rows),
+              "empty_forced_count": sum(not r["forced_decoded"].strip() for r in rows),
+              "mean_first_stop_prob": round(sum(r["first_stop_prob"] for r in rows) / max(1, len(rows)), 4),
+              "first_top1_pieces": Counter(r["first_top5"][0]["piece"] for r in rows).most_common(5),
               "rows": rows}
     Path(a.out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "rows"}, ensure_ascii=False))
