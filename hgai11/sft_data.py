@@ -244,7 +244,8 @@ def external_examples(max_per_source: int | None = None, dirs=("data/external",)
                 continue
             src = f"external-{r['task']}" if task_families and r.get("task") in TASK_FAMILIES else f"external-{lang}"
             out.append(_rec(r["messages"], src, r.get("context"), f"{p.stem}:{i}")
-                       | {"license": r.get("license"), "lang": lang, "origin": r.get("source")})
+                       | {"license": r.get("license"), "lang": lang, "origin": r.get("source"),
+                          "reply_lang": r.get("reply_lang")})
     return out
 
 
@@ -269,7 +270,7 @@ def remove_eval_overlap(examples, texts=None):
     (or share a long span with one). Returns (kept, dropped_count)."""
     from .dataprep import OverlapIndex
     from .evalsets import neural_eval_prompts
-    idx = OverlapIndex()
+    idx = OverlapIndex(stride=1)
     for t in (texts if texts is not None else neural_eval_prompts()):
         idx.add(t)
     kept, dropped = [], 0
@@ -484,7 +485,7 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
     base, eval_overlap = remove_eval_overlap(base, protected_texts() if prof["ml_dialogues"] else None)
     if prof["ml_dialogues"]:
         from .dataprep import OverlapIndex
-        idx = OverlapIndex()
+        idx = OverlapIndex(stride=1)
         for text in flores_texts():
             idx.add(text)
         before_filter = len(base)

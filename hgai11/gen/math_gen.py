@@ -140,7 +140,7 @@ T["mul"] = {
                 "{a} × {b} = {c}，所以一共有{c}{u}。"),
     "zh-Hant": (["有{a}個盒子，每個盒子裡有{b}{u}{it}。一共有多少{u}？", "{n}每天買{b}{u}{it}，買了{a}天。一共多少{u}？"],
                 "{a} × {b} = {c}，所以一共有{c}{u}。"),
-    "ru": (["Число коробок — {a}, в каждой по {b} предметов. Сколько всего?", "Сколько будет {a} умножить на {b}?"],
+    "ru": (["Количество коробок — {a}. В каждой коробке по {b} шт. Сколько всего?", "Сколько будет {a} умножить на {b}?"],
            "{a} × {b} = {c}. Всего {c}."),
     "es": (["Hay {a} cajas con {b} {it} cada una. ¿Cuántos hay en total?", "{n} compra {b} {it} al día durante {a} días. ¿Cuántos son?"],
            "{a} × {b} = {c}, así que hay {c} en total."),
@@ -159,11 +159,11 @@ T["div"] = {
     "zh-Hant": (["{a}{u}{it}平均分給{b}個人，每人分幾{u}？", "{n}想把{qa}平均分給{b}個朋友，每人幾{u}？"],
                 "{a} ÷ {b} = {c}，所以每人{c}{u}。"),
     "ru": (["{qa} поровну делят на {b} человек. Сколько достанется каждому?", "Сколько будет {a} разделить на {b}?"],
-           "{a} : {b} = {c}. Каждому по {c}."),
+           "{a} : {b} = {c}. Ответ: {c}."),
     "es": (["Si {b} personas se reparten {qa} a partes iguales, ¿cuántos recibe cada una?", "¿Cuánto es {a} entre {b}?"],
-           "{a} ÷ {b} = {c}, así que a cada una le tocan {c}."),
+           "{a} ÷ {b} = {c}. El resultado es {c}."),
     "pt": (["Se {b} pessoas dividirem {qa} igualmente, quantos cada uma recebe?", "Quanto é {a} dividido por {b}?"],
-           "{a} ÷ {b} = {c}, então cada uma recebe {c}."),
+           "{a} ÷ {b} = {c}. O resultado é {c}."),
 }
 T["change"] = {
     "ko": (["{it} 한 {u}에 {p}{m}이야. {k}{u}를 사고 {pay}{m}을 냈으면 거스름돈은 얼마야?", "{p}{m}짜리 {it} {k}{u}를 사면서 {pay}{m}을 내면 얼마를 돌려받아?"],
@@ -191,9 +191,9 @@ T["percent"] = {
            ["{b} × {a} ÷ 100 = {c}, so it's {c}.", "The discount is {b} × {a} ÷ 100 = {d} {m}. {b} - {d} = {c}, so it costs {c} {m}."]),
     "ja": (["{b}の{a}%はいくつ？", "{b}{m}の品物が{a}%引きだと、いくら？"],
            ["{b} × {a} ÷ 100 = {c}なので、{c}です。", "値引きは {b} × {a} ÷ 100 = {d}{m}。{b} - {d} = {c} なので、{c}{m}です。"]),
-    "zh-Hans": (["{b}的{a}%是多少？", "原价{b}{m}的东西打折{a}%，现在多少钱？"],
+    "zh-Hans": (["{b}的{a}%是多少？", "原价{b}{m}的东西降价{a}%，现在多少钱？"],
                 ["{b} × {a} ÷ 100 = {c}，所以是{c}。", "优惠了 {b} × {a} ÷ 100 = {d}{m}，{b} - {d} = {c}，所以现在是{c}{m}。"]),
-    "zh-Hant": (["{b}的{a}%是多少？", "原價{b}{m}的東西打折{a}%，現在多少錢？"],
+    "zh-Hant": (["{b}的{a}%是多少？", "原價{b}{m}的東西降價{a}%，現在多少錢？"],
                 ["{b} × {a} ÷ 100 = {c}，所以是{c}。", "優惠了 {b} × {a} ÷ 100 = {d}{m}，{b} - {d} = {c}，所以現在是{c}{m}。"]),
     "ru": (["Сколько будет {a}% от {b}?", "Товар стоит {b} {m} Скидка {a}%. Какая новая цена?"],
            ["{b} × {a} : 100 = {c}. Ответ: {c}.", "Скидка: {b} × {a} : 100 = {d} {m} {b} − {d} = {c}. Новая цена: {c} {m}"]),
@@ -416,6 +416,12 @@ def make_math(lang, rng):
     fields.setdefault("x", "")
     question = q.format(**fields)
     answer = w.format(**fields)
+    if lang == "es" and kind in {"add","sub","mul","div","change"} and fields["it1"] in {"manzana", "galleta", "canica", "mandarina", "pegatina", "flor"}:
+        question = question.replace("Cuántos", "Cuántas").replace("cuántos", "cuántas").replace("Un ", "Una ")
+    if lang == "pt" and kind in {"add","sub","mul","div","change"} and fields["it1"] in {"maçã", "bolinha de gude", "tangerina", "flor"}:
+        question = question.replace("Quantos", "Quantas").replace("quantos", "quantas")
+        if kind == "change":
+            question = question.replace("Um ", "Uma ")
     if lang == "ko":
         question = _ko_particles(question)
         answer = _ko_particles(answer)

@@ -65,7 +65,7 @@ def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("
     out_path = Path(out_path)
     tmp = out_path.with_suffix(".pool")
     tmp.mkdir(parents=True, exist_ok=True)
-    eval_idx = OverlapIndex()
+    eval_idx = OverlapIndex(stride=1)
     for t in protected_texts():
         eval_idx.add(t)
     sft_idx = sft_answer_index([BASE_DIR / d if not Path(d).is_absolute() else Path(d) for d in sft_dirs])

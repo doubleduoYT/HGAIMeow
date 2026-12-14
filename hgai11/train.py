@@ -211,7 +211,7 @@ class SFTData:
                 if any(t != -100 for t in y):
                     exs.append((x, y))
                     fams.append(r.get("family") or family_of(r.get("source", "legacy")))
-                    langs.append(r.get("lang") or "?")
+                    langs.append(r.get("reply_lang") or r.get("lang") or "?")
             self.sets[split] = exs
             self.families[split] = fams
             self.langs[split] = langs

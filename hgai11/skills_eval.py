@@ -76,6 +76,7 @@ def summary(rows):
         out[track] = dict(
             total=len(subset),
             hits=sum(r["hit"] for r in subset),
+            empty=sum(not r["answer"].strip() for r in subset),
             repeats=sum(r["repetitive"] for r in subset),
             sources=Counter(r["source"] for r in subset),
             **{

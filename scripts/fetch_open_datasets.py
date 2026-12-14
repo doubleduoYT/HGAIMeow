@@ -251,7 +251,7 @@ def resolve_lang(hint, text):
 
 class Filters:
     def __init__(self, eval_texts, seed=0):
-        self.eval = OverlapIndex()
+        self.eval = OverlapIndex(stride=1)
         for t in eval_texts:
             self.eval.add(t)
         self.sft_dedup = MinHashDedup(seed=seed)
