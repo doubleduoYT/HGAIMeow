@@ -1,0 +1,12 @@
+{
+  "run_id": "49231222472",
+  "sha": "4a05712af29230ce88732a5c92bf92e8c9f24aea",
+  "stages_done": [],
+  "session1_stopped_early": false,
+  "resumed_from_checkpoint": false,
+  "datasets": {},
+  "pretrain_tokens_by_lang": null,
+  "sft_tokens_by_lang": null,
+  "ko_en_regression": null,
+  "release_dry_run": false
+}
