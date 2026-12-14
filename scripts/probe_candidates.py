@@ -35,6 +35,9 @@ URLS = {
     "gutenberg_catalog": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv",
     "gutenberg_sample_book": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
     "python_docs_text": "https://docs.python.org/3/archives/python-3.13-docs-text.zip",
+    "python_docs_text_314": "https://docs.python.org/3/archives/python-3.14-docs-text.zip",
+    "python_docs_archives": "https://docs.python.org/3/download.html",
+    "python_tutorial_src": "https://raw.githubusercontent.com/python/cpython/main/Doc/tutorial/introduction.rst",
 }
 FLAGS = ["gpt-4", "gpt-3.5", "gpt4", "chatgpt", "openai", "sharegpt", "generated", "synthetic", "non-commercial",
          "noncommercial", "research purposes", "cc-by-nc", "deepl", "translated", "machine translation", "llm"]
@@ -83,7 +86,7 @@ def main():
     found = set(HF_IDS)
     for q in HF_SEARCH:
         try:
-            hits = list(api.list_datasets(search=q, sort="downloads", direction=-1, limit=8))
+            hits = list(api.list_datasets(search=q, sort="downloads", limit=8))
             rep["search"][q] = [h.id for h in hits]
             if q.lower().replace(" ", "") in ("tiny-ko-stories", "tinystorieskorean", "tinykostories"):
                 found.update(h.id for h in hits)
