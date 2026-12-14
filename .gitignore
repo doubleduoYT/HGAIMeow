@@ -8,3 +8,6 @@ checkpoints/
 *.xml.bz2
 data/external/*.jsonl
 *.npz
+data/external_ml/*.jsonl
+data/external_pretrain/*.jsonl
+data/external_ml/PROBE.json

@@ -21,14 +21,7 @@ import torch
 from .corpus import BASE_DIR
 from .engine import HGAIEngineV11, salient
 
-FREE_PROMPTS_KO = ["안녕! 오늘 기분 어때?", "심심한데 뭐 하고 놀까?", "요즘 잠이 잘 안 와", "고양이는 왜 상자를 좋아해?",
-                   "너는 무슨 음식 좋아해?", "오늘 비가 와서 우울해", "코딩 공부 어떻게 시작하면 좋을까?",
-                   "친구랑 싸웠어", "주말에 뭐 하면 좋을까?", "너는 꿈이 뭐야?", "시험 망한 것 같아",
-                   "재미있는 얘기 해줘", "게임 추천해줘", "나 오늘 칭찬받았어!", "배고프다", "너는 누구야?",
-                   "고마워", "잘 자", "새로운 취미를 찾고 싶어", "피곤해 죽겠어"]
-FREE_PROMPTS_EN = ["Hi! How are you today?", "I'm bored, what should we do?", "Tell me something fun.",
-                   "I had a rough day.", "What do you like to eat?", "Who are you?",
-                   "Can you recommend a game?", "Good night!", "Thanks for the help!", "What's your dream?"]
+from .evalsets import FREE_PROMPTS_EN, FREE_PROMPTS_KO  # noqa: E402
 
 
 def distinct_n(texts, n):
