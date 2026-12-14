@@ -292,10 +292,9 @@ def flores_eval(engine, per_direction: int = 20, max_new_tokens: int = 80, seed:
         return {"skipped": "FLORES-200 not fetched (scripts/fetch_open_datasets.py --profile pi-ml)"
                 if not rows else "no model"}
     import random as _r
-    import sys as _s
+
     from .langs import system_prompt
-    _s.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-    from extra_sources import translate_request
+    from .translate import translate_request
     rng = _r.Random(seed)
     sample = rng.sample(rows, min(per_direction, len(rows)))
     out = {}
