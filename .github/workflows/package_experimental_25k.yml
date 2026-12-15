@@ -1,0 +1,74 @@
+name: Package owner-approved experimental pi-ml 25k
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['.github/workflows/package_experimental_25k.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hgaim-experimental-25k
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify authorized source artifact
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16899812724/zip > candidate.zip
+          echo 'cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef  candidate.zip' | sha256sum -c -
+          unzip -q candidate.zip -d candidate
+          mkdir -p bundle
+          git archive e2c96860d3cda93ec3175cf4627098c9a661fbd0 run_hgai11.py hgai11 hgai_core.py hgaim_v16_client.py hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml scripts/hgaim_socket_probe.py | tar -x -C bundle
+          cp candidate/checkpoints/hgai11_int8.npz bundle/
+          cp candidate/reports/status.json candidate/reports/quality_gate.json bundle/
+          cp reports/v11/experimental/49477336808-owner-authorization.json bundle/authorization.json
+          cp deploy/pi/install_experimental_25k.sh bundle/install.sh
+          python -m pip install numpy sentencepiece protobuf
+      - name: Validate actual candidate and run isolated socket smoke test
+        run: |
+          set -euo pipefail
+          cd bundle
+          python - <<'PY'
+          import json, numpy as np
+          with np.load("hgai11_int8.npz", allow_pickle=False) as z:
+              cfg=json.loads(bytes(z["config.json"]))
+              meta=json.loads(bytes(z["meta.json"]))
+          assert cfg["vocab_size"] == 32000 and cfg["block_size"] == 512
+          assert cfg["n_layer"] == 8 and cfg["n_embd"] == 384
+          assert meta["mode"] == "sft" and meta["step"] == 3000
+          assert json.load(open("quality_gate.json"))["automated_screen_passed"] is False
+          PY
+          python run_hgai11.py serve --checkpoint hgai11_int8.npz --backend numpy --int8 --neural on --threads 1 --socket /tmp/hgaim-25k-ci.sock --max-seconds 12 --max-new-tokens 80 > /tmp/hgaim-ci.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/hgaim-ci.log' EXIT
+          for i in $(seq 1 60); do [ -S /tmp/hgaim-25k-ci.sock ] && break; kill -0 "$pid"; sleep 1; done
+          python run_hgai11.py healthcheck --socket /tmp/hgaim-25k-ci.sock --format json --timeout 30
+          python - <<'PY'
+          import json
+          from hgai11.server import request
+          r=json.loads(request("/tmp/hgaim-25k-ci.sock","",fmt="json",extra={"cmd":"info"}))
+          assert r["info"]["profile"] == "pi-ml", r
+          print(r)
+          PY
+          bash -n install.sh
+          sha256sum hgai11_int8.npz > MODEL_SHA256SUMS
+      - name: Publish separately labeled experimental bundle only
+        run: |
+          set -euo pipefail
+          tag=v11-pi-ml-25k-experimental-49477336808
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo 'Existing release: refusing overwrite'; exit 1; fi
+          tar -czf hgaim-25k-experimental.tar.gz -C bundle .
+          sha256sum hgaim-25k-experimental.tar.gz > SHA256SUMS
+          gh release create "$tag" hgaim-25k-experimental.tar.gz SHA256SUMS -R "$GITHUB_REPOSITORY" --target e2c96860d3cda93ec3175cf4627098c9a661fbd0 --prerelease --draft --title 'HGAIM V11 pi-ml 25k - experimental owner exception' --notes 'Owner authorized this one experimental candidate. Automatic quality FAILED (raw 8/48, regression 12/18). Not production-approved. No existing release is modified. Manual installation only; archive contains original unapproved metadata and isolated deployment script.'
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false
