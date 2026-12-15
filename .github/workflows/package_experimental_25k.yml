@@ -31,7 +31,7 @@ jobs:
           echo 'cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef  candidate.zip' | sha256sum -c -
           unzip -q candidate.zip -d candidate
           mkdir -p bundle
-          git archive e2c96860d3cda93ec3175cf4627098c9a661fbd0 run_hgai11.py hgai11 hgai_core.py hgaim_v16_client.py hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml scripts/hgaim_socket_probe.py | tar -x -C bundle
+          git archive e2c96860d3cda93ec3175cf4627098c9a661fbd0 run_hgai11.py hgai11 hgai_core.py hgaim_v14_client.py hgaim_v15_client.py hgaim_v16_client.py hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml scripts/hgaim_socket_probe.py | tar -x -C bundle
           cp candidate/checkpoints/hgai11_int8.npz bundle/
           cp candidate/reports/status.json candidate/reports/quality_gate.json bundle/
           cp reports/v11/experimental/49477336808-owner-authorization.json bundle/authorization.json
