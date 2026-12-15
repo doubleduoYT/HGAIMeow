@@ -1,5 +1,10 @@
 {
-  "mode": "sft-resume",
+  "mode": "pretrain+sft",
   "source_run_id": 49260992753,
-  "note": "Finish the candidate's SFT (stopped by the time budget at 2369/3000) from its .last.pt, then re-run diagnostics, skills, eval-ml, eval, export and the screen with the current code (min_new_tokens=1). Unapproved; nothing is published or deployed."
+  "pretrain_artifact": "ml-pretrain-3",
+  "target_step": 25000,
+  "lr": 0.0003,
+  "warmup": 300,
+  "sft_steps": 3000,
+  "note": "Continue the finished 10,000-step pi-ml pretraining (same tokenizer and packed data) in a new LR segment up to step 25,000, then fresh SFT and full evaluation. Unapproved; nothing is published or deployed."
 }

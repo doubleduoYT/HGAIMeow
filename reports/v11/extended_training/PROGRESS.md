@@ -64,6 +64,64 @@ Other measurements:
 
 Follow-up: `CONTINUE_PI_ML.json` with mode `sft-resume`. It finishes the 631 remaining SFT steps from `hgai11_sft.last.pt`, then re-runs everything with the current code, including `min_new_tokens`. A full digest goes into the job log (`scripts/digest_pi_ml.py`).
 
+## Continuation run 49466908923 (mode sft-resume, current code)
+
+SFT was resumed from `hgai11_sft.last.pt` at step 2,369 and finished at **3,000** (best val 3.526 at step 2,800). Every evaluation was then re-run with the current code. The runner CPU was AMD EPYC 7763 with no native bf16, so `--cpu-amp auto` stayed fp32. The bf16 speed-up therefore does not apply to GitHub-hosted runners.
+
+| check | result |
+|---|---|
+| pretraining_target_reached | ✅ |
+| sft_target_reached | ✅ 3,000 / 3,000 |
+| raw_nonempty_all | ✅ empty_raw 0, empty_forced 0, first_stop 0; mean first-token stop probability 0.0012 |
+| raw_skill_keyword_screen | ❌ **5 / 48** (all in `context`) |
+| all_languages_final_match | ✅ |
+| ko_en_not_degraded | ✅ |
+| quant_top1_agreement | ✅ 0.980 |
+| translation_nonzero | ✅ mean chrF 2.09; es 7.7, pt 6.2, others below 1.1 |
+| human_approved | ❌ |
+
+Raw pure-neural answers are now never empty and are in the right language, but they are mostly wrong:
+
+- Math answers are things like "137 ÷ 86 = 24".
+- Coding answers print "aloud" instead of the answer 5.
+- Knowledge answers are things like "The capital of fútbol…".
+- 13 / 48 raw answers are repetitive.
+- FLORES target-language rate is mostly 0.05 to 0.2: the model does not yet translate.
+
+This is the expected level for 26M parameters after 41M tokens. More pretraining is the fix, not decoding tricks.
+
+FP32 vs INT8 on the numpy runtime (x86 runner; Pi speed must be measured on the Pi):
+
+| | file | weights | peak RSS | tokens/s | first token |
+|---|---|---|---|---|---|
+| fp32 | 101.6 MB | 100.9 MB | 158.7 MB | 156.8 | 0.030 s |
+| int8 | 26.2 MB | 25.5 MB | **84.6 MB** | 133.3 | 0.035 s |
+
+Bits/char change from INT8 is at most +0.0024 in any language.
+
+Final answers depend on rules, knowledge and fallback: neural 10 · knowledge 9 · fallback 29 of 48. Two engine bugs were visible:
+
+1. `137 더하기 86은?` → "계산하면 **45**다냥". v10's calculator only reads symbols, so a canned answer to another calculation was sent.
+2. `Which city is the capital of Canada?` → "**Tokyo** is the capital of Japan". v10 retrieved a fact about something else.
+
+Also, neural answers with wrong arithmetic ("137 ÷ 8 = 24") passed the checks, because numbers in free replies are treated as casual.
+
+Fixed in this commit (`hgai11/arith.py`, tests in `test_v11_arith.py`):
+
+- A word-arithmetic calculator for all 8 languages ("137 더하기 86", "137 plus 86", "137と86の和", "137加86", "137 плюс 86", "137 más 86", "137 mais 86"). It answers by rule before the model.
+- A `wrong_arithmetic` check reason that rejects "a op b = c" when c is wrong.
+- A number guard: a v10/retrieved/multilingual canned answer whose numbers are in neither the question nor the conversation is replaced by the honest "not sure" reply.
+- A topic guard for English v10 answers: proper names in the question must appear in the answer.
+
+## Next: continued pretraining
+
+`CONTINUE_PI_ML.json` switches to mode `pretrain+sft`. It resumes from `ml-pretrain-3` of run 49260992753 (step 10,000, finished plan), so a new LR segment starts.
+
+- Target: **step 25,000**, about 102M tokens in total.
+- LR: peak 3e-4, warmup 300.
+- Then a fresh SFT of 3,000 steps (now with a 300-minute budget), followed by the full evaluation.
+- 4 sessions of 285 minutes at 9 to 16 steps/min give about 10,000 to 18,000 steps. If the target is not reached, chain another run from `ml-continue-pretrain-4`.
+
 ## Empty neural answers (48/48 in the earlier run)
 
 Checked and found correct:
@@ -105,7 +163,7 @@ Example, to start only after run 49260992753 has finished:
 Throughput: measured at about 908 tokens/s in fp32, so one 285-minute session gives about 3,800 steps (15.5M tokens). One continuation run (4 sessions) gives about 15,000 steps, so set `target_step` to about 25,000 for the first one.
 
 - Chain later runs with `pretrain_run_id` = the previous continuation run and `pretrain_artifact` = `ml-continue-pretrain-4`. Each 4-session run adds about 62M tokens in fp32.
-- `--cpu-amp auto` (new) runs bf16 matmuls with fp32 weights and optimizer, but only on CPUs with native bf16 (AMX / AVX512-BF16). Otherwise it stays fp32.
+- `--cpu-amp auto` (new; **no effect on GitHub-hosted AMD EPYC 7763 runners**, which lack native bf16) runs bf16 matmuls with fp32 weights and optimizer, but only on CPUs with native bf16 (AMX / AVX512-BF16). Otherwise it stays fp32.
 - Local A/B test: pi preset, 150 steps, same data and seed.
   - val_loss: fp32 3.4675 vs bf16 3.4708 (+0.1%).
   - Time: 2.74 vs 1.45 minutes (1.9× faster).

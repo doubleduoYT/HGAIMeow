@@ -31,6 +31,7 @@ from hgaim_v16_grounded import STYLE_UNKNOWN, grounded_answer, language_of
 from nyang_style_v14 import nyangify
 
 from .chat_format import SYSTEM_EN, SYSTEM_KO, encode_dialogue, is_english  # noqa: F401
+from .arith import calc_text, foreign_numbers, proper_names, word_arithmetic
 from .checks import check_reply, ko_stems, salient  # noqa: F401  (re-exported for older imports)
 from .corpus import BASE_DIR, _strip_nyang
 from .identity import identity_answer, normalize_self_name
@@ -361,6 +362,11 @@ class HGAIEngineV11:
         if lang not in ("ko", "en"):
             return self._reply_ml(q, lang, temperature, max_new_tokens, trace)
         answer = self._rules(q)
+        if answer is None:
+            v = word_arithmetic(q)
+            if v is not None:
+                answer = calc_text(v)
+                trace["detail"] = "calculator-words"
         if answer is not None:
             trace["route"] = "rule"
             if lang == "en" and _HANGUL.search(answer):
@@ -410,11 +416,27 @@ class HGAIEngineV11:
         trace["fallback"] = "v10"
         # v10's data calls the cat "HGAI"; the cat is HGAIM (HGAI is the service).
         styled = normalize_self_name(_EMOTICON_NYANG.sub(r"\1", self.v10.reply(user)))
+        hist_all = " ".join(u + " " + a for u, a in self.history[-4:])
+        if foreign_numbers(styled, q, hist_all):
+            # v10 retrieved an answer to some other calculation or record: its numbers
+            # are not in this conversation. An honest "not sure" beats a wrong number.
+            trace["fallback"] = "v10-number-guard"
+            return self._finish(q, FALLBACK[lang], lang)
+        q_names, a_names = proper_names(q), proper_names("X " + styled)
+        if lang == "en" and q_names and a_names and not (q_names & a_names):
+            # v10 retrieved a fact about something else ("capital of Canada" ->
+            # "Tokyo is the capital of Japan").
+            trace["fallback"] = "v10-topic-guard"
+            return self._finish(q, FALLBACK[lang], lang)
         if lang == "en" and _HANGUL.search(styled):
             # v10 knows few English answers and falls back to Korean ones: never
             # answer an English question in Korean.
             self.stats.lang_fixed += 1
-            hits = [h for h in self.retriever.search(q, k=5) if not _HANGUL.search(h.answer) and h.score >= 0.62]
+            names = proper_names(q)
+            hits = [h for h in self.retriever.search(q, k=5) if not _HANGUL.search(h.answer) and h.score >= 0.62
+                    and not foreign_numbers(h.answer, q, hist_all)
+                    # "capital of Canada" must not get "Tokyo is the capital of Japan"
+                    and (not names or names & proper_names("X " + h.answer))]
             trace["fallback"] = "en-retrieval" if hits else "en-default"
             return self._finish(q, hits[0].answer if hits else FALLBACK["en"], lang)
         self._record(q, styled)
@@ -424,6 +446,9 @@ class HGAIEngineV11:
         """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
         hand-written reply in that language -> a short honest reply in that language."""
         calc = calculator_reply(q)
+        if calc is None:
+            v = word_arithmetic(q)
+            calc = calc_text(v) if v is not None else None
         if calc is not None:
             m = re.search(r"계산하면\s*(.+?)다냥", calc)
             trace.update(route="rule", detail="calculator")
@@ -458,6 +483,8 @@ class HGAIEngineV11:
             trace["fallback"] = "ml-intent"
             return self._finish_ml(q, INTENT_REPLIES[intent][lang], lang)
         hit, score = self.ml_dialogues.best(q, lang)
+        if hit and foreign_numbers(hit, q, " ".join(u + " " + a for u, a in self.history[-4:])):
+            hit = None
         if hit:
             trace["fallback"] = "ml-dialogue"
             return self._finish_ml(q, hit, lang)

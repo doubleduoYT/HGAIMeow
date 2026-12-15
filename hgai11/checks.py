@@ -243,6 +243,8 @@ def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: st
     reasons += abnormal_reasons(text, q)
     reasons += relevance_reasons(q, text, cards, history_text, kind)
     reasons += claim_reasons(text, q, cards, history_text)
+    from .arith import arithmetic_reasons
+    reasons += arithmetic_reasons(text)
     reasons += card_coverage_reasons(text, cards, q, min_ko_overlap)
     reasons = list(dict.fromkeys(reasons))
     return CheckResult(not reasons, reasons)
