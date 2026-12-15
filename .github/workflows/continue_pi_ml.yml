@@ -35,7 +35,7 @@ jobs:
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           c = json.load(open("CONTINUE_PI_ML.json"))
-          assert c["mode"] in ("eval-only", "pretrain+sft"), c["mode"]
+          assert c["mode"] in ("eval-only", "sft-resume", "pretrain+sft"), c["mode"]
           src = str(int(c["source_run_id"]))
           print("data_run=" + str(int(c.get("data_run_id", src))))
           print("pretrain_run=" + str(int(c.get("pretrain_run_id", src))))
@@ -129,7 +129,7 @@ jobs:
           mkdir -p work/checkpoints work/reports baseline got
           if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
           gh release download v11.0.0-github-run2 -R "$GITHUB_REPOSITORY" -D baseline -p hgai11_fp16.pt
-          if [ "${{ needs.config.outputs.mode }}" = "eval-only" ]; then
+          if [ "${{ needs.config.outputs.mode }}" != "pretrain+sft" ]; then
             gh run download ${{ needs.config.outputs.candidate_run }} -R "$GITHUB_REPOSITORY" -n ml-candidate-unapproved -D got
             mkdir -p work/reports/original
             cp -a got/reports/. work/reports/original/ 2>/dev/null || true
@@ -140,8 +140,8 @@ jobs:
             cp -a got/. work/
           fi
           ls -la work/checkpoints work/reports
-      - name: SFT from the continued pretraining checkpoint
-        if: needs.config.outputs.mode == 'pretrain+sft'
+      - name: SFT (pretrain+sft from the continued pretraining; sft-resume finishes the candidate's unfinished SFT)
+        if: needs.config.outputs.mode != 'eval-only'
         run: |
           python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 215 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY'
@@ -164,6 +164,7 @@ jobs:
           python run_hgai11.py status --checkpoint work/checkpoints/hgai11_int8.npz --report "$R" --out "$R/status.json"
           python scripts/screen_pi_ml.py "$R" || true
           cat "$R/quality_gate.json" >> "$GITHUB_STEP_SUMMARY"
+          python scripts/digest_pi_ml.py "$R" --out "$R/digest.json"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           d = json.load(open("work/reports/raw_diagnostic.json"))

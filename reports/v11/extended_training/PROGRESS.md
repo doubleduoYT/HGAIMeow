@@ -10,7 +10,7 @@ Facts only. Nothing here is a quality approval; `deploy_allowed` stays false unt
 | pretrain1 | success, 11:36 to 16:22: step 0 to **3,794** of 10,000 (15.54M tokens), time budget reached, checkpoint saved |
 | pretrain2 | success, 16:22 to 21:09: step 3,794 to **6,356** (26.03M tokens), time budget reached; val_loss 5.25 → **4.77** |
 | pretrain3 | success, 21:09 to 00:59: step 6,356 to **10,000** (40.96M tokens) in 228 min (16 steps/min); final val_loss **4.558**, best 4.558 |
-| evaluate | running since 00:59 (SFT 3,000 steps, then diagnostics and eval) |
+| evaluate | success, 00:59 to 04:49. SFT stopped by its 215-minute budget at **2,369 / 3,000** steps (val 3.570); then diagnostics and eval ran |
 
 pretrain2 ran only 2,562 steps in 285 minutes: 9.0 steps/min, about 610 tokens/s, against 13.3 in pretrain1. Hosted runners differ in CPU, so throughput is not constant. pretrain3 then got a faster runner and did reach 10,000. (The earlier projection was that, at pretrain2's speed, it would end near step 8,900.) In that case the evaluate job would have run SFT on an unfinished pretraining checkpoint, and the screen's `pretraining_target_reached` would have failed, as it should. `continue_pi_ml.yml` resumes an unfinished plan on its original LR schedule first (no LR jump), then extends it.
 
@@ -32,6 +32,37 @@ prepare job facts (from its log):
 - The 10,000-step target (40.96M tokens) is about 0.25 epoch of this data. One full epoch is about 40,700 steps at batch 8 × 512.
 
 This run's evaluate job uses commit 35914d6 code. My fixes below are not in it, so its raw skills numbers measure the *old* generation behaviour.
+
+## Run 49260992753 results (from the job log; artifact download is blocked in this session)
+
+Automatic screen (`quality_gate.json`): **not passed**, so `deploy_allowed` is false. Nothing is published.
+
+| check | result |
+|---|---|
+| pretraining_target_reached | ✅ 10,000 steps, 40.96M tokens |
+| sft_target_reached | ❌ 2,369 / 3,000 (time budget) |
+| raw_nonempty_all | ❌ (diagnostic `empty_raw_count` 1 of 48, and skills raw empties) |
+| raw_skill_keyword_screen | ❌ below 70% |
+| all_languages_final_match | ✅ lang_match 1.0 in all 8 languages |
+| ko_en_not_degraded | ✅ bits/char ko 6.68 → **4.71** (−29.5%), en 3.85 → **2.50** (−35.0%) vs v11.0.0-github-run2 |
+| quant_top1_agreement | ✅ 0.980; INT8 − FP32 bits/char ≤ +0.0016 in every language; files 101.6 → 26.2 MB |
+| translation_nonzero | ✅ |
+| human_approved | ❌ (needs a person) |
+
+Empty-answer diagnosis, now measured:
+
+- `first_stop_count` = **0** of 48. With 40.96M pretraining tokens and SFT, `<|end|>` is never the most likely first token any more.
+- The earlier 48/48 empties came from an undertrained model, not from the template, label masking, special tokens or filtering.
+- SFT labels are clean: 23,902 examples, 1,223,937 target tokens, 0 empty targets, 0 end-only targets, 0 assistant markers inside targets.
+- One row is still empty after decoding: its output is whitespace only. `min_new_tokens=1` does not cover that case, which is why the next run prints every row.
+
+Other measurements:
+
+- Held-out bits/char by language: es 2.39 · pt 2.43 · en 2.50 · ru 3.00 · ko 4.71 · ja 5.59 · zh-Hans 7.61 · zh-Hant 8.07.
+- eval: facts 144/230 (neural share 0.078), regression 16/18, abstain 5/5, free chat neural share 0.33, distinct-2 0.67.
+- Final dialogue neural share: ja 0.83 · zh-Hans 0.67 · zh-Hant 0.60 · ru 0.33 · ko 0.32 · en/es/pt **0.0**. In en/es/pt every neural reply was rejected by the checks, so the answer came from fallback, knowledge or rules.
+
+Follow-up: `CONTINUE_PI_ML.json` with mode `sft-resume`. It finishes the 631 remaining SFT steps from `hgai11_sft.last.pt`, then re-runs everything with the current code, including `min_new_tokens`. A full digest goes into the job log (`scripts/digest_pi_ml.py`).
 
 ## Empty neural answers (48/48 in the earlier run)
 

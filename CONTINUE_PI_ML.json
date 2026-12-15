@@ -1,0 +1,5 @@
+{
+  "mode": "sft-resume",
+  "source_run_id": 49260992753,
+  "note": "Finish the candidate's SFT (stopped by the time budget at 2369/3000) from its .last.pt, then re-run diagnostics, skills, eval-ml, eval, export and the screen with the current code (min_new_tokens=1). Unapproved; nothing is published or deployed."
+}
