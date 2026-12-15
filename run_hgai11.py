@@ -213,21 +213,35 @@ def _engine(a):
     from hgai11.engine import HGAIEngineV11
     return HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural,
                          backend=a.backend, v10_model=a.v10_model, max_seconds=a.max_seconds,
-                         max_new_tokens=a.max_new_tokens)
+                         max_new_tokens=a.max_new_tokens, kernel=a.kernel, card_direct=not a.card_neural)
+
+
+def _no_torch_for_numpy(a):
+    """Serving an .npz never needs PyTorch. An installed torch would still be imported
+    by hgai_core (v10 compatibility) and cost ~200+ MB RSS and a minute of startup on a Pi."""
+    if a.backend == "numpy" or (a.backend == "auto" and str(a.checkpoint).endswith(".npz")):
+        if not a.v10_model:
+            os.environ["HGAI_NO_TORCH"] = "1"
 
 
 def cmd_serve(a):
     import signal
-    from hgai11.server import HGAIServer, rss_mb
+    import time
+    t0 = time.monotonic()
+    _no_torch_for_numpy(a)
+    from hgai11.server import HGAIServer, peak_rss_mb, rss_mb
     if a.min_free_mb:
         free = _mem_available_mb()
         if free is not None and free < a.min_free_mb:
             sys.exit(f"not enough free memory: {free:.0f} MB < {a.min_free_mb} MB")
-    srv = HGAIServer(_engine(a), a.socket, keep_alive=a.keep_alive, idle=a.idle, socket_mode=int(a.socket_mode, 8),
+    eng = _engine(a)
+    srv = HGAIServer(eng, a.socket, keep_alive=a.keep_alive, idle=a.idle, socket_mode=int(a.socket_mode, 8),
                      temperature=a.temperature, soft_memory_mb=a.soft_memory_mb,
-                     log=lambda m: print(m, file=sys.stderr, flush=True))
+                     log=lambda m: print(m, file=sys.stderr, flush=True), request_timeout=a.request_timeout)
     signal.signal(signal.SIGTERM, lambda *_: srv.stop())
-    print(f"loaded, rss {rss_mb():.0f} MB", file=sys.stderr, flush=True)
+    srv.stats["startup_s"] = round(time.monotonic() - t0, 2)
+    print(f"loaded, rss {rss_mb():.0f} MB (peak {peak_rss_mb() or 0:.0f} MB) in {srv.stats['startup_s']} s; "
+          f"kernel={eng.info().get('kernel')} torch_loaded={'torch' in sys.modules}", file=sys.stderr, flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -244,35 +258,92 @@ def _mem_available_mb():
 
 
 def cmd_healthcheck(a):
+    """Ask the running server a few questions. Fails on: no answer in time (reported
+    as a timeout, not as an empty reply), an empty reply, a reply slower than its
+    limit, RSS above --max-rss-mb, an expected substring missing (--expect Q=TEXT)."""
     import time
     from hgai11.server import request
     t0 = time.time()
     problems = []
     try:
-        info = json.loads(request(a.socket, "", fmt="json", timeout=a.timeout, extra={"cmd": "info"}).decode())
+        info = json.loads(request(a.socket, "", fmt="json", timeout=a.timeout, extra={"cmd": "info"},
+                                  raise_on_timeout=True).decode())
     except Exception as exc:  # noqa: BLE001
         print(json.dumps({"ok": False, "error": f"no answer: {exc!r}"}))
         sys.exit(1)
-    rss = (info.get("info") or {}).get("rss_mb")
+    inf = info.get("info") or {}
+    rss = inf.get("rss_mb")
     if a.max_rss_mb and rss and rss > a.max_rss_mb:
         problems.append(f"rss {rss:.0f} MB > {a.max_rss_mb}")
-    answers = {}
-    for q in a.question or ["안녕!", "Gunsaw 개발자는 누구야?", "12*12는?"]:
+    if a.forbid_torch and inf.get("torch_loaded"):
+        problems.append("torch is loaded in the server process")
+    expect = dict(e.split("=", 1) for e in (a.expect or []))
+    fast = a.question or ["안녕!", "Gunsaw 개발자는 누구야?", "12*12는?"]
+    plan = [(q, a.fast_seconds or a.timeout) for q in fast] + [(q, a.timeout) for q in (a.open_question or [])]
+    answers, timings = {}, {}
+    for q, limit in plan:
         t = time.time()
+        r = ""
         try:
-            r = request(a.socket, q, fmt=a.format, timeout=a.timeout).decode("utf-8", "replace").strip()
+            raw = request(a.socket, q, fmt=a.format, timeout=a.timeout, raise_on_timeout=True).decode("utf-8", "replace")
+            r = raw.strip()
+            if a.format in ("json", "json-line") and r:
+                r = (json.loads(r).get("reply") or "").strip()
+        except TimeoutError:
+            problems.append(f"{q}: timeout (no reply within {a.timeout:g}s)")
         except Exception as exc:  # noqa: BLE001
-            r = ""
             problems.append(f"{q}: {exc!r}")
-        if not r:
+        dt = time.time() - t
+        timings[q] = round(dt, 3)
+        if not r and not any(p.startswith(q + ":") for p in problems):
             problems.append(f"{q}: empty reply")
-        if time.time() - t > a.timeout:
-            problems.append(f"{q}: slow")
+        if r and dt > limit:
+            problems.append(f"{q}: slow ({dt:.1f}s > {limit:g}s)")
+        if q in expect and expect[q] not in r:
+            problems.append(f"{q}: expected {expect[q]!r}")
         answers[q] = r[:200]
-    out = {"ok": not problems, "problems": problems, "rss_mb": rss, "seconds": round(time.time() - t0, 2),
-           "answers": answers}
+    try:
+        after = json.loads(request(a.socket, "", fmt="json", timeout=a.timeout, extra={"cmd": "info"}).decode())["info"]
+        rss_after, peak = after.get("rss_mb"), after.get("peak_rss_mb")
+        last = after.get("stats", {}).get("last", [])[-len(plan):]
+    except Exception:  # noqa: BLE001
+        rss_after = peak = None
+        last = []
+    if a.max_rss_mb and rss_after and rss_after > a.max_rss_mb:
+        problems.append(f"rss after questions {rss_after:.0f} MB > {a.max_rss_mb}")
+    out = {"ok": not problems, "problems": problems, "rss_mb": rss, "rss_after_mb": rss_after, "peak_rss_mb": peak,
+           "seconds": round(time.time() - t0, 2), "timings": timings, "answers": answers, "routes": last,
+           "kernel": inf.get("kernel"), "torch_loaded": inf.get("torch_loaded"),
+           "startup_s": (inf.get("stats") or {}).get("startup_s")}
     print(json.dumps(out, ensure_ascii=False))
     sys.exit(0 if not problems else 1)
+
+
+def cmd_build_kernel(a):
+    from hgai11.q8native import build
+    r = build(a.out_dir)
+    print(json.dumps(r, ensure_ascii=False))
+    sys.exit(0 if r["ok"] or a.optional else 1)
+
+
+def cmd_bench_np(a):
+    """Speed and memory of the numpy runtime on this machine (no server, no PyTorch)."""
+    import subprocess
+    if len(a.modes) > 1:  # one process per mode: peak RSS must not mix modes
+        for mode in a.modes:
+            subprocess.run([sys.executable, __file__, "bench-np", "--checkpoint", a.checkpoint, "--modes", mode,
+                            "--new-tokens", str(a.new_tokens), "--threads", str(a.threads)], check=False)
+        return
+    os.environ["HGAI_NO_TORCH"] = "1"
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):
+        os.environ.setdefault(var, str(a.threads or 1))
+    from hgai11.npmodel import benchmark
+    weights, kernel = a.modes[0].split(":")
+    try:
+        r = benchmark(a.checkpoint, weights=weights, kernel=kernel, new_tokens=a.new_tokens, threads=a.threads)
+    except RuntimeError as exc:
+        r = {"weights": weights, "kernel": kernel, "error": str(exc)}
+    print(json.dumps(r, ensure_ascii=False), flush=True)
 
 
 def cmd_status(a):
@@ -467,6 +538,10 @@ def main():
         p.add_argument("--max-seconds", type=float, default=0.0,
                        help="time budget for neural generation per reply; over budget -> v10 answers (0 = none)")
         p.add_argument("--max-new-tokens", type=int, default=120)
+        p.add_argument("--kernel", default="auto", choices=["auto", "native", "numpy"],
+                       help="int8 matmul: native C kernel (run_hgai11.py build-kernel) or numpy")
+        p.add_argument("--card-neural", action="store_true",
+                       help="let the model paraphrase reviewed cards (default: answer them as written)")
 
     p = sub.add_parser("chat")
     engine_args(p)
@@ -482,7 +557,21 @@ def main():
     p.add_argument("--idle", type=float, default=0.3, help="seconds of silence that end a request without newline")
     p.add_argument("--soft-memory-mb", type=float, default=0, help="clear stored conversations above this RSS")
     p.add_argument("--min-free-mb", type=float, default=0, help="refuse to start with less available memory")
+    p.add_argument("--request-timeout", type=float, default=0.0,
+                   help="seconds from request to reply, queue wait included (0 = unbounded)")
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("build-kernel", help="compile the optional native int8 kernel for this machine")
+    p.add_argument("--out-dir", default=None)
+    p.add_argument("--optional", action="store_true", help="exit 0 even if no compiler is available")
+    p.set_defaults(fn=cmd_build_kernel)
+
+    p = sub.add_parser("bench-np", help="numpy runtime speed/memory per mode, one process each")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--modes", nargs="+", default=["int8:native", "int8:numpy", "fp32:numpy"])
+    p.add_argument("--new-tokens", type=int, default=32)
+    p.add_argument("--threads", type=int, default=1)
+    p.set_defaults(fn=cmd_bench_np)
 
     p = sub.add_parser("healthcheck")
     p.add_argument("--socket", default=os.environ.get("HGAIM_SOCKET", "/tmp/hgaim.sock"))
@@ -490,6 +579,10 @@ def main():
     p.add_argument("--question", action="append")
     p.add_argument("--timeout", type=float, default=30)
     p.add_argument("--max-rss-mb", type=float, default=0)
+    p.add_argument("--fast-seconds", type=float, default=0, help="limit for the default/--question replies")
+    p.add_argument("--open-question", action="append", help="open-ended question: must answer within --timeout")
+    p.add_argument("--expect", action="append", help="QUESTION=TEXT the reply must contain")
+    p.add_argument("--forbid-torch", action="store_true", help="fail if the server imported PyTorch")
     p.set_defaults(fn=cmd_healthcheck)
 
     p = sub.add_parser("status")

@@ -146,6 +146,10 @@ def build_vocab(pairs,mx):
  return v[:mx]
 
 try:
+ # HGAI_NO_TORCH=1: the v11 numpy server only uses retrieval from this module.
+ # Importing an installed torch there costs ~200+ MB RSS and a minute of startup on a Pi 3B.
+ import os as _os
+ if _os.environ.get("HGAI_NO_TORCH")=="1":raise ImportError("torch disabled by HGAI_NO_TORCH=1")
  import torch,torch.nn as nn,torch.nn.functional as F
  TORCH_AVAILABLE=True
 except Exception: torch=nn=F=None;TORCH_AVAILABLE=False

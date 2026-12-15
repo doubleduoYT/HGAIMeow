@@ -14,3 +14,4 @@ data/external_pretrain/*.jsonl
 data/external_ml/PROBE.json
 data/cache/
 data/eval_ml/*.jsonl
+hgai11/native/*.so

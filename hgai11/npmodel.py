@@ -83,14 +83,39 @@ class NpConfig:
     rope_base: float = 10000.0
 
 
+class _Scratch:
+    """Reusable fp32 buffers: the int8 numpy path dequantizes into these instead of
+    allocating (and page-faulting) a fresh weight-sized array for every matmul."""
+
+    def __init__(self):
+        self.bufs = {}
+
+    def get(self, name, size):
+        b = self.bufs.get(name)
+        if b is None or b.size < size:
+            b = self.bufs[name] = np.empty(size, dtype=np.float32)
+        return b[:size]
+
+    @property
+    def nbytes(self):
+        return sum(b.nbytes for b in self.bufs.values())
+
+
 class _Linear:
-    """y = x @ W.T for W [out, in]; int8 mode keeps W quantized."""
+    """y = x @ W.T for W [out, in].
 
-    __slots__ = ("wt", "q", "s")
+    fp32:          W.T kept as float32 (one copy, made at load time).
+    int8 + native: W kept int8 [out, in]; the C kernel widens rows in registers.
+    int8 + numpy:  W kept int8 [out, in]; dequantized into a shared scratch buffer
+                   per call (no persistent fp32 copy, no per-call allocation).
+    """
 
-    def __init__(self, w=None, q=None, s=None, keep_int8=False):
+    __slots__ = ("wt", "q", "s", "kernel", "scratch")
+
+    def __init__(self, w=None, q=None, s=None, keep_int8=False, kernel=None, scratch=None):
+        self.kernel, self.scratch = kernel, scratch
         if keep_int8:
-            self.wt, self.q, self.s = None, np.ascontiguousarray(q.T), s.astype(np.float32)
+            self.wt, self.q, self.s = None, np.ascontiguousarray(q, dtype=np.int8), np.ascontiguousarray(s, dtype=np.float32)
         else:
             if w is None:
                 w = q.astype(np.float32) * s[:, None]
@@ -99,7 +124,17 @@ class _Linear:
     def __call__(self, x):
         if self.wt is not None:
             return x @ self.wt
-        return (x @ self.q.astype(np.float32)) * self.s
+        if self.kernel is not None and x.shape[0] <= 2:
+            # Decode (one token): memory bound, the int8 kernel reads 4x fewer bytes.
+            # Prompt processing (many tokens) is compute bound: dequantize once into
+            # the scratch buffer and let BLAS do the matrix-matrix product.
+            return self.kernel.matmul(self.q, self.s, x)
+        O, I = self.q.shape
+        w = self.scratch.get("w", O * I).reshape(O, I)
+        np.copyto(w, self.q, casting="unsafe")
+        y = x @ w.T
+        y *= self.s
+        return y
 
     @property
     def nbytes(self):
@@ -107,15 +142,43 @@ class _Linear:
 
 
 class NpKVCache:
-    def __init__(self, n_layer):
+    """Per-layer K/V. With `capacity` the buffers are preallocated once
+    ([H, capacity, D] per layer) and reused: no concatenate (O(T^2) copies) per token."""
+
+    def __init__(self, n_layer, capacity: int = 0, n_head: int = 0, head_dim: int = 0):
+        self.n_layer = n_layer
         self.k = [None] * n_layer
         self.v = [None] * n_layer
+        self._len = 0
+        self.capacity = capacity
+        if capacity:
+            self.kb = [np.empty((n_head, capacity, head_dim), dtype=np.float32) for _ in range(n_layer)]
+            self.vb = [np.empty((n_head, capacity, head_dim), dtype=np.float32) for _ in range(n_layer)]
+
+    def reset(self):
+        self._len = 0
+        self.k = [None] * self.n_layer
+        self.v = [None] * self.n_layer
+        return self
 
     @property
     def length(self):
+        if self.capacity:
+            return self._len
         return 0 if self.k[0] is None else self.k[0].shape[1]
 
+    @property
+    def nbytes(self):
+        return 2 * sum(b.nbytes for b in self.kb) if self.capacity else 0
+
     def update(self, i, k, v):
+        if self.capacity:
+            start, T = self._len, k.shape[1]
+            self.kb[i][:, start:start + T] = k
+            self.vb[i][:, start:start + T] = v
+            if i == self.n_layer - 1:
+                self._len = start + T
+            return self.kb[i][:, :start + T], self.vb[i][:, :start + T]
         if self.k[i] is not None:
             k = np.concatenate((self.k[i], k), 1)
             v = np.concatenate((self.v[i], v), 1)
@@ -124,43 +187,64 @@ class NpKVCache:
 
 
 class NumpyLM:
-    def __init__(self, path, weights: str = "fp32", threads: int = 0):
+    def __init__(self, path, weights: str = "fp32", threads: int = 0, kernel: str = "auto"):
+        """kernel: "auto" uses the native int8 kernel when it is built and passes
+        its self-check (int8 weights only), "native" requires it, "numpy" never uses it."""
         if threads:
             _limit_threads(threads)
-        z = np.load(path, allow_pickle=False)
-        self.cfg = NpConfig(**{k: v for k, v in json.loads(bytes(z["config.json"]).decode()).items()
-                               if k in NpConfig.__dataclass_fields__})
-        self.meta = json.loads(bytes(z["meta.json"]).decode())
-        self.tokenizer_proto = bytes(z["tokenizer"])
         keep = weights == "int8"
         self.weights = weights
+        self.kernel = None
+        if keep and kernel != "numpy":
+            from .q8native import load
+            self.kernel = load()
+            if self.kernel is None and kernel == "native":
+                raise RuntimeError("native int8 kernel not built: run_hgai11.py build-kernel")
+        self.kernel_name = "native" if self.kernel is not None else "numpy"
+        self.scratch = _Scratch()
+        with np.load(path, allow_pickle=False) as z:
+            self.cfg = NpConfig(**{k: v for k, v in json.loads(bytes(z["config.json"]).decode()).items()
+                                   if k in NpConfig.__dataclass_fields__})
+            self.meta = json.loads(bytes(z["meta.json"]).decode())
+            self.tokenizer_proto = bytes(z["tokenizer"])
 
-        def get(name):
-            if name + ".q" in z:
-                return None, z[name + ".q"], z[name + ".s"]
-            return z[name].astype(np.float32), None, None
+            def get(name):
+                if name + ".q" in z.files:
+                    return None, z[name + ".q"], z[name + ".s"]
+                return z[name].astype(np.float32), None, None
 
-        # Embedding (also the tied output head).
-        w, q, s = get("embed.weight")
-        if keep and q is not None:
-            self.emb_q, self.emb_s, self.emb = q, s.astype(np.float32), None
-        else:
-            self.emb = w if w is not None else q.astype(np.float32) * s[:, None]
-            self.emb_q = self.emb_s = None
-        self.layers = []
-        for i in range(self.cfg.n_layer):
-            L = {"n1": z[f"blocks.{i}.n1.weight"].astype(np.float32),
-                 "n2": z[f"blocks.{i}.n2.weight"].astype(np.float32)}
-            for lin in LINEAR:
-                w, q, s = get(f"blocks.{i}.{lin}.weight")
-                L[lin] = _Linear(w, q, s, keep_int8=keep and q is not None)
-            self.layers.append(L)
-        self.norm = z["norm.weight"].astype(np.float32)
+            # Embedding (also the tied output head).
+            w, q, s = get("embed.weight")
+            if keep and q is not None:
+                self.emb_q, self.emb_s, self.emb = q, s.astype(np.float32), None
+            else:
+                self.emb = w if w is not None else q.astype(np.float32) * s[:, None]
+                self.emb_q = self.emb_s = None
+            del w, q, s
+            self.layers = []
+            for i in range(self.cfg.n_layer):
+                L = {"n1": z[f"blocks.{i}.n1.weight"].astype(np.float32),
+                     "n2": z[f"blocks.{i}.n2.weight"].astype(np.float32)}
+                for lin in LINEAR:
+                    w, q, s = get(f"blocks.{i}.{lin}.weight")
+                    L[lin] = _Linear(w, q, s, keep_int8=keep and q is not None, kernel=self.kernel, scratch=self.scratch)
+                self.layers.append(L)
+            self.norm = z["norm.weight"].astype(np.float32)
         hd = self.cfg.n_embd // self.cfg.n_head
         half = hd // 2
         inv = 1.0 / (self.cfg.rope_base ** (np.arange(half, dtype=np.float32) / half))
         ang = np.outer(np.arange(self.cfg.block_size, dtype=np.float32), inv)
         self.cos, self.sin = np.cos(ang).astype(np.float32), np.sin(ang).astype(np.float32)
+        self._cache = None
+        self.last_perf = None
+        self._logits_buf = np.empty(self.cfg.vocab_size, dtype=np.float32)
+
+    def new_cache(self) -> NpKVCache:
+        """The generation cache, allocated once and reused by every request."""
+        if self._cache is None:
+            c = self.cfg
+            self._cache = NpKVCache(c.n_layer, c.block_size, c.n_head, c.n_embd // c.n_head)
+        return self._cache.reset()
 
     # -- helpers
     def num_params(self) -> int:
@@ -171,6 +255,11 @@ class NumpyLM:
     def weight_bytes(self) -> int:
         emb = self.emb.nbytes if self.emb is not None else self.emb_q.nbytes + self.emb_s.nbytes
         return emb + sum(L[n].nbytes for L in self.layers for n in LINEAR)
+
+    def runtime_bytes(self) -> dict:
+        return {"weights": self.weight_bytes(), "scratch": self.scratch.nbytes,
+                "kv_cache": self._cache.nbytes if self._cache is not None else 0,
+                "logits": self._logits_buf.nbytes}
 
     @staticmethod
     def _rms(x, w, eps=1e-6):
@@ -186,6 +275,8 @@ class NumpyLM:
     def _embed(self, ids):
         if self.emb is not None:
             return self.emb[ids]
+        if self.kernel is not None:
+            return self.kernel.rows(self.emb_q, self.emb_s, ids)
         return self.emb_q[ids].astype(np.float32) * self.emb_s[ids][:, None]
 
     def _logits(self, h):
@@ -193,11 +284,23 @@ class NumpyLM:
         # h @ emb.T on a transposed view falls off the fast path in numpy.
         if self.emb is not None:
             return (self.emb @ h[0])[None]
-        # Bound the temporary fp32 cast to ~1.5 MiB at d=384 on Pi.
-        result = np.empty(len(self.emb_q), dtype=np.float32)
-        for start in range(0, len(result), 1024):
-            rows = slice(start, start + 1024)
-            result[rows] = self.emb_q[rows].astype(np.float32) @ h[0]
+        result = getattr(self, "_logits_buf", None)
+        if result is None or result.size != len(self.emb_q):
+            result = self._logits_buf = np.empty(len(self.emb_q), dtype=np.float32)
+        if getattr(self, "kernel", None) is not None:
+            self.kernel.matmul(self.emb_q, self.emb_s, h[:1], out=result.reshape(1, -1))
+            return result.copy()[None]
+        # Dequantize 2048 rows at a time into one reused 3 MiB buffer.
+        V, D = self.emb_q.shape
+        chunk = 2048
+        if getattr(self, "scratch", None) is None:
+            self.scratch = _Scratch()
+        buf = self.scratch.get("emb", chunk * D)
+        for start in range(0, V, chunk):
+            n = min(chunk, V - start)
+            w = buf[:n * D].reshape(n, D)
+            np.copyto(w, self.emb_q[start:start + n], casting="unsafe")
+            np.matmul(w, h[0], out=result[start:start + n])
         return (result * self.emb_s)[None]
 
     def forward(self, ids, cache: NpKVCache, all_positions: bool = False):
@@ -236,7 +339,10 @@ class NumpyLM:
             h = self._rms(x, self.norm)
             if self.emb is not None:
                 return h @ self.emb.T
-            return (h @ self.emb_q.astype(np.float32).T) * self.emb_s
+            out = np.empty((h.shape[0], self.emb_q.shape[0]), dtype=np.float32)
+            for start in range(0, self.emb_q.shape[0], 2048):
+                out[:, start:start + 2048] = h @ self.emb_q[start:start + 2048].astype(np.float32).T
+            return out * self.emb_s
         x = self._rms(x[-1:], self.norm)
         return self._logits(x)[0]
 
@@ -257,11 +363,20 @@ class NumpyLM:
         max_new_tokens = min(max_new_tokens, limit - 1)
         prompt = list(prompt)[-(limit - max_new_tokens):]
         rng = np.random.default_rng(seed)
-        cache = NpKVCache(self.cfg.n_layer)
+        cache = self.new_cache()
+        t0 = time.monotonic()
+        stopped = "max_tokens"
+        if deadline is not None and t0 > deadline:
+            self.last_perf = {"prompt_tokens": len(prompt), "prefill_s": 0.0, "first_token_s": None, "new_tokens": 0,
+                              "decode_s": 0.0, "tokens_per_s": None, "stopped": "deadline_before_start"}
+            return ([], float("-inf")) if return_logprob else []
         logits = self.forward(prompt, cache)
+        t_prefill = time.monotonic()
+        t_first = None
         out, logps = [], []
         for _ in range(max_new_tokens):
             if deadline is not None and time.monotonic() > deadline:
+                stopped = "deadline"
                 break
             z = logits.astype(np.float64)
             m = z.max()
@@ -292,12 +407,23 @@ class NumpyLM:
                 else:
                     nxt = int(rng.choice(p.size, p=p))
             logps.append(float(base_logp[nxt]))
+            if t_first is None:
+                t_first = time.monotonic()
             if nxt in stop_ids:
+                stopped = "stop_token"
                 break
             out.append(nxt)
             if len(out) >= max_new_tokens or cache.length >= limit:
+                stopped = "max_tokens" if len(out) >= max_new_tokens else "context_full"
                 break
             logits = self.forward([nxt], cache)
+        t_end = time.monotonic()
+        decode = t_end - (t_first or t_prefill)
+        self.last_perf = {"prompt_tokens": len(prompt), "prefill_s": round(t_prefill - t0, 4),
+                          "first_token_s": round((t_first or t_end) - t0, 4), "new_tokens": len(out),
+                          "decode_s": round(decode, 4),
+                          "tokens_per_s": round((len(out) - 1) / decode, 2) if len(out) > 1 and decode > 0 else None,
+                          "total_s": round(t_end - t0, 4), "stopped": stopped}
         if return_logprob:
             return out, (sum(logps) / len(logps) if logps else float("-inf"))
         return out
@@ -315,35 +441,43 @@ def _limit_threads(n: int):
         pass
 
 
-def benchmark(path, weights="fp32", prompt="안녕! 오늘 뭐 하고 놀까?", new_tokens=64, threads=0) -> dict:
+def benchmark(path, weights="fp32", prompt="안녕! 오늘 뭐 하고 놀까?", new_tokens=64, threads=0, kernel="auto") -> dict:
+    """Load + one engine-sized prompt (system prompt included) + greedy decoding.
+    Run one mode per process: VmHWM is a per-process high-water mark."""
     import platform
-    import resource
     import time
 
     from .chat_format import encode_dialogue
+    from .langs import system_prompt
     from .tokenizer import Tokenizer
 
+    def status(key):
+        try:
+            with open("/proc/self/status") as f:
+                return next(int(l.split()[1]) / 1024 for l in f if l.startswith(key + ":"))
+        except (OSError, StopIteration):
+            return None
+
+    rss0 = status("VmRSS")
     t0 = time.perf_counter()
-    m = NumpyLM(path, weights=weights, threads=threads)
+    m = NumpyLM(path, weights=weights, threads=threads, kernel=kernel)
     load_s = time.perf_counter() - t0
-    tok = Tokenizer(model_proto=m.tokenizer_proto)
-    toks, _ = encode_dialogue(tok, [{"role": "user", "content": prompt}], add_generation_prompt=True)
-    m.generate(toks, set(), max_new_tokens=2, temperature=0)
-    t0 = time.perf_counter()
-    m.generate(toks, set(), max_new_tokens=1, temperature=0)
-    first = time.perf_counter() - t0
-    t0 = time.perf_counter()
-    out = m.generate(toks, set(), max_new_tokens=new_tokens, temperature=0)
-    dt = time.perf_counter() - t0
-    # VmHWM belongs to this process image; ru_maxrss also keeps the high-water mark of
-    # whatever ran before exec (e.g. a parent that had a training checkpoint loaded).
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # KiB on Linux
     try:
-        with open("/proc/self/status") as f:
-            rss = next(int(l.split()[1]) / 1024 for l in f if l.startswith("VmHWM:"))
-    except (OSError, StopIteration):
-        pass
-    return {"backend": "numpy", "weights": weights, "load_s": round(load_s, 3), "prompt_tokens": len(toks),
-            "first_token_s": round(first, 4), "response_s": round(dt, 4), "new_tokens": len(out), "tokens_per_s": round(len(out) / dt, 2),
-            "weight_mb": round(m.weight_bytes() / 2**20, 1), "peak_rss_mb": round(rss, 1),
+        tok = Tokenizer(model_proto=m.tokenizer_proto)
+        toks, _ = encode_dialogue(tok, [{"role": "user", "content": prompt}],
+                                  system=system_prompt("ko", m.meta.get("profile")), add_generation_prompt=True)
+    except Exception:  # noqa: BLE001  (test models carry no tokenizer)
+        toks = [(7 * i + 3) % m.cfg.vocab_size for i in range(min(100, m.cfg.block_size // 2))]
+    rss_loaded = status("VmRSS")
+    m.generate(toks, set(), max_new_tokens=2, temperature=0)  # warm-up
+    out = m.generate(toks, set(), max_new_tokens=new_tokens, temperature=0)
+    perf = dict(m.last_perf)
+    return {"backend": "numpy", "weights": weights, "kernel": m.kernel_name, "threads": threads,
+            "load_s": round(load_s, 3), "prompt_tokens": len(toks), "prefill_s": perf["prefill_s"],
+            "first_token_s": perf["first_token_s"], "new_tokens": len(out), "decode_s": perf["decode_s"],
+            "tokens_per_s": perf["tokens_per_s"], "total_s": perf["total_s"],
+            "weight_mb": round(m.weight_bytes() / 2**20, 1),
+            "runtime_mb": {k: round(v / 2**20, 1) for k, v in m.runtime_bytes().items()},
+            "rss_start_mb": rss0 and round(rss0, 1), "rss_loaded_mb": rss_loaded and round(rss_loaded, 1),
+            "rss_mb": round(status("VmRSS") or 0, 1), "peak_rss_mb": round(status("VmHWM") or 0, 1),
             "machine": platform.machine(), "numpy": np.__version__}

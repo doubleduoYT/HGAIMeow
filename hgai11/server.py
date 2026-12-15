@@ -23,6 +23,8 @@ Verify against the live v10 socket before switching:
 """
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
 import os
 import resource
@@ -37,6 +39,8 @@ TEXT_KEYS = ("message", "text", "prompt", "content", "query", "q", "input", "que
 SESSION_KEYS = ("session", "session_id", "user", "user_id", "author", "author_id", "channel", "channel_id")
 REPLY_KEYS = ("reply", "response", "answer", "text")
 MAX_REQUEST = 64 * 1024
+BUSY = {"ko": "지금 다른 질문에 답하는 중이라 조금 바쁘다냥. 잠시 후에 다시 물어봐줄래냥?",
+        "en": "I'm answering another question right now, meow. Could you ask again in a moment?"}
 
 
 def parse_request(raw: bytes):
@@ -122,7 +126,11 @@ class SessionStore:
 
 class HGAIServer:
     def __init__(self, engine, socket_path, keep_alive=False, idle=0.3, socket_mode=0o660, temperature=0.7,
-                 soft_memory_mb=0, log=print):
+                 soft_memory_mb=0, log=print, request_timeout=0.0, read_timeout=10.0):
+        """request_timeout: seconds from receiving a request to sending its reply. The
+        model only gets what is left after the queue wait (minus the fallback reserve);
+        a request that cannot get the model in time is answered by the fast routes or
+        with a short "busy" reply. 0 disables the bound (tests, offline tools)."""
         self.engine = engine
         self.sessions = SessionStore(engine)
         self.path = Path(socket_path)
@@ -133,47 +141,130 @@ class HGAIServer:
         self.soft_memory_mb = soft_memory_mb
         self.lock = threading.Lock()
         self.log = log
-        self.stats = {"requests": 0, "errors": 0, "fallbacks": 0, "neural": 0, "started": time.time()}
+        self.request_timeout = float(request_timeout or 0)
+        self.read_timeout = float(read_timeout or 0)
+        self.stats = {"requests": 0, "errors": 0, "fallbacks": 0, "neural": 0, "busy": 0, "quick": 0,
+                      "memory_guard": 0, "started": time.time(), "max_seconds": 0.0, "last": []}
+        self._guard_logged = 0.0
         self._stop = threading.Event()
         self.sock = None
 
     # -- request handling
-    def handle_text(self, text, session=None, control=None):
-        with self.lock:
-            if control in ("ping", "health", "healthcheck"):
-                return "pong", {"status": "ok"}
-            if control == "info":
-                info = self.engine.info() | {"stats": self.stats, "rss_mb": rss_mb()}
-                return json.dumps(info, ensure_ascii=False), {"info": info}
+    def handle_text(self, text, session=None, control=None, received=None):
+        received = received if received is not None else time.monotonic()
+        if control in ("ping", "health", "healthcheck"):
+            return "pong", {"status": "ok"}
+        if control == "info":
+            # No model lock: info must answer even while a reply is being generated.
+            info = self.engine.info() | {"stats": self.stats, "rss_mb": rss_mb(), "peak_rss_mb": peak_rss_mb(),
+                                         "request_timeout": self.request_timeout,
+                                         "soft_memory_mb": self.soft_memory_mb, "busy": self.lock.locked()}
+            return json.dumps(info, ensure_ascii=False), {"info": info}
+        deadline = received + self.request_timeout if self.request_timeout > 0 else None
+        if not self.lock.acquire(blocking=False):
+            # Another request holds the model. Greetings, arithmetic and identity are
+            # answered right away (stateless); anything else waits, but only as long as
+            # its own deadline allows.
+            if control is None:
+                quick = self._quick(text, received)
+                if quick is not None:
+                    return quick
+            wait = -1 if deadline is None else max(0.0, deadline - time.monotonic() - self.engine.fallback_reserve)
+            if not self.lock.acquire(timeout=wait):
+                return self._busy(text, received)
+        try:
             if control == "reset":
                 self.sessions.reset(session)
                 return "기억을 정리했다냥", {}
             self.sessions.switch(session)
             tr = {}
             try:
-                reply = self.engine.reply(text, temperature=self.temperature, trace=tr)
+                reply = self.engine.reply(text, temperature=self.temperature, trace=tr, deadline=deadline)
             except Exception as exc:  # never drop the bot's request
                 self.stats["errors"] += 1
                 self.log(f"error: {exc!r}")
                 reply = "앗, 잠깐 생각이 꼬였다냥. 다시 말해줄래냥?"
                 tr["route"] = "error"
+            if not (reply or "").strip():  # never send an empty reply
+                self.stats["errors"] += 1
+                reply = "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?"
+                tr["route"] = "error-empty"
             self.stats["requests"] += 1
             self.stats["neural" if tr.get("route", "").startswith("neural") else "fallbacks"] += 1
+            self._note(tr, received)
             self._memory_guard()
-            return reply, {"route": tr.get("route")}
+            return reply, {"route": tr.get("route"), "source": tr.get("source"), "seconds": tr.get("seconds")}
+        finally:
+            self.lock.release()
+
+    def _quick(self, text, received):
+        tr = {}
+        try:
+            reply = self.engine.quick_reply(text, trace=tr)
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"error (quick): {exc!r}")
+            reply = None
+        if not reply:
+            return None
+        self.stats["quick"] += 1
+        self._note(tr | {"route": tr.get("route", "rule") + "-quick"}, received)
+        return reply, {"route": tr.get("route"), "source": tr.get("source"), "queued": True}
+
+    def _busy(self, text, received):
+        """The model stayed busy for the whole wait this request could afford."""
+        quick = self._quick(text, received)
+        if quick is not None:
+            return quick
+        tr = {}
+        from hgai11.langs import query_lang
+        try:
+            tr["lang"] = query_lang(text)
+        except Exception:  # noqa: BLE001
+            pass
+        self.stats["busy"] += 1
+        lang = tr.get("lang")
+        self._note({"route": "busy", "source": "fallback"}, received)
+        return BUSY["en" if lang == "en" else "ko"], {"route": "busy", "source": "fallback", "queued": True}
+
+    def _note(self, tr, received):
+        sec = round(time.monotonic() - received, 3)
+        self.stats["max_seconds"] = max(self.stats["max_seconds"], sec)
+        item = {"route": tr.get("route"), "source": tr.get("source"), "seconds": sec}
+        if tr.get("perf"):
+            item["perf"] = tr["perf"]
+        self.stats["last"] = (self.stats["last"] + [item])[-20:]
 
     def _memory_guard(self):
-        """Drop stored conversations when RSS passes the soft limit (systemd MemoryMax is the hard limit)."""
-        if self.soft_memory_mb and rss_mb() > self.soft_memory_mb:
-            keep = self.sessions.active
-            for k in list(self.sessions.states):
-                if k != keep:
-                    del self.sessions.states[k]
-            self.log(f"memory guard: rss {rss_mb():.0f} MB > {self.soft_memory_mb} MB, sessions cleared")
+        """Above the soft RSS limit: drop other conversations, collect garbage and give
+        freed heap back to the OS (malloc_trim). Logged when it starts and at most every
+        10 minutes while it lasts. systemd MemoryMax stays the hard limit."""
+        if not self.soft_memory_mb:
+            return
+        before = rss_mb()
+        if before <= self.soft_memory_mb:
+            if self._guard_logged:
+                self.log(f"memory guard: rss {before:.0f} MB back under {self.soft_memory_mb} MB")
+                self._guard_logged = 0.0
+            return
+        keep = self.sessions.active
+        for k in list(self.sessions.states):
+            if k != keep:
+                del self.sessions.states[k]
+        gc.collect()
+        _malloc_trim()
+        after = rss_mb()
+        self.stats["memory_guard"] += 1
+        now = time.monotonic()
+        if not self._guard_logged or now - self._guard_logged > 600:
+            self._guard_logged = now
+            self.log(f"memory guard: rss {before:.0f} -> {after:.0f} MB (soft limit {self.soft_memory_mb} MB); "
+                     f"sessions cleared, heap trimmed")
 
-    def _read_request(self, conn, buf: bytes):
-        """Read one request. Returns (request_bytes, rest, eof)."""
-        conn.settimeout(None)
+    def _read_request(self, conn, buf: bytes, first: bool = True):
+        """Read one request. Returns (request_bytes, rest, eof). A client that connects
+        and sends nothing is dropped after `read_timeout` (it cannot hold a thread
+        forever); between keep-alive requests the connection may stay idle as before."""
+        conn.settimeout((self.read_timeout or None) if first else None)
         while True:
             if len(buf) >= 4 and buf[0] == 0:
                 need = 4 + struct.unpack(">I", buf[:4])[0]
@@ -189,20 +280,23 @@ class HGAIServer:
             try:
                 chunk = conn.recv(65536)
             except socket.timeout:
-                return buf, b"", False
+                return buf, b"", not buf
             if not chunk:
                 return buf, b"", True
             buf += chunk
 
     def handle_conn(self, conn):
         buf = b""
+        first = True
         try:
             while True:
-                req, buf, eof = self._read_request(conn, buf)
+                req, buf, eof = self._read_request(conn, buf, first)
+                first = False
                 if not req.strip():
                     return
+                received = time.monotonic()
                 framing, kind, text, session, control, obj = parse_request(req)
-                reply, extra = self.handle_text(text, session, control)
+                reply, extra = self.handle_text(text, session, control, received=received)
                 conn.sendall(encode_reply(framing, kind, reply, obj, extra if kind == "json" else None))
                 if eof or not (self.keep_alive and framing in ("line", "length")):
                     return
@@ -272,6 +366,24 @@ def rss_mb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
 
 
+def peak_rss_mb() -> float | None:
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1]) / 1024
+    except OSError:
+        pass
+    return None
+
+
+def _malloc_trim():
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
+
+
 def _sd_notify(msg: str):
     """systemd Type=notify support without the systemd python package."""
     addr = os.environ.get("NOTIFY_SOCKET")
@@ -287,8 +399,11 @@ def _sd_notify(msg: str):
         pass
 
 
-def request(path, message, fmt="plain", timeout=30.0, key="message", extra: dict | None = None) -> bytes:
-    """Small client used by tests, the health check and the probe script."""
+def request(path, message, fmt="plain", timeout=30.0, key="message", extra: dict | None = None,
+            raise_on_timeout: bool = False) -> bytes:
+    """Small client used by tests, the health check and the probe script.
+    raise_on_timeout: raise TimeoutError instead of returning what arrived so far
+    (the health check must tell "no answer in time" from "empty answer")."""
     if fmt == "json":
         payload = json.dumps({key: message} | (extra or {}), ensure_ascii=False).encode()
     else:
@@ -309,6 +424,8 @@ def request(path, message, fmt="plain", timeout=30.0, key="message", extra: dict
             try:
                 chunk = s.recv(65536)
             except socket.timeout:
+                if raise_on_timeout:
+                    raise TimeoutError(f"no complete reply within {timeout:g}s ({len(data)} bytes received)")
                 break
             if not chunk:
                 break

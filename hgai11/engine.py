@@ -32,6 +32,7 @@ from nyang_style_v14 import nyangify
 
 from .chat_format import SYSTEM_EN, SYSTEM_KO, encode_dialogue, is_english  # noqa: F401
 from .arith import calc_text, foreign_numbers, proper_names, word_arithmetic
+from .fastpath import CLARIFY, GREETINGS, bare_entity, greeting, meaningless
 from .checks import check_reply, ko_stems, salient  # noqa: F401  (re-exported for older imports)
 from .corpus import BASE_DIR, _strip_nyang
 from .identity import identity_answer, normalize_self_name
@@ -193,9 +194,10 @@ class TorchBackend:
 class NumpyBackend:
     name = "numpy"
 
-    def __init__(self, path, weights="fp32", threads=0):
+    def __init__(self, path, weights="fp32", threads=0, kernel="auto"):
         from .npmodel import NumpyLM
-        self.model = NumpyLM(path, weights=weights, threads=threads)
+        self.model = NumpyLM(path, weights=weights, threads=threads, kernel=kernel)
+        self.kernel = self.model.kernel_name
         self.tok = Tokenizer(model_proto=self.model.tokenizer_proto)
         self.meta = {k: self.model.meta.get(k) for k in ("step", "mode", "best_val", "tokens_seen", "approved", "profile")}
         self.weights = weights
@@ -205,16 +207,20 @@ class NumpyBackend:
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
                                    seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=1)
 
+    @property
+    def last_perf(self):
+        return getattr(self.model, "last_perf", None)
+
     def num_params(self):
         return self.model.num_params()
 
 
-def load_backend(path, backend="auto", device="cpu", int8=False, threads=0):
+def load_backend(path, backend="auto", device="cpu", int8=False, threads=0, kernel="auto"):
     path = Path(path)
     if backend == "numpy" or (backend == "auto" and path.suffix == ".npz"):
         if path.suffix != ".npz":
             raise ValueError("numpy backend needs an .npz file: run_hgai11.py export-npz --checkpoint X.pt")
-        return NumpyBackend(path, weights="int8" if int8 else "fp32", threads=threads)
+        return NumpyBackend(path, weights="int8" if int8 else "fp32", threads=threads, kernel=kernel)
     return TorchBackend(path, device=device, int8=int8, threads=threads)
 
 
@@ -225,7 +231,8 @@ class HGAIEngineV11:
                  seed: int | None = None, threads: int = 0, min_logprob: float = -2.2,
                  neural: str = "auto", backend: str = "auto", v10_model: str | Path | None = None,
                  v10_load_model: bool | None = None, max_seconds: float = 0.0, max_new_tokens: int = 120,
-                 stats_path: str | Path | None = None):
+                 stats_path: str | Path | None = None, kernel: str = "auto", card_direct: bool = True,
+                 fallback_reserve: float = 1.5):
         """neural: "auto" uses generated replies only if the checkpoint was
         approved (`run_hgai11.py approve`); "on" always (evaluation/diagnosis);
         "off" never (the v10 engine answers everything except rules).
@@ -242,6 +249,16 @@ class HGAIEngineV11:
         # a reply cut off by the budget counts as failed and the v10 engine answers instead.
         self.max_seconds = float(max_seconds or 0)
         self.max_new_tokens = int(max_new_tokens)
+        # Reviewed cards (game sources, knowledge) are answered as written instead of
+        # paraphrased by the model: exact, and instant on a Pi.
+        self.card_direct = card_direct
+        # Seconds kept free for the non-neural fallback when a request deadline is given.
+        self.fallback_reserve = float(fallback_reserve)
+        # Measured generation speed (seconds per prompt token / per new token), used
+        # to skip an attempt that cannot finish before the deadline.
+        self.speed = {"prefill_s_per_tok": None, "decode_s_per_tok": None}
+        self.last_perf = None
+        self._deadline = None
         self.history: list[tuple[str, str]] = []
         self.last_lang: str | None = None
         self.stats = AnswerStats(stats_path)
@@ -258,7 +275,7 @@ class HGAIEngineV11:
         self.neural_enabled = False
         self.profile = None
         if checkpoint and Path(checkpoint).exists():
-            self.backend = load_backend(checkpoint, backend, device, int8, threads)
+            self.backend = load_backend(checkpoint, backend, device, int8, threads, kernel)
             self.model, self.tok, self.meta = self.backend.model, self.backend.tok, self.backend.meta
             self.neural_enabled = neural == "on" or (neural == "auto" and is_approved(self.meta))
             if (self.meta.get("approved") or {}).get("min_logprob") is not None and neural == "auto":
@@ -322,7 +339,7 @@ class HGAIEngineV11:
         return not card_coverage_reasons(text, cards, q, min_ko_overlap) and not claim_reasons(text, q, cards, history_text)
 
     # ------------------------------------------------------------ main
-    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None, system=None):
+    def _prompt(self, q, cards, max_new_tokens, system=None):
         msgs = []
         for u, a in self.history[-4:]:
             msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
@@ -330,9 +347,115 @@ class HGAIEngineV11:
         ctx = "\n".join(cards) if cards else None
         toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system,
                                   block_size=self.backend.block_size - max_new_tokens, add_generation_prompt=True)
+        return toks
+
+    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None, system=None, toks=None):
+        if toks is None:
+            toks = self._prompt(q, cards, max_new_tokens, system)
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
         ids, logp = self.backend.generate(toks, self.stop, max_new_tokens, temperature, seed, deadline=deadline)
+        perf = getattr(self.backend, "last_perf", None)
+        if perf:
+            self.last_perf = dict(perf)
+            self._learn_speed(perf)
         return clean_text(self.tok.decode(ids)), logp
+
+    def _learn_speed(self, perf):
+        def ema(key, value):
+            old = self.speed[key]
+            self.speed[key] = value if old is None else 0.7 * old + 0.3 * value
+        if perf.get("prompt_tokens"):
+            ema("prefill_s_per_tok", perf["prefill_s"] / perf["prompt_tokens"])
+        if perf.get("new_tokens", 0) >= 2:
+            ema("decode_s_per_tok", perf["decode_s"] / max(1, perf["new_tokens"] - 1))
+
+    def _estimate(self, prompt_tokens: int, new_tokens: int = 12) -> float:
+        """Seconds a short neural reply would need, from measured speed (0 before the first reply)."""
+        p, d = self.speed["prefill_s_per_tok"], self.speed["decode_s_per_tok"]
+        return (p or 0.0) * prompt_tokens + (d or 0.0) * new_tokens
+
+    def _neural(self, q, cards, kind, lang, temperature, max_new_tokens, system, trace, deadline,
+                check_lang=None, min_ko_overlap=0.4):
+        """Up to two checked attempts inside one time budget. The budget ends at
+        `max_seconds` after the start, and never later than the request deadline
+        minus `fallback_reserve` (the fallback must still answer in time).
+        Returns the accepted reply or None."""
+        hist = " ".join(u + " " + a for u, a in self.history[-4:])
+        attempts = []
+        end = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
+        if deadline is not None:
+            cap = deadline - self.fallback_reserve
+            end = cap if end is None else min(end, cap)
+        for attempt in range(2):
+            toks = self._prompt(q, cards, max_new_tokens, system)
+            if end is not None:
+                left = end - time.monotonic()
+                if left <= 0 or self._estimate(len(toks)) > left:
+                    attempts.append({"text": "", "logprob": None, "reasons": ["time_budget"],
+                                     "skipped": True, "left_s": round(max(0.0, left), 2)})
+                    break
+            g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens, end,
+                                     system=system, toks=toks)
+            if end is not None and time.monotonic() >= end:
+                # Generation was cut off mid-reply: never send half a sentence.
+                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
+                break
+            res = check_reply(q, g, cards=cards, history_text=hist, kind=kind, logprob=logp,
+                              min_logprob=self.min_logprob, min_ko_overlap=min_ko_overlap, lang=check_lang or lang)
+            attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons})
+            if res:
+                trace["attempts"] = attempts
+                return g
+        trace["attempts"] = attempts
+        return None
+
+    def _fast(self, q, lang, trace):
+        """Answers that never need the model; None otherwise. Stateless."""
+        if meaningless(q):
+            trace.update(route="rule", detail="clarify")
+            return CLARIFY.get(lang, CLARIFY["en"])
+        if greeting(q, lang):
+            trace.update(route="rule", detail="greeting")
+            options = GREETINGS.get(lang, GREETINGS["en"])
+            return options[self.rng.randrange(len(options))]
+        name = bare_entity(q)
+        if name:
+            from .identity import ANSWERS
+            options = ANSWERS[name].get(lang) or ANSWERS[name]["en"]
+            trace.update(route="knowledge", detail="identity-" + name)
+            return options[self.rng.randrange(len(options))]
+        return None
+
+    def quick_reply(self, user: str, trace: dict | None = None) -> str | None:
+        """A fast, stateless answer (rules, arithmetic, identity) for a request that
+        cannot wait for the model, e.g. while another request holds it. None if the
+        message needs the model or conversation state."""
+        trace = trace if trace is not None else {}
+        q = clean_text(user)
+        if not q:
+            return None
+        lang = query_lang(q, self.last_lang)
+        trace["lang"] = lang
+        out = self._fast(q, lang, trace)
+        if out is None:
+            calc = calculator_reply(q)
+            if calc is None:
+                v = word_arithmetic(q)
+                calc = calc_text(v) if v is not None else None
+            if calc is not None:
+                m = re.search(r"계산하면\s*(.+?)다냥", calc)
+                v = m.group(1) if m else calc
+                trace.update(route="rule", detail="calculator")
+                out = calc if lang == "ko" else (EN_CALC if lang == "en" else ML_CALC[lang]).format(v=v)
+        if out is None:
+            found = identity_answer(q, lang, self.rng)
+            if found:
+                trace.update(route="knowledge", detail="identity-" + found[0])
+                out = found[1]
+        if out is None:
+            return None
+        trace["source"] = answer_source(trace)
+        return style(out, lang) if lang in ("ko", "en") else cat_style(to_variant(out, lang), lang)
 
     def _system_koen(self, lang):
         if self.profile == "pi-ml":
@@ -343,9 +466,18 @@ class HGAIEngineV11:
         self.history = (self.history + [(q, styled)])[-8:]
 
     def reply(self, user: str, temperature: float = 0.7, max_new_tokens: int | None = None,
-              trace: dict | None = None) -> str:
+              trace: dict | None = None, deadline: float | None = None) -> str:
+        """deadline: time.monotonic() value by which the whole reply must be ready
+        (the server's request deadline). Neural generation is skipped or cut so the
+        fallback still answers before it."""
         trace = trace if trace is not None else {}
+        self._deadline = deadline
+        t0 = time.monotonic()
+        self.last_perf = None
         out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
+        trace["seconds"] = round(time.monotonic() - t0, 3)
+        if self.last_perf:
+            trace["perf"] = self.last_perf
         trace["source"] = answer_source(trace)
         self.stats.add(trace["source"], trace.get("lang"), trace.get("fallback") or trace.get("detail") or trace.get("route"))
         if trace.get("lang"):
@@ -359,6 +491,9 @@ class HGAIEngineV11:
             return "냥? 뭔가 말해줘라냥 :3"
         lang = query_lang(q, self.last_lang)
         trace["lang"] = lang
+        fast = self._fast(q, lang, trace)
+        if fast is not None:
+            return self._finish(q, fast, lang) if lang in ("ko", "en") else self._finish_ml(q, fast, lang)
         if lang not in ("ko", "en"):
             return self._reply_ml(q, lang, temperature, max_new_tokens, trace)
         answer = self._rules(q)
@@ -384,28 +519,17 @@ class HGAIEngineV11:
         if kind == "abstain":
             trace["route"] = "abstain"
             return self._finish(q, STYLE_UNKNOWN[lang], lang)
+        if self.card_direct and kind in ("source", "knowledge") and card_answer:
+            # A reviewed fact needs no paraphrase: answered as written, labelled knowledge.
+            trace.update(route="knowledge", detail="card-" + kind)
+            return self._finish(q, card_answer, lang)
         if self.backend is not None and self.neural_enabled:
-            hist = " ".join(u + " " + a for u, a in self.history[-4:])
-            attempts = []
-            deadline = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
-            for attempt in range(2):
-                if deadline is not None and time.monotonic() >= deadline:
-                    attempts.append({"text": "", "logprob": None, "reasons": ["time_budget"]})
-                    break
-                g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens, deadline,
-                                         system=self._system_koen(lang))
-                if deadline is not None and time.monotonic() >= deadline:
-                    # Generation was cut off mid-reply: never send half a sentence.
-                    attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
-                    break
-                res = check_reply(q, g, cards=cards, history_text=hist, kind=kind, logprob=logp,
-                                  min_logprob=self.min_logprob,
-                                  min_ko_overlap=0.25 if kind == "retrieval" else 0.4, lang=lang)
-                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons})
-                if res:
-                    trace.update(route=f"neural+{kind}", attempts=attempts)
-                    return self._finish(q, g, lang)
-            trace["attempts"] = attempts
+            g = self._neural(q, cards, kind, lang, temperature, max_new_tokens, self._system_koen(lang), trace,
+                             getattr(self, "_deadline", None),
+                             min_ko_overlap=0.25 if kind == "retrieval" else 0.4)
+            if g is not None:
+                trace["route"] = f"neural+{kind}"
+                return self._finish(q, g, lang)
         trace["route"] = f"fallback-{kind}"
         if kind == "knowledge":
             # v10 has no general-knowledge cards; answer with the reviewed card itself,
@@ -457,31 +581,18 @@ class HGAIEngineV11:
         if found:
             trace.update(route="knowledge", detail="identity-" + found[0])
             return self._finish_ml(q, found[1], lang)
-        if self.backend is not None and self.neural_enabled:
-            hist = " ".join(u + " " + a for u, a in self.history[-4:])
-            attempts = []
-            deadline = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
-            for attempt in range(2):
-                if deadline is not None and time.monotonic() >= deadline:
-                    attempts.append({"text": "", "logprob": None, "reasons": ["time_budget"]})
-                    break
-                g, logp = self._generate(q, [], temperature if attempt == 0 else 0.3, max_new_tokens, deadline,
-                                         system=system_prompt(lang, self.profile))
-                if deadline is not None and time.monotonic() >= deadline:
-                    attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
-                    break
-                res = check_reply(q, g, history_text=hist, kind="free", logprob=logp, min_logprob=self.min_logprob,
-                                  lang=lang)
-                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons})
-                if res:
-                    trace.update(route="neural+free", attempts=attempts)
-                    return self._finish_ml(q, g, lang)
-            trace["attempts"] = attempts
-        trace["route"] = "fallback-free"
         intent = intent_of(q, lang)
         if intent:
-            trace["fallback"] = "ml-intent"
+            # Greetings and "who are you" in ja/zh/ru/es/pt: reviewed replies, no model wait.
+            trace.update(route="fallback-free", fallback="ml-intent")
             return self._finish_ml(q, INTENT_REPLIES[intent][lang], lang)
+        if self.backend is not None and self.neural_enabled:
+            g = self._neural(q, [], "free", lang, temperature, max_new_tokens, system_prompt(lang, self.profile), trace,
+                             getattr(self, "_deadline", None))
+            if g is not None:
+                trace["route"] = "neural+free"
+                return self._finish_ml(q, g, lang)
+        trace["route"] = "fallback-free"
         hit, score = self.ml_dialogues.best(q, lang)
         if hit and foreign_numbers(hit, q, " ".join(u + " " + a for u, a in self.history[-4:])):
             hit = None
@@ -519,4 +630,10 @@ class HGAIEngineV11:
                 "weights": self.backend.weights if self.backend else None,
                 "params": self.backend.num_params() if self.backend else 0,
                 "checkpoint": self.meta, "profile": self.profile, "fallback": "v10", "v10_model_loaded": self.v10.model is not None,
-                "external_model_required": False, "stats": self.stats.snapshot()}
+                "external_model_required": False, "stats": self.stats.snapshot(),
+                "kernel": getattr(self.backend, "kernel", None),
+                "runtime_bytes": self.model.runtime_bytes() if hasattr(self.model, "runtime_bytes") else None,
+                "torch_loaded": "torch" in __import__("sys").modules,
+                "max_seconds": self.max_seconds, "max_new_tokens": self.max_new_tokens,
+                "speed": {k: (round(v, 4) if v is not None else None) for k, v in self.speed.items()},
+                "card_direct": self.card_direct}

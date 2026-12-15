@@ -1,0 +1,103 @@
+"""Optional native int8 kernel (hgai11/native/q8kern.c) loaded with ctypes.
+
+The library is built on the machine that runs it (`run_hgai11.py build-kernel`,
+run by the Pi installer): no wheels, no PyTorch, only a C compiler. If it is
+missing or fails its self-check, `load()` returns None and the numpy path is used.
+The library file name carries a hash of the source, so a stale build is never loaded.
+"""
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import os
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+SRC = Path(__file__).resolve().parent / "native" / "q8kern.c"
+
+
+def _tag() -> str:
+    h = hashlib.sha256(SRC.read_bytes()).hexdigest()[:12]
+    return f"q8kern-{platform.machine()}-{h}.so"
+
+
+def default_dir() -> Path:
+    return Path(os.environ.get("HGAI_KERNEL_DIR") or SRC.parent)
+
+
+def build(out_dir: str | Path | None = None, cc: str | None = None) -> dict:
+    out_dir = Path(out_dir or default_dir())
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / _tag()
+    cc = cc or os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+    if not cc:
+        return {"ok": False, "error": "no C compiler (install gcc, or run without the native kernel)"}
+    # -ffast-math lets the compiler vectorize the float reductions in this one file.
+    tries = [["-O3", "-ffast-math", "-mcpu=native"], ["-O3", "-ffast-math", "-march=native"], ["-O3", "-ffast-math"], ["-O3"]]
+    if platform.machine().startswith("armv7"):
+        tries.insert(0, ["-O3", "-ffast-math", "-mcpu=native", "-mfpu=neon-fp-armv8"])
+    err = ""
+    for flags in tries:
+        tmp = out.with_suffix(".tmp.so")
+        r = subprocess.run([cc, *flags, "-shared", "-fPIC", "-o", str(tmp), str(SRC)], capture_output=True, text=True)
+        if r.returncode == 0:
+            os.replace(tmp, out)
+            lib = load(out_dir)
+            if lib is None:
+                return {"ok": False, "error": "built but self-check failed", "flags": flags}
+            return {"ok": True, "path": str(out), "flags": flags, "cc": cc}
+        err = r.stderr[-400:]
+        Path(tmp).unlink(missing_ok=True)
+    return {"ok": False, "error": err}
+
+
+class Q8Kernel:
+    def __init__(self, lib):
+        self.lib = lib
+        lib.q8_matmul.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                  ctypes.c_int, ctypes.c_int, ctypes.c_int]
+        lib.q8_rows.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                ctypes.c_int, ctypes.c_int]
+
+    def matmul(self, q: np.ndarray, s: np.ndarray, x: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
+        """q: int8 [O, I] C-contiguous, s: float32 [O], x: float32 [T, I] -> [T, O]."""
+        x = np.ascontiguousarray(x, dtype=np.float32)
+        T, I = x.shape
+        O = q.shape[0]
+        if out is None:
+            out = np.empty((T, O), dtype=np.float32)
+        self.lib.q8_matmul(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
+        return out
+
+    def rows(self, q: np.ndarray, s: np.ndarray, ids) -> np.ndarray:
+        ids = np.ascontiguousarray(ids, dtype=np.int64)
+        out = np.empty((len(ids), q.shape[1]), dtype=np.float32)
+        self.lib.q8_rows(q.ctypes.data, s.ctypes.data, ids.ctypes.data, out.ctypes.data, len(ids), q.shape[1])
+        return out
+
+
+def _self_check(k: Q8Kernel) -> bool:
+    rng = np.random.default_rng(0)
+    q = rng.integers(-127, 128, size=(37, 53), dtype=np.int8)
+    s = rng.random(37, dtype=np.float32) / 100
+    x = rng.standard_normal((3, 53)).astype(np.float32)
+    ref = x @ (q.astype(np.float32) * s[:, None]).T
+    got = k.matmul(q, s, x)
+    rows = k.rows(q, s, [5, 0, 36])
+    return bool(np.allclose(got, ref, rtol=1e-4, atol=1e-4)
+                and np.allclose(rows, q[[5, 0, 36]].astype(np.float32) * s[[5, 0, 36], None]))
+
+
+def load(lib_dir: str | Path | None = None) -> Q8Kernel | None:
+    path = Path(lib_dir or default_dir()) / _tag()
+    if not path.exists():
+        return None
+    try:
+        k = Q8Kernel(ctypes.CDLL(str(path)))
+        return k if _self_check(k) else None
+    except OSError:
+        return None

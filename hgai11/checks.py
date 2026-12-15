@@ -231,6 +231,85 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     return []
 
 
+# Words of politics and history. The 2026 web tests got Korean political/historical
+# word salad for foreign-language questions; none of HGAIM's topics need these
+# words unless the user brought the subject up.
+_DRIFT_TERMS = [
+    "대통령", "정부", "국회", "정당", "선거", "국회의원", "총리", "독립운동", "일제", "왕조", "전쟁", "혁명", "쿠데타",
+    "민주화", "공산", "정권", "여당", "야당", "국왕", "황제", "식민", "임시정부", "조선총독",
+    "大統領", "政府", "国会", "選挙", "首相", "戦争", "王朝", "帝国", "革命", "植民", "政権",
+    "总统", "總統", "国会", "國會", "选举", "選舉", "战争", "戰爭", "帝國", "殖民", "共产", "共產", "政权", "政權", "皇帝",
+]
+_DRIFT_WORDS = re.compile(
+    r"\b(?:president|government|parliament|election|minister|dynasty|empire|revolution|colonial|communis[tm]|regime|"
+    r"senate|emperor|military coup|war|wars|президент\w*|правительств\w*|парламент\w*|выбор\w*|войн\w*|импери\w*|"
+    r"революц\w*|династи\w*|министр\w*|царь|presidente|gobierno|elecci\w*|guerra|imperio|revoluci\w*|dinast\w*|"
+    r"ministro|governo|elei[çc]\w*|imp[ée]rio|revolu[çc]\w*)\b", re.I)
+
+
+def drift_reasons(q: str, text: str) -> list[str]:
+    ql = q.lower()
+    for t in _DRIFT_TERMS:
+        if t in text and t not in q:
+            return ["unrelated_politics_history"]
+    for m in _DRIFT_WORDS.finditer(text):
+        if m.group(0).lower() not in ql:
+            return ["unrelated_politics_history"]
+    return []
+
+
+_CAT_WORDS = re.compile(r"にゃ|ニャ|喵|мяу|miau|meow|냥|다냥", re.I)
+
+
+def fragment_reasons(q: str, text: str) -> list[str]:
+    """A reply with almost nothing of its own ("HGSoft, meow.", "에.", "…にゃ")."""
+    rest = _CAT_WORDS.sub(" ", text)
+    for w in set(re.findall(r"[^\W\d_]+", q)):
+        if len(w) >= 2:
+            rest = rest.replace(w, " ")
+    letters = re.findall(r"[^\W\d_]", rest)
+    return ["fragment"] if len(letters) < 3 else []
+
+
+_HAN_KATA = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\u30a0-\u30ff]")
+_ML_STOP = {"como", "para", "esto", "esta", "este", "isso", "essa", "esse", "voce", "você", "pode", "puede", "quiero",
+            "quero", "sobre", "where", "что", "это", "как", "можно", "мне", "тебя", "меня", "очень"}
+_ML_INFO = {
+    "ja": r"何|誰|だれ|いつ|どこ|なぜ|どんな", "zh-Hans": r"什么|谁|哪|何时|为什么|是什么", "zh-Hant": r"什麼|誰|哪|何時|為什麼|是什麼",
+    "ru": r"\b(?:что|кто|где|когда|почему|какой|какая|какие)\b", "es": r"qu[eé]|qui[eé]n|d[oó]nde|cu[aá]ndo|por qu[eé]|cu[aá]l",
+    "pt": r"o que|quem|onde|quando|por que|qual",
+}
+
+
+def ml_units(text: str, lang: str) -> set[str]:
+    """Content units for ja / zh / ru / es / pt: CJK bigrams that contain a Han or
+    katakana character (particles alone do not count), else 5-letter word stems."""
+    if lang in ("ja", "zh-Hans", "zh-Hant"):
+        chars = re.sub(r"[\s\W\d_A-Za-z]", "", text)
+        return {chars[i:i + 2] for i in range(len(chars) - 1) if _HAN_KATA.search(chars[i:i + 2])}
+    return {w[:5] for w in re.findall(r"[^\W\d_]{4,}", text.lower()) if w not in _ML_STOP}
+
+
+def ml_relevance_reasons(q: str, text: str, lang: str, kind: str, history_text: str = "") -> list[str]:
+    """ja / zh / ru / es / pt: the Korean/English overlap checks do not see these
+    scripts. A reply must share content with the question (or the conversation),
+    and a factual question about a named thing needs a reference card."""
+    from .fastpath import greeting
+    from .langs import intent_of
+    if intent_of(q, lang) or greeting(q, lang):
+        return []
+    out = []
+    names = {w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", q) if w.lower() not in ALLOWED_NAMES}
+    info = re.search(_ML_INFO.get(lang, r"$^"), q, re.I)
+    if info and kind == "free" and (names or re.search(r"\d", q)) and not ABSTAIN.search(text):
+        out.append("ungrounded_info")
+    qu = ml_units(q, lang)
+    au = ml_units(text, lang) | ml_units(history_text, lang)
+    if len(qu) >= 2 and not (qu & au) and not (names and any(n.lower() in text.lower() for n in names)):
+        out.append("off_topic")
+    return out
+
+
 def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
                 logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4,
                 lang: str | None = None) -> CheckResult:
@@ -242,6 +321,10 @@ def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: st
     reasons += repetition_reasons(text)
     reasons += abnormal_reasons(text, q)
     reasons += relevance_reasons(q, text, cards, history_text, kind)
+    if lang not in (None, "ko", "en"):
+        reasons += ml_relevance_reasons(q, text, lang, kind, history_text)
+    reasons += drift_reasons(q, text)
+    reasons += fragment_reasons(q, text)
     reasons += claim_reasons(text, q, cards, history_text)
     from .arith import arithmetic_reasons
     reasons += arithmetic_reasons(text)

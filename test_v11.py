@@ -187,11 +187,13 @@ class TrainEngineTests(unittest.TestCase):
         tr = {}
         a = eng.reply("Gunsaw 개발자는 누구야?", trace=tr)
         self.assertIn("Orsoniks", a)
-        self.assertEqual(tr["route"], "fallback-source")
-        eng = HGAIEngineV11(sft, seed=1, neural="on")
+        self.assertEqual(tr["route"], "knowledge")      # reviewed card answered as written
+        eng = HGAIEngineV11(sft, seed=1, neural="on", card_direct=False)
+        tr = {}
         a = eng.reply("Gunsaw 개발자는 누구야?", trace=tr)
         self.assertIn("Orsoniks", a)          # untrained model must fail the checks and fall back
         self.assertTrue(tr["route"].startswith(("fallback", "neural")))
+        self.assertTrue(tr.get("attempts"))   # card_direct=False: the model was asked first
         self.assertIn("계산하면 4", eng.reply("2+2"))
         a = eng.reply("아무 말이나 해봐")
         self.assertTrue(a)
@@ -234,7 +236,7 @@ class EngineNoModelTests(unittest.TestCase):
     def test_routes(self):
         tr = {}
         self.assertIn("Orsoniks", self.e.reply("Who developed Gunsaw?", trace=tr))
-        self.assertEqual(tr["route"], "fallback-source")
+        self.assertEqual((tr["route"], tr["detail"]), ("knowledge", "card-source"))
         a = self.e.reply("Gunsaw 출시 연도 알려줘", trace=tr)
         self.assertEqual(tr["route"], "abstain")
         self.assertFalse(re.search(r"\d{4}", a))

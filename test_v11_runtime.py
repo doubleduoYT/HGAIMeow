@@ -158,10 +158,11 @@ class KnowledgeAndDataTests(unittest.TestCase):
         e = HGAIEngineV11(None, seed=1)
         tr = {}
         self.assertIn("서울", e.reply("대한민국의 수도는 어디야?", trace=tr))
-        self.assertEqual(tr["route"], "fallback-knowledge")
+        # Reviewed cards are answered as written (no model, no v10) and counted as knowledge.
+        self.assertEqual((tr["route"], tr["detail"], tr["source"]), ("knowledge", "card-knowledge", "knowledge"))
         tr = {}
-        e.reply("Gunsaw 개발자는 누구야?", trace=tr)
-        self.assertEqual(tr["fallback"], "v10")
+        self.assertIn("Orsoniks", e.reply("Gunsaw 개발자는 누구야?", trace=tr))
+        self.assertEqual((tr["route"], tr["detail"]), ("knowledge", "card-source"))
 
     def test_small_family_is_not_oversampled(self):
         from hgai11.sft_data import mix_weights
@@ -243,7 +244,10 @@ class ServerTests(unittest.TestCase):
         # A random-weight model never passes the checks: the v10 engine answers.
         js = json.loads(request(self.sock, "Gunsaw 개발자는 누구야?", fmt="json").decode())
         self.assertIn("Orsoniks", js["reply"])
-        self.assertTrue(js["route"].startswith("fallback"))
+        self.assertEqual((js["route"], js["source"]), ("knowledge", "knowledge"))  # reviewed card, no model
+        js = json.loads(request(self.sock, "오늘 저녁에 뭐 하면 좋을까?", fmt="json").decode())
+        self.assertTrue(js["reply"].strip())
+        self.assertTrue(js["route"].startswith("fallback"), js)
 
     def test_healthcheck_cli(self):
         r = subprocess.run([sys.executable, "run_hgai11.py", "healthcheck", "--socket", str(self.sock)],
