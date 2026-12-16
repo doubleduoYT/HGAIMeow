@@ -1,0 +1,23 @@
+{
+  "note": "Actions artifacts expire (2027-01-13/14 for the pi-ml runs). These copies keep the 25k continuation inputs, optimizer state included, as release assets. New ckpt-archive-* tags only; existing releases are never changed.",
+  "archives": [
+    {
+      "tag": "ckpt-archive-pi-ml-pretrain-25k-49477336808",
+      "run_id": 49477336808,
+      "artifact": "ml-continue-pretrain-4",
+      "note": "pi-ml pretraining at step 25,000 (102.4M processed tokens): hgai11_pretrain.pt (best), hgai11_pretrain.last.pt (with optimizer and RNG state), pretrain logs. Starting point of the V12 continuation."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-25k-sft-49477336808",
+      "run_id": 49477336808,
+      "artifact": "ml-continue-candidate-unapproved",
+      "note": "The owner-authorized experimental 25k model (SFT 3,000 steps; int8 npz sha256 2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af), SFT checkpoints and its evaluation reports. Experimental authorization only; not production-approved."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-data-49260992753",
+      "run_id": 49260992753,
+      "artifact": "ml-training-data",
+      "note": "Packed pi-ml training data of the 25k model (tokenizer sha256 1692a103a6ee53e62645577d9e5c9cc2ff5f587e5ab83c088eb1cf11bea18436), needed to reproduce or compare against the 25k baseline."
+    }
+  ]
+}

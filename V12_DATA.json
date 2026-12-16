@@ -1,5 +1,5 @@
 {
-  "note": "V12 data: same 32K pi-ml tokenizer, language shares rebalanced. lang_budget is in characters, derived from token_share_target with the characters-per-token measured on the previous corpus; the data report checks the resulting token shares.",
+  "note": "V12 data: same 32K pi-ml tokenizer, language shares rebalanced. lang_budget is in characters, derived from token_share_target with the characters-per-token measured on the previous corpus; the data report checks the resulting token shares. Rebuild 2: website failure sets and held-out skills protected, near-duplicate rule, date-heavy filter, V12 skill SFT plus a control SFT (previous recipe).",
   "tokenizer_run_id": 49260992753,
   "tokenizer_sha256": "1692a103a6ee53e62645577d9e5c9cc2ff5f587e5ab83c088eb1cf11bea18436",
   "token_share_target": {
@@ -42,6 +42,13 @@
     "data/ml/eval_ml.jsonl",
     "data/eval_v12/answers.jsonl",
     "eval_tests.json",
-    "data/eval_ml/flores200_devtest.jsonl"
-  ]
+    "data/eval_ml/flores200_devtest.jsonl",
+    "data/eval_v12/web_raw_failures_20261216.jsonl",
+    "data/eval_v12/web_robustness_20261216.jsonl",
+    "data/eval_v12/heldout_skills.jsonl"
+  ],
+  "sft": {
+    "default": "work/build/sft (previous recipe + hgai11/gen/v12.py skills)",
+    "control": "work/build/sft_control (previous recipe only)"
+  }
 }

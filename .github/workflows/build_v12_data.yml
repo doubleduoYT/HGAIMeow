@@ -45,7 +45,7 @@ jobs:
           PY
           cat "$GITHUB_OUTPUT"
       - name: Unit tests (data code)
-        run: python -m unittest test_v12_data test_v11_multilingual
+        run: python -m unittest test_v12_data test_v12_sft test_v11_multilingual
       - uses: actions/download-artifact@v4
         with:
           name: ml-training-data
@@ -70,16 +70,22 @@ jobs:
           python scripts/fetch_open_datasets.py --profile pi-ml --scale ${{ steps.c.outputs.scale }} \
             ${{ steps.c.outputs.scale_for }} --zh-hant-ratio ${{ steps.c.outputs.zh_hant_ratio }} \
             --report work/reports/external_report.json 2>&1 | tail -n 60
-      - name: SFT set
+      - name: SFT sets (V12 skills + previous recipe as the control) and leakage audit
         run: |
-          python run_hgai11.py sft-data --out work/build/sft --seed 0 --profile pi-ml | tail -c 4000
-          test -s work/build/sft/train.jsonl
+          set -euo pipefail
+          python run_hgai11.py sft-data --out work/build/sft --seed 0 --profile pi-ml --v12 | tee work/reports/sft_v12.json | tail -c 3000
+          python run_hgai11.py sft-data --out work/build/sft_control --seed 0 --profile pi-ml | tee work/reports/sft_control.json | tail -c 1500
+          test -s work/build/sft/train.jsonl && test -s work/build/sft_control/train.jsonl
+          python -m hgai11.gen.v12 --stats > work/reports/sft_v12_generator.json
+          # fails the build if any row matches an evaluation prompt or reference answer
+          python scripts/leak_audit.py --sft work/build/sft work/build/sft_control --out work/reports/leak_audit_sft.json
       - name: Pretraining corpus with exact language shares
         run: |
           python run_hgai11.py corpus-ml --out work/build/corpus.jsonl --profile pi-ml --wiki work/kowiki.xml.bz2 \
             --max-docs ${{ steps.c.outputs.max_docs }} --lang-budget '${{ steps.c.outputs.budget }}' --budget-mode exact \
             | tee work/reports/corpus_stdout.json | tail -c 3000
           cp work/build/corpus.jsonl.stats.json work/reports/corpus_stats.json
+          python scripts/leak_audit.py --corpus work/build/corpus.jsonl --corpus-every 20 --out work/reports/leak_audit_corpus.json
       - name: Pack with the existing tokenizer
         run: |
           python run_hgai11.py pack --corpus work/build/corpus.jsonl --tokenizer work/build/hgai11_spm.model \

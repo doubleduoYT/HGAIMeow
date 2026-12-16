@@ -28,6 +28,7 @@ jobs:
       lr: ${{ steps.c.outputs.lr }}
       warmup: ${{ steps.c.outputs.warmup }}
       sft_steps: ${{ steps.c.outputs.sft_steps }}
+      variants: ${{ steps.c.outputs.variants }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -46,6 +47,11 @@ jobs:
           print("lr=" + str(float(c.get("lr", 4e-4))))
           print("warmup=" + str(int(c.get("warmup", 200))))
           print("sft_steps=" + str(int(c.get("sft_steps", 3000))))
+          # SFT variants trained from the same pretrained checkpoint: "default" uses work/build/sft,
+          # "control" work/build/sft_control (data built by build_v12_data.yml)
+          v = c.get("sft_variants", ["default"])
+          assert v and all(x in ("default", "control") for x in v), v
+          print("variants=" + json.dumps(v))
           PY
           cat "$GITHUB_OUTPUT"
 
@@ -106,6 +112,13 @@ jobs:
     if: always() && needs.config.result == 'success' && (needs.pretrain4.result == 'success' || needs.pretrain4.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    env:
+      SFT_DIR: ${{ matrix.variant == 'control' && 'work/build/sft_control' || 'work/build/sft' }}
+      CANDIDATE: ${{ matrix.variant == 'default' && 'ml-continue-candidate-unapproved' || format('ml-continue-candidate-unapproved-{0}', matrix.variant) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -143,7 +156,8 @@ jobs:
       - name: SFT (pretrain+sft from the continued pretraining; sft-resume finishes the candidate's unfinished SFT)
         if: needs.config.outputs.mode != 'eval-only'
         run: |
-          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 300 --save-every-minutes 5 --cpu-amp auto
+          test -s "$SFT_DIR/train.jsonl" || { echo "no SFT set $SFT_DIR in the data artifact"; exit 1; }
+          python run_hgai11.py sft --profile pi-ml --data "$SFT_DIR" --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 300 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY'
           import json, torch
           c = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
@@ -155,10 +169,10 @@ jobs:
         run: |
           C=work/checkpoints/hgai11_sft.pt
           R=work/reports
-          python scripts/diagnose_pi_ml.py --checkpoint "$C" --sft-dir work/build/sft --out "$R/raw_diagnostic.json"
+          python scripts/diagnose_pi_ml.py --checkpoint "$C" --sft-dir "$SFT_DIR" --out "$R/raw_diagnostic.json"
           python -m hgai11.skills_eval "$C" > "$R/skills.json"
-          python run_hgai11.py eval-ml --checkpoint "$C" --out "$R" --baseline baseline/hgai11_fp16.pt --heldout work/build/pretrain.val.texts.jsonl work/build/sft/val.jsonl --threads 4 --max-texts 20
-          python run_hgai11.py eval --checkpoint "$C" --sft-dir work/build/sft --out "$R"
+          python run_hgai11.py eval-ml --checkpoint "$C" --out "$R" --baseline baseline/hgai11_fp16.pt --heldout work/build/pretrain.val.texts.jsonl "$SFT_DIR/val.jsonl" --threads 4 --max-texts 20
+          python run_hgai11.py eval --checkpoint "$C" --sft-dir "$SFT_DIR" --out "$R"
           python run_hgai11.py export-npz --checkpoint "$C" --out work/checkpoints/hgai11_int8.npz
           python run_hgai11.py export --checkpoint "$C" --out work/checkpoints/hgai11_fp16.pt
           python run_hgai11.py status --checkpoint work/checkpoints/hgai11_int8.npz --report "$R" --out "$R/status.json"
@@ -172,10 +186,24 @@ jobs:
           keep = {k: d.get(k) for k in ("empty_raw_count", "empty_forced_count", "first_stop_count", "mean_first_stop_prob")}
           print("\n```json\n" + json.dumps({"diagnostic": keep, "skills": s}, ensure_ascii=False, indent=2) + "\n```")
           PY
+      - name: Answer-level evaluation (Raw and Hybrid; 78 held-out, website regression, held-out skills) vs the 25k model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          R=work/reports
+          mkdir -p base25k
+          # the owner-authorized 25k model, evaluated on this same runner for a like-for-like comparison
+          gh run download 49477336808 -R "$GITHUB_REPOSITORY" -n ml-continue-candidate-unapproved -D base25k
+          echo "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af  base25k/checkpoints/hgai11_int8.npz" | sha256sum -c -
+          python scripts/eval_v12.py --checkpoint base25k/checkpoints/hgai11_int8.npz --label "pi-ml 25k (baseline)" --out "$R/eval_v12_base25k.json"
+          python scripts/eval_v12.py --checkpoint work/checkpoints/hgai11_int8.npz --fp32-pt work/checkpoints/hgai11_sft.pt \
+            --label "candidate ${{ matrix.variant }}" --out "$R/eval_v12_candidate.json"
+          python scripts/compare_v12.py "$R/eval_v12_base25k.json" "$R/eval_v12_candidate.json" --out "$R/eval_v12_compare.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ml-continue-candidate-unapproved
+          name: ${{ env.CANDIDATE }}
           path: |
             work/checkpoints/hgai11_sft*.pt
             work/checkpoints/hgai11_int8.npz

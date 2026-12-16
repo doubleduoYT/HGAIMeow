@@ -1,0 +1,62 @@
+name: Archive training checkpoints as release assets (before artifacts expire)
+# Started only by committing ARCHIVE_CHECKPOINTS.json. Each entry copies one Actions
+# artifact (checkpoints with optimizer state) into a NEW prerelease whose tag starts
+# with "ckpt-archive-". Existing releases and tags are never modified: if the tag
+# already exists the entry is skipped. Archives are not model releases: they are not
+# approved, not packaged for the Pi, and the Pi updater's tag pattern never matches them.
+on:
+  push:
+    paths: ['ARCHIVE_CHECKPOINTS.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hgaim-archive-checkpoints
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy artifacts into new archive releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > entries.tsv
+          import json, re
+          for e in json.load(open("ARCHIVE_CHECKPOINTS.json"))["archives"]:
+              tag = e["tag"]
+              assert re.fullmatch(r"ckpt-archive-[A-Za-z0-9._-]+", tag), tag
+              print(f'{tag}\t{int(e["run_id"])}\t{e["artifact"]}\t{e["note"]}')
+          PY
+          while IFS=$'\t' read -r tag run artifact note; do
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >/dev/null 2>&1; then
+              echo "$tag exists: skipped (never overwritten)"; continue
+            fi
+            d="dl-$tag"
+            mkdir -p "$d"
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$d"
+            (cd "$d" && find . -type f | sort | xargs sha256sum > ../"$tag".files.sha256)
+            tar -C "$d" -cf "$tag.tar" .
+            # release assets are limited to 2 GiB each
+            split -b 1900M -d -a 2 "$tag.tar" "$tag.tar.part"
+            sha256sum "$tag".tar.part* "$tag.tar" > "$tag.SHA256SUMS"
+            {
+              echo "Checkpoint archive (not a model release; not approved; not for deployment)."
+              echo
+              echo "Source: workflow run $run, artifact \`$artifact\`."
+              echo "$note"
+              echo
+              echo "Reassemble: \`cat $tag.tar.part* > $tag.tar && sha256sum -c $tag.SHA256SUMS\`."
+              echo "Per-file hashes: $tag.files.sha256"
+            } > notes.md
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "$tag" --notes-file notes.md "$tag".tar.part* "$tag.SHA256SUMS" "$tag.files.sha256"
+            {
+              echo "### $tag"; echo; echo '```'; cat "$tag.SHA256SUMS"; cat "$tag.files.sha256"; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            rm -rf -- "${d:?}" "${tag:?}.tar" "${tag:?}".tar.part*
+          done < entries.tsv
