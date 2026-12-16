@@ -74,7 +74,7 @@ SOURCES = ("neural", "knowledge", "rule", "fallback")
 
 def answer_source(trace: dict) -> str:
     route = trace.get("route", "")
-    if route.startswith("neural"):
+    if route.startswith("neural") or route == "raw-neural":
         return "neural"
     if route in ("rule", "abstain"):
         return "rule"
@@ -83,6 +83,12 @@ def answer_source(trace: dict) -> str:
     if trace.get("fallback") == "ml-intent":
         return "rule"
     return "fallback"
+
+
+def _same_reply(a: str, b: str) -> bool:
+    na = re.sub(r"[\W_]+", "", a or "").lower()
+    nb = re.sub(r"[\W_]+", "", b or "").lower()
+    return len(na) >= 6 and (na == nb or (min(len(na), len(nb)) >= 8 and (na in nb or nb in na)))
 
 
 class AnswerStats:
@@ -182,10 +188,17 @@ class TorchBackend:
         self.model.eval()
         self.block_size = self.model.cfg.block_size
 
-    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
+    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None, on_token=None, cancel=None,
+                 min_new_tokens=1):
         from .generate import generate
-        return generate(self.model, prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                        seed=seed, device=self.device, return_logprob=True, deadline=deadline, min_new_tokens=1)
+        ids, logp = generate(self.model, prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
+                             seed=seed, device=self.device, return_logprob=True, deadline=deadline,
+                             min_new_tokens=min_new_tokens)
+        if on_token is not None:  # no incremental decoding in the torch path: emitted at the end
+            for t in ids:
+                if on_token(t) is False:
+                    break
+        return ids, logp
 
     def num_params(self):
         return sum(p.numel() for p in self.model.parameters()) if hasattr(self.model, "parameters") else 0
@@ -202,10 +215,14 @@ class NumpyBackend:
         self.meta = {k: self.model.meta.get(k) for k in ("step", "mode", "best_val", "tokens_seen", "approved", "profile")}
         self.weights = weights
         self.block_size = self.model.cfg.block_size
+        # Serving default: no 4-gram is generated twice in one reply (repetitive loops).
+        self.no_repeat_ngram = 4
 
-    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None):
+    def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None, on_token=None, cancel=None,
+                 min_new_tokens=1):
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
-                                   seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=1)
+                                   seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=min_new_tokens,
+                                   on_token=on_token, cancel=cancel, no_repeat_ngram=self.no_repeat_ngram)
 
     @property
     def last_perf(self):
@@ -232,7 +249,7 @@ class HGAIEngineV11:
                  neural: str = "auto", backend: str = "auto", v10_model: str | Path | None = None,
                  v10_load_model: bool | None = None, max_seconds: float = 0.0, max_new_tokens: int = 120,
                  stats_path: str | Path | None = None, kernel: str = "auto", card_direct: bool = True,
-                 fallback_reserve: float = 1.5):
+                 fallback_reserve: float = 1.5, max_prompt_tokens: int = 0, continue_tokens: int = 48):
         """neural: "auto" uses generated replies only if the checkpoint was
         approved (`run_hgai11.py approve`); "on" always (evaluation/diagnosis);
         "off" never (the v10 engine answers everything except rules).
@@ -254,6 +271,13 @@ class HGAIEngineV11:
         self.card_direct = card_direct
         # Seconds kept free for the non-neural fallback when a request deadline is given.
         self.fallback_reserve = float(fallback_reserve)
+        # Prompt (system + history + question) is cut to this many tokens, oldest turns
+        # first; the question itself is always kept. 0: only the context window limits it.
+        self.max_prompt_tokens = int(max_prompt_tokens or 0)
+        # A reply cut by the token limit mid-sentence may continue this many tokens to
+        # finish the sentence (bounded; within the context window and the deadline).
+        self.continue_tokens = int(continue_tokens or 0)
+        self._cancel = None
         # Measured generation speed (seconds per prompt token / per new token), used
         # to skip an attempt that cannot finish before the deadline.
         self.speed = {"prefill_s_per_tok": None, "decode_s_per_tok": None}
@@ -348,20 +372,66 @@ class HGAIEngineV11:
             msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
         msgs.append({"role": "user", "content": q})
         ctx = "\n".join(cards) if cards else None
-        toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system,
-                                  block_size=self.backend.block_size - max_new_tokens, add_generation_prompt=True)
+        limit = self.backend.block_size - max_new_tokens
+        if self.max_prompt_tokens:
+            limit = min(limit, self.max_prompt_tokens)
+        toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system, block_size=limit, add_generation_prompt=True)
         return toks
 
-    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None, system=None, toks=None):
+    def _budget(self, max_new_tokens: int, prompt_tokens: int) -> int:
+        """New-token budget inside the context window (512): the prompt is never cut for it."""
+        return max(1, min(max_new_tokens, self.backend.block_size - prompt_tokens - 1))
+
+    def _generate(self, q, cards, temperature, max_new_tokens, deadline=None, system=None, toks=None,
+                  on_token=None, min_new_tokens=1):
+        """-> (text, logprob). self.last_perf["finish_reason"] says why it ended. A reply
+        that hit the token limit mid-sentence continues (bounded) to its sentence end."""
         if toks is None:
             toks = self._prompt(q, cards, max_new_tokens, system)
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
-        ids, logp = self.backend.generate(toks, self.stop, max_new_tokens, temperature, seed, deadline=deadline)
-        perf = getattr(self.backend, "last_perf", None)
+        budget = self._budget(max_new_tokens, len(toks))
+        ids, logp = self._backend_generate(toks, budget, temperature, seed, deadline, on_token, min_new_tokens)
+        ids = list(ids)
+        perf = dict(getattr(self.backend, "last_perf", None) or {})
+        finish = perf.get("finish_reason") or ("length" if len(ids) >= budget else "stop")
+        from .checks import last_sentence_end
+        text = self.tok.decode(ids)
+        if finish == "length" and self.continue_tokens and text and not last_sentence_end(text) == len(text.rstrip()):
+            room = self.backend.block_size - len(toks) - len(ids) - 1
+            more = min(self.continue_tokens, room)
+            if more > 0 and (deadline is None or time.monotonic() < deadline):
+                extra, logp2 = self._backend_generate(toks + ids, more, temperature, seed, deadline, on_token, 0)
+                p2 = dict(getattr(self.backend, "last_perf", None) or {})
+                if extra:
+                    n1 = len(ids)
+                    ids += list(extra)
+                    logp = (logp * n1 + logp2 * len(extra)) / len(ids)
+                    text = self.tok.decode(ids)
+                finish = p2.get("finish_reason") or finish
+                perf["continued_tokens"] = len(extra)
         if perf:
-            self.last_perf = dict(perf)
+            perf["finish_reason"] = finish
+            perf["new_tokens_total"] = len(ids)
+            self.last_perf = perf
             self._learn_speed(perf)
-        return clean_text(self.tok.decode(ids)), logp
+        else:
+            self.last_perf = {"finish_reason": finish, "new_tokens": len(ids)}
+        return clean_text(text), logp
+
+    def _backend_generate(self, toks, budget, temperature, seed, deadline, on_token, min_new_tokens):
+        """Backends written for the older interface (prompt, stop, n, temperature, seed,
+        deadline) still work: streaming then happens once the tokens are back."""
+        import inspect
+        params = inspect.signature(self.backend.generate).parameters
+        if "on_token" in params:
+            return self.backend.generate(toks, self.stop, budget, temperature, seed, deadline=deadline,
+                                         on_token=on_token, cancel=self._cancel, min_new_tokens=min_new_tokens)
+        ids, logp = self.backend.generate(toks, self.stop, budget, temperature, seed, deadline=deadline)
+        if on_token is not None:
+            for t in ids:
+                if on_token(t) is False:
+                    break
+        return ids, logp
 
     def _learn_speed(self, perf):
         def ema(key, value):
@@ -398,14 +468,29 @@ class HGAIEngineV11:
                                      "skipped": True, "left_s": round(max(0.0, left), 2)})
                     break
             g, logp = self._generate(q, cards, temperature if attempt == 0 else 0.3, max_new_tokens, end,
-                                     system=system, toks=toks)
-            if end is not None and time.monotonic() >= end:
+                                     system=system, toks=toks, min_new_tokens=2)
+            finish = (self.last_perf or {}).get("finish_reason")
+            trace["finish_reason"] = finish
+            if finish in ("deadline", "cancelled") or (end is not None and time.monotonic() >= end):
                 # Generation was cut off mid-reply: never send half a sentence.
-                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"]})
+                attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"],
+                                 "finish_reason": finish})
                 break
+            if finish == "length":
+                # Still cut mid-sentence after the bounded continuation: keep the complete
+                # sentences when they carry an answer of their own.
+                from .checks import last_sentence_end
+                cut = last_sentence_end(g)
+                if 0 < cut < len(g.rstrip()) and cut >= max(8, len(g) // 3):
+                    g = g[:cut]
+                    finish = "stop"
             res = check_reply(q, g, cards=cards, history_text=hist, kind=kind, logprob=logp,
-                              min_logprob=self.min_logprob, min_ko_overlap=min_ko_overlap, lang=check_lang or lang)
-            attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons})
+                              min_logprob=self.min_logprob, min_ko_overlap=min_ko_overlap, lang=check_lang or lang,
+                              finish_reason=finish)
+            if any(_same_reply(g, a) for _, a in self.history[-4:]):
+                # The model copied one of its earlier replies instead of answering this question.
+                res = type(res)(False, res.reasons + ["copied_history"])
+            attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons, "finish_reason": finish})
             if res:
                 trace["attempts"] = attempts
                 return g
@@ -469,19 +554,51 @@ class HGAIEngineV11:
         self.history = (self.history + [(q, styled)])[-8:]
 
     def reply(self, user: str, temperature: float = 0.7, max_new_tokens: int | None = None,
-              trace: dict | None = None, deadline: float | None = None) -> str:
+              trace: dict | None = None, deadline: float | None = None, mode: str = "hybrid",
+              on_delta=None, cancel=None) -> str:
         """deadline: time.monotonic() value by which the whole reply must be ready
         (the server's request deadline). Neural generation is skipped or cut so the
-        fallback still answers before it."""
+        fallback still answers before it.
+
+        mode "hybrid" (default): rules, knowledge, checked neural, fallbacks. on_delta(text)
+        receives only validated text: the finished reply, segment by segment.
+        mode "raw": the model's own reply, unchecked (experimental, for diagnosis);
+        on_delta receives tokens as they are generated.
+        cancel(): returns True when the client is gone; generation stops early."""
         trace = trace if trace is not None else {}
         self._deadline = deadline
+        self._cancel = cancel
         t0 = time.monotonic()
         self.last_perf = None
-        out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
+        try:
+            if mode == "raw":
+                out = self._reply_raw(user, temperature, max_new_tokens or self.max_new_tokens, trace, on_delta)
+            else:
+                out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
+                # The delivered Hybrid reply is complete ("stop"). When a neural attempt was
+                # made and replaced, fallback_reason says why (deadline / validation_failed / ...).
+                neural_finish = trace.pop("finish_reason", None)
+                trace["finish_reason"] = "stop"
+                if trace.get("attempts") and not trace.get("route", "").startswith("neural"):
+                    last = trace["attempts"][-1]
+                    trace["fallback_reason"] = ("deadline" if "time_budget" in last.get("reasons", [])
+                                                else neural_finish if neural_finish in ("cancelled", "repetition")
+                                                else "validation_failed")
+        finally:
+            self._cancel = None
+        trace["mode"] = mode
         trace["seconds"] = round(time.monotonic() - t0, 3)
         if self.last_perf:
             trace["perf"] = self.last_perf
         trace["source"] = answer_source(trace)
+        if mode != "raw" and on_delta is not None and out:
+            # Hybrid streams only validated text: the finished reply, one sentence at a time.
+            from .streaming import split_sentences
+            for seg in split_sentences(out):
+                if cancel is not None and cancel():
+                    trace["finish_reason"] = "cancelled"
+                    break
+                on_delta(seg)
         self.stats.add(trace["source"], trace.get("lang"), trace.get("fallback") or trace.get("detail") or trace.get("route"))
         if trace.get("lang"):
             self.last_lang = trace["lang"]
@@ -569,6 +686,44 @@ class HGAIEngineV11:
         self._record(q, styled)
         return styled
 
+    def _reply_raw(self, user, temperature, max_new_tokens, trace, on_delta):
+        """Raw Neural: the model's reply with no rules, cards or quality gate. Streams
+        tokens (UTF-8 safe). Never empty: a reply with no text says so honestly."""
+        q = clean_text(user)
+        lang = query_lang(q, self.last_lang) if q else (self.last_lang or "ko")
+        trace.update(lang=lang, route="raw-neural")
+        if self.backend is None:
+            trace.update(route="raw-unavailable", finish_reason="error")
+            return LIMITED.get(lang, LIMITED["en"]) if lang in LIMITED else FALLBACK.get(lang, FALLBACK["en"])
+        system = self._system_koen(lang) if lang in ("ko", "en") else system_prompt(lang, self.profile)
+        from .streaming import StreamDecoder
+        dec = StreamDecoder(self.tok)
+
+        def on_token(t):
+            d = dec.push(t)
+            if d and on_delta is not None:
+                on_delta(d)
+            return not (self._cancel is not None and self._cancel())
+
+        text, logp = self._generate(q, [], temperature, max_new_tokens, self._deadline, system=system,
+                                    on_token=on_token, min_new_tokens=2)
+        finish = (self.last_perf or {}).get("finish_reason", "stop")
+        trace["finish_reason"] = finish
+        if dec.sent.strip():
+            text = dec.sent  # exactly what was streamed (newlines kept), so deltas add up to it
+        res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
+                          finish_reason=finish)
+        trace["checks"] = res.reasons  # reported, not enforced: Raw mode is for diagnosis
+        if not text.strip():
+            trace["route"] = "raw-empty"
+            text = FALLBACK.get(lang, FALLBACK["en"]) if lang in FALLBACK else LIMITED.get(lang, FALLBACK["en"])
+        if on_delta is not None:
+            rest = dec.flush(text)
+            if rest:
+                on_delta(rest)
+        self.history = (self.history + [(q, text)])[-8:]
+        return text
+
     def _reply_ml(self, q, lang, temperature, max_new_tokens, trace):
         """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
         hand-written reply in that language -> a short honest reply in that language."""
@@ -639,4 +794,7 @@ class HGAIEngineV11:
                 "torch_loaded": "torch" in __import__("sys").modules,
                 "max_seconds": self.max_seconds, "max_new_tokens": self.max_new_tokens,
                 "speed": {k: (round(v, 4) if v is not None else None) for k, v in self.speed.items()},
-                "card_direct": self.card_direct}
+                "card_direct": self.card_direct, "max_prompt_tokens": self.max_prompt_tokens,
+                "continue_tokens": self.continue_tokens,
+                "prefill": getattr(self.model, "prefill_calibration", None),
+                "modes": ["hybrid", "raw"], "streaming": True}

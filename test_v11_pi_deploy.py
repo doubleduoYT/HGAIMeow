@@ -68,9 +68,18 @@ if a == "is-active":
     unit = args[1]
     if unit == svc: sys.exit(0 if pid() else 3)
     sys.exit(0 if unit in os.environ.get("FAKE_ACTIVE_UNITS", "").split(",") else 3)
+def effective(key):
+    val = ""
+    for f in sorted(drop.glob("*.conf")) if drop.exists() else []:
+        for line in f.read_text().splitlines():
+            if line.startswith(key + "="):
+                val = line[len(key) + 1:]
+    return val
 if a == "show":
     prop = args[args.index("-p") + 1]
-    print({"User": os.environ["HGAIM_USER"], "MemoryCurrent": "50000000"}.get(prop, "")); sys.exit(0)
+    ex = effective("ExecStart")
+    print({"User": os.environ["HGAIM_USER"], "MemoryCurrent": "50000000", "MainPID": str(pid() or 0),
+           "ExecStart": "{ path=x ; argv[]=" + ex + " ; }" if ex else ""}.get(prop, "")); sys.exit(0)
 if a == "cat": print("# fake unit " + svc); sys.exit(0)
 if a == "daemon-reload": sys.exit(0)
 if a in ("restart", "start"): stop(); start(); sys.exit(0)
@@ -158,6 +167,9 @@ class Installer(unittest.TestCase):
         # an unrelated existing drop-in that must survive untouched
         (self.drop / "10-memory.conf").write_text("[Service]\nMemoryMax=400M\n")
         (self.drop / "99-experimental-25k.conf").write_text("[Service]\n# legacy v1 drop-in\n")
+        # the live server's hand-made override (same name the installer now uses)
+        (self.drop / "99-hgaim-experimental.conf").write_text("[Service]\n# live rt2 override (local patch)\n")
+        (self.drop / "90-hgaim-experimental.conf").write_text("[Service]\n# rt2 installer drop-in\n")
         # the legacy drop-in would start the model; for the "old" service it is a comment only
         meminfo = self.t / "meminfo"
         meminfo.write_text("MemAvailable:     300000 kB\n")
@@ -197,11 +209,16 @@ class Installer(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(self.sock.stat().st_mode), 0o600)
         self.assertIn("144", self.ask())
         dest = self.t / "bot/hgaim-experimental-v11-pi-ml-25k-experimental-49477336808-rt2"
-        conf = (self.drop / "90-hgaim-experimental.conf").read_text()
+        conf = (self.drop / "99-hgaim-experimental.conf").read_text()
         self.assertIn(f"WorkingDirectory={dest}", conf)
         self.assertIn("--socket-mode 600", conf)
         self.assertIn("HGAI_NO_TORCH=1", conf)
         self.assertFalse((self.drop / "99-experimental-25k.conf").exists())       # legacy drop-in replaced
+        self.assertFalse((self.drop / "90-hgaim-experimental.conf").exists())     # rt2 drop-in replaced
+        self.assertIn("--max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 192", conf)
+        self.assertFalse((self.t / "state/pending-switch").exists())
+        info = json.loads((self.t / "state/info-v11-pi-ml-25k-experimental-49477336808-rt2.json").read_text())
+        self.assertEqual(info["stream_check"]["finish_reason"], "stop")
         self.assertEqual((self.drop / "10-memory.conf").read_bytes(), self.before["10-memory.conf"])
         backups = list((self.t / "state").glob("backup-*"))
         self.assertEqual(len(backups), 1)
@@ -237,6 +254,36 @@ class Installer(unittest.TestCase):
         self.assertFalse((self.t / f"bot/hgaim-experimental-{tag}.staging.999").exists())
         self.assertEqual(len(list((self.t / "bot").glob(f"hgaim-experimental-{tag}.failed-*"))), 1)
         self.assertFalse((self.t / f"state/failed-{tag}.json").exists())
+
+    def test_later_dropin_overriding_execstart_is_detected(self):
+        (self.drop / "zz-local.conf").write_text("[Service]\nExecStart=\nExecStart=/usr/bin/false\n# hand edit\n")
+        # the old service keeps running from its own process; only the effective unit changes
+        self.before = {p.name: p.read_bytes() for p in self.drop.iterdir()}
+        b = make_bundle(self.t, "v11-pi-ml-25k-experimental-49477336808-rt8", self.model)
+        r = self.install(b)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("effective ExecStart is not the new release", r.stderr)
+        self.assertEqual({p.name: p.read_bytes() for p in self.drop.iterdir()}, self.before)
+
+    def test_interrupted_install_is_restored_first(self):
+        tag = "v11-pi-ml-25k-experimental-49477336808-rt11"
+        bk = self.t / "state/backup-interrupted"
+        (bk / "dropins").mkdir(parents=True)
+        for name, data in self.before.items():
+            (bk / "dropins" / name).write_bytes(data)
+        # what a kill right after the switch leaves behind: new drop-in in place, legacy ones gone
+        (self.drop / "99-experimental-25k.conf").unlink()
+        (self.drop / "99-hgaim-experimental.conf").write_text("[Service]\n# half-installed\n")
+        (self.t / "state/pending-switch").write_text(f"v11-pi-ml-x-rt0 {bk}\n")
+        b = make_bundle(self.t, tag, self.model)
+        r = self.install(b)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("interrupted install", r.stdout)
+        self.assertTrue((self.t / "state/failed-v11-pi-ml-x-rt0.json").exists())
+        backups = sorted((self.t / "state").glob("backup-2*"))
+        self.assertEqual(len(backups), 1)  # the new install backed up the restored configuration
+        self.assertEqual({p.name: p.read_bytes() for p in (backups[0] / "dropins").iterdir()}, self.before)
+        self.assertIn("144", self.ask())
 
     def test_lock_and_production_updater_block_without_changes(self):
         b = make_bundle(self.t, "v11-pi-ml-25k-experimental-49477336808-rt4", self.model)

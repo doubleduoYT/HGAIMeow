@@ -14,9 +14,23 @@ after `idle` seconds without new bytes. By default the connection is closed
 after the reply (one request per connection); `--keep-alive` serves several
 newline-delimited requests on one connection.
 
-JSON requests may carry a session key (user / user_id / author_id /
-channel_id / session); each key keeps its own conversation history. Control
-messages: {"cmd": "ping"} / {"cmd": "info"} / {"cmd": "reset"}.
+Streaming (JSON only): {"prompt": "Hello", "mode": "hybrid" | "raw", "stream": true}
+is answered with JSON lines (each one length-prefixed under length framing):
+  {"delta": "Hello", "done": false, "source": "neural", ...}
+  {"done": true, "reply": "Hello there!", "finish_reason": "stop", ...}
+Hybrid (the default mode) streams only validated text: the finished, checked reply
+sentence by sentence ("buffered": true). Raw streams the model's tokens as they are
+generated ("validated": false); it is experimental and unchecked. The done line holds
+the authoritative full reply; concatenated deltas equal it.
+
+JSON requests may carry a session key (session_id / conversation_id / chat_id / user_id /
+author_id / channel_id / session); each key keeps its own conversation history in memory
+only (never written to disk), bounded to the last 8 turns, and dropped after `session_ttl`
+idle seconds or when more than `max_sessions` are open (least recently used first). A
+request WITHOUT a key is answered statelessly: no history from or for anyone else (the
+website and the plain-text v10 framing send none, so visitors never see each other's
+conversation). `--shared-default-session` restores the old shared "_default" history.
+Control messages: {"cmd": "ping"} / {"cmd": "info"} / {"cmd": "reset"} / {"cmd": "new_chat"}.
 
 Verify against the live v10 socket before switching:
     python scripts/hgaim_socket_probe.py compare --a /path/v10.sock --b /path/v11.sock
@@ -36,9 +50,13 @@ from collections import OrderedDict
 from pathlib import Path
 
 TEXT_KEYS = ("message", "text", "prompt", "content", "query", "q", "input", "question", "msg")
-SESSION_KEYS = ("session", "session_id", "user", "user_id", "author", "author_id", "channel", "channel_id")
+SESSION_KEYS = ("session", "session_id", "conversation_id", "chat_id", "user", "user_id", "author", "author_id",
+                "channel", "channel_id")
 REPLY_KEYS = ("reply", "response", "answer", "text")
-MAX_REQUEST = 64 * 1024
+ID_KEYS = ("id", "request_id", "nonce", "session_id", "conversation_id")
+# The website accepts messages up to 65,536 characters (up to 4 bytes each in UTF-8).
+MAX_TEXT_CHARS = 65536
+MAX_REQUEST = 4 * MAX_TEXT_CHARS + 4096
 BUSY = {"ko": "지금 다른 질문에 답하는 중이라 조금 바쁘다냥. 잠시 후에 다시 물어봐줄래냥?",
         "en": "I'm answering another question right now, meow. Could you ask again in a moment?"}
 
@@ -59,7 +77,7 @@ def parse_request(raw: bytes):
             obj = None
     if isinstance(obj, dict):
         control = str(obj.get("cmd") or obj.get("command") or obj.get("type") or "").lower() or None
-        text = next((str(obj[k]) for k in TEXT_KEYS if isinstance(obj.get(k), (str, int, float))), "")
+        text = next((str(obj[k]) for k in TEXT_KEYS if isinstance(obj.get(k), (str, int, float))), "")[:MAX_TEXT_CHARS]
         session = next((str(obj[k]) for k in SESSION_KEYS if obj.get(k) not in (None, "")), None)
         if control in ("chat", "message", "ask", "reply"):
             control = None
@@ -71,7 +89,7 @@ def encode_reply(framing: str, kind: str, reply: str, request_obj=None, extra=No
     if kind == "json":
         out = {k: reply for k in REPLY_KEYS}
         out["ok"] = True
-        for k in ("id", "request_id", "nonce"):
+        for k in ID_KEYS:
             if request_obj and k in request_obj:
                 out[k] = request_obj[k]
         out.update(extra or {})
@@ -86,29 +104,46 @@ def encode_reply(framing: str, kind: str, reply: str, request_obj=None, extra=No
 
 
 class SessionStore:
-    """One engine, many conversations: swap history in and out per session key."""
+    """One engine, many conversations: swap history in and out per session key.
+    Called only while the server holds the model lock (one request at a time)."""
 
-    def __init__(self, engine, max_sessions=64):
+    ANON = None  # a request without a session key: stateless
+
+    def __init__(self, engine, max_sessions=64, ttl=1800.0, shared_default=False):
         self.engine = engine
         self.max = max_sessions
+        self.ttl = float(ttl or 0)
+        self.shared_default = shared_default
         self.states: OrderedDict[str, dict] = OrderedDict()
         self.active = None
+        self.expired = 0
 
     def _save(self):
+        if self.active is self.ANON:
+            return  # stateless requests leave nothing behind
         e = self.engine
         self.states[self.active] = {"history": list(e.history), "user_name": e.user_name,
-                                    "v10_history": list(e.v10.history), "v10_user": getattr(e.v10, "user_name", None)}
+                                    "v10_history": list(e.v10.history), "v10_user": getattr(e.v10, "user_name", None),
+                                    "last_lang": e.last_lang, "seen": time.monotonic()}
         self.states.move_to_end(self.active)
         while len(self.states) > self.max:
             self.states.popitem(last=False)
 
-    def switch(self, key):
-        key = key or "_default"
-        if key == self.active:
+    def _expire(self):
+        if not self.ttl:
             return
-        if self.active is not None:
-            self._save()
-        st = self.states.get(key)
+        now = time.monotonic()
+        for k in [k for k, st in self.states.items() if now - st["seen"] > self.ttl]:
+            del self.states[k]
+            self.expired += 1
+
+    def switch(self, key):
+        key = key or ("_default" if self.shared_default else self.ANON)
+        if key == self.active and key is not self.ANON:
+            return
+        # The active conversation was stored by done() right after its last request.
+        self._expire()
+        st = self.states.get(key) if key is not self.ANON else None
         e = self.engine
         e.history = list(st["history"]) if st else []
         e.user_name = st["user_name"] if st else None
@@ -117,22 +152,36 @@ class SessionStore:
             e.v10.user_name = st["v10_user"]
         elif hasattr(e.v10, "user_name"):
             del e.v10.user_name
+        e.last_lang = st.get("last_lang") if st else None
         self.active = key
+
+    def done(self):
+        """After each request: store the active session now (TTL counts from here)."""
+        if self.active is not self.ANON:
+            self._save()
 
     def reset(self, key):
         self.switch(key)
         self.engine.reset()
+        if self.active is not self.ANON:
+            self.states.pop(self.active, None)
+
+    def snapshot(self):
+        return {"open": len(self.states), "max": self.max, "ttl_s": self.ttl, "expired": self.expired,
+                "shared_default": self.shared_default}
 
 
 class HGAIServer:
     def __init__(self, engine, socket_path, keep_alive=False, idle=0.3, socket_mode=0o660, temperature=0.7,
-                 soft_memory_mb=0, log=print, request_timeout=0.0, read_timeout=10.0):
+                 soft_memory_mb=0, log=print, request_timeout=0.0, read_timeout=10.0, session_ttl=1800.0,
+                 max_sessions=64, shared_default_session=False):
         """request_timeout: seconds from receiving a request to sending its reply. The
         model only gets what is left after the queue wait (minus the fallback reserve);
         a request that cannot get the model in time is answered by the fast routes or
         with a short "busy" reply. 0 disables the bound (tests, offline tools)."""
         self.engine = engine
-        self.sessions = SessionStore(engine)
+        self.sessions = SessionStore(engine, max_sessions=max_sessions, ttl=session_ttl,
+                                     shared_default=shared_default_session)
         self.path = Path(socket_path)
         self.keep_alive = keep_alive
         self.idle = idle
@@ -150,13 +199,18 @@ class HGAIServer:
         self.sock = None
 
     # -- request handling
-    def handle_text(self, text, session=None, control=None, received=None):
+    def handle_text(self, text, session=None, control=None, received=None, mode="hybrid", on_delta=None,
+                    cancel=None, max_new_tokens=None):
+        """-> (reply, extra). on_delta(text, source, validated) streams the reply (see the
+        module doc); without it the reply comes back whole, as before."""
         received = received if received is not None else time.monotonic()
+        mode = "raw" if str(mode or "").lower() in ("raw", "raw-neural", "neural") else "hybrid"
         if control in ("ping", "health", "healthcheck"):
             return "pong", {"status": "ok"}
         if control == "info":
             # No model lock: info must answer even while a reply is being generated.
             info = self.engine.info() | {"stats": self.stats, "rss_mb": rss_mb(), "peak_rss_mb": peak_rss_mb(),
+                                         "sessions": self.sessions.snapshot(),
                                          "request_timeout": self.request_timeout,
                                          "soft_memory_mb": self.soft_memory_mb, "busy": self.lock.locked()}
             return json.dumps(info, ensure_ascii=False), {"info": info}
@@ -165,21 +219,29 @@ class HGAIServer:
             # Another request holds the model. Greetings, arithmetic and identity are
             # answered right away (stateless); anything else waits, but only as long as
             # its own deadline allows.
-            if control is None:
+            if control is None and mode == "hybrid":
                 quick = self._quick(text, received)
                 if quick is not None:
-                    return quick
+                    return self._emit_whole(quick, on_delta)
             wait = -1 if deadline is None else max(0.0, deadline - time.monotonic() - self.engine.fallback_reserve)
             if not self.lock.acquire(timeout=wait):
-                return self._busy(text, received)
+                return self._emit_whole(self._busy(text, received), on_delta)
         try:
-            if control == "reset":
+            if control in ("reset", "new_chat", "new", "clear"):
                 self.sessions.reset(session)
-                return "기억을 정리했다냥", {}
+                return "기억을 정리했다냥", {"reset": True}
             self.sessions.switch(session)
             tr = {}
+            sent = []
+
+            def delta(d):
+                sent.append(d)
+                if on_delta is not None:
+                    on_delta(d, "neural" if mode == "raw" else tr.get("source"), mode != "raw")
             try:
-                reply = self.engine.reply(text, temperature=self.temperature, trace=tr, deadline=deadline)
+                reply = self.engine.reply(text, temperature=self.temperature, trace=tr, deadline=deadline, mode=mode,
+                                          on_delta=delta if on_delta is not None else None, cancel=cancel,
+                                          max_new_tokens=max_new_tokens)
             except Exception as exc:  # never drop the bot's request
                 self.stats["errors"] += 1
                 self.log(f"error: {exc!r}")
@@ -189,13 +251,34 @@ class HGAIServer:
                 self.stats["errors"] += 1
                 reply = "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?"
                 tr["route"] = "error-empty"
+            if on_delta is not None and "".join(sent) != reply:
+                # The streamed text and the final reply differ (error replacement, a
+                # detokenizer resync): send what is missing when it extends the stream;
+                # the done line always carries the full reply.
+                done = "".join(sent)
+                if reply.startswith(done) and reply[len(done):]:
+                    on_delta(reply[len(done):], tr.get("source"), mode != "raw")
+            self.sessions.done()
             self.stats["requests"] += 1
             self.stats["neural" if tr.get("route", "").startswith("neural") else "fallbacks"] += 1
             self._note(tr, received)
             self._memory_guard()
-            return reply, {"route": tr.get("route"), "source": tr.get("source"), "seconds": tr.get("seconds")}
+            extra = {"route": tr.get("route"), "source": tr.get("source"), "seconds": tr.get("seconds"),
+                     "mode": mode, "finish_reason": tr.get("finish_reason", "stop")}
+            for k in ("fallback_reason", "checks"):
+                if tr.get(k):
+                    extra[k] = tr[k]
+            return reply, extra
         finally:
             self.lock.release()
+
+    @staticmethod
+    def _emit_whole(result, on_delta):
+        reply, extra = result
+        extra = dict(extra, mode="hybrid", finish_reason="stop")
+        if on_delta is not None and reply:
+            on_delta(reply, extra.get("source"), True)
+        return reply, extra
 
     def _quick(self, text, received):
         tr = {}
@@ -230,6 +313,12 @@ class HGAIServer:
         sec = round(time.monotonic() - received, 3)
         self.stats["max_seconds"] = max(self.stats["max_seconds"], sec)
         item = {"route": tr.get("route"), "source": tr.get("source"), "seconds": sec}
+        if tr.get("finish_reason"):
+            item["finish_reason"] = tr["finish_reason"]
+        if tr.get("mode") and tr["mode"] != "hybrid":
+            item["mode"] = tr["mode"]
+        if sec > self.request_timeout > 0:
+            self.stats["overruns"] = self.stats.get("overruns", 0) + 1
         if tr.get("perf"):
             item["perf"] = tr["perf"]
         self.stats["last"] = (self.stats["last"] + [item])[-20:]
@@ -296,8 +385,13 @@ class HGAIServer:
                     return
                 received = time.monotonic()
                 framing, kind, text, session, control, obj = parse_request(req)
-                reply, extra = self.handle_text(text, session, control, received=received)
-                conn.sendall(encode_reply(framing, kind, reply, obj, extra if kind == "json" else None))
+                if kind == "json" and obj.get("stream") is True and control is None:
+                    self._stream(conn, framing, text, session, obj, received)
+                else:
+                    reply, extra = self.handle_text(text, session, control, received=received,
+                                                    mode=(obj or {}).get("mode") or "hybrid",
+                                                    max_new_tokens=self._max_tokens(obj))
+                    conn.sendall(encode_reply(framing, kind, reply, obj, extra if kind == "json" else None))
                 if eof or not (self.keep_alive and framing in ("line", "length")):
                     return
         except (BrokenPipeError, ConnectionResetError):
@@ -307,6 +401,58 @@ class HGAIServer:
                 conn.close()
             except OSError:
                 pass
+
+    def _max_tokens(self, obj):
+        """A request may ask for fewer new tokens than the server's limit, never more."""
+        try:
+            n = int((obj or {}).get("max_tokens") or (obj or {}).get("max_new_tokens") or 0)
+        except (TypeError, ValueError):
+            return None
+        return max(1, min(n, self.engine.max_new_tokens)) if n > 0 else None
+
+    def _stream(self, conn, framing, text, session, obj, received):
+        ids = {k: obj[k] for k in ID_KEYS if k in obj}
+        state = {"gone": False, "checked": 0.0}
+
+        def send(event):
+            if state["gone"]:
+                return
+            body = json.dumps(ids | event, ensure_ascii=False).encode() + b"\n"
+            if framing == "length":
+                body = struct.pack(">I", len(body)) + body
+            try:
+                conn.sendall(body)
+            except OSError:
+                state["gone"] = True
+
+        def cancel():
+            """True once the client has gone (send failed or the socket hung up)."""
+            if state["gone"]:
+                return True
+            now = time.monotonic()
+            if now - state["checked"] >= 0.2:
+                state["checked"] = now
+                try:
+                    import select
+                    p = select.poll()
+                    p.register(conn, select.POLLHUP | select.POLLERR)
+                    if p.poll(0):
+                        state["gone"] = True
+                except (OSError, ValueError):
+                    pass
+            return state["gone"]
+
+        def on_delta(d, source, validated):
+            if d:
+                send({"delta": d, "done": False, "source": source or "fallback", "validated": bool(validated),
+                      "buffered": bool(validated)})
+
+        reply, extra = self.handle_text(text, session, None, received=received, mode=obj.get("mode") or "hybrid",
+                                        on_delta=on_delta, cancel=cancel, max_new_tokens=self._max_tokens(obj))
+        if state["gone"]:
+            self.stats["cancelled"] = self.stats.get("cancelled", 0) + 1
+            return
+        send({"done": True, "ok": True, **{k: reply for k in REPLY_KEYS}, **extra})
 
     # -- lifecycle
     def bind(self):

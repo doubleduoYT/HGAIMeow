@@ -12,11 +12,17 @@
 #   4. stages into a versioned directory (a failed earlier attempt is moved aside, never reused)
 #   5. builds the optional native int8 kernel as the service user (numpy fallback if it can't)
 #   6. backs up `systemctl cat` and every drop-in of the service
-#   7. replaces only the experimental drop-in, restarts the service (old model stops first:
-#      never two models in RAM), keeps socket path, mode and owner
-#   8. health check: no torch, RSS limit, fast answers in seconds, an open question within the
-#      request deadline, plain-text (v10) and JSON framing, socket mode unchanged, metadata
+#   7. replaces only the experimental drop-in (99-hgaim-experimental.conf, the name the live
+#      server uses so it sorts after every other drop-in), checks that systemd's *effective*
+#      ExecStart is the new one (no later drop-in overrides it), restarts the service (old model
+#      stops first: never two models in RAM), keeps socket path, mode and owner
+#   8. readiness: polls the socket until the new process (new MainPID, running from the new
+#      directory) answers ping; then health: no torch, RSS limit, fast answers in seconds, open
+#      questions within the request deadline, plain-text (v10), JSON and streaming framing,
+#      socket mode unchanged, metadata
 #   9. success: records the result; failure: rollback + verification that the old service is up
+#  An install interrupted after the switch (power loss, kill) leaves a pending marker: the next
+#  run restores that backup first, then installs.
 #
 # It never changes approval metadata, never touches other services, and has no --force.
 # Every path/command below can be overridden by environment variables (test_v11_pi_deploy.py).
@@ -37,8 +43,16 @@ PROD_UPDATER="${HGAIM_PROD_UPDATER:-hgaim-autoupdate.service}"
 NEED_MB="${HGAIM_NEED_MB:-180}"
 MAX_RSS_MB="${HGAIM_MAX_RSS_MB:-300}"
 START_WAIT="${HGAIM_START_WAIT:-240}"
-DROP_NAME=90-hgaim-experimental.conf
-LEGACY_DROPS="99-experimental-25k.conf"
+# Serving limits (the values the live rt2 service runs with); override per install if needed.
+MAX_SECONDS="${HGAIM_MAX_SECONDS:-60}"
+MAX_NEW_TOKENS="${HGAIM_MAX_NEW_TOKENS:-256}"
+REQUEST_TIMEOUT="${HGAIM_REQUEST_TIMEOUT:-90}"
+MAX_PROMPT_TOKENS="${HGAIM_MAX_PROMPT_TOKENS:-192}"
+DROP_NAME=99-hgaim-experimental.conf
+# Earlier experimental drop-ins (installer rt2 and before, the v1 25k installer). Removed at
+# the switch; the backup keeps them and a rollback restores them.
+LEGACY_DROPS="90-hgaim-experimental.conf 99-experimental-25k.conf"
+PENDING="$STATE/pending-switch"
 
 die() { echo "install: $*" >&2; exit "${2:-1}"; }
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -63,6 +77,30 @@ fi
 switched=0
 BK=""
 TAG=""
+
+wait_ready() {  # socket present, unit active and the server answers ping
+  local i
+  for ((i = 0; i < START_WAIT; i++)); do
+    if [ -S "$SOCKET" ] && $SYSTEMCTL is-active --quiet "$SERVICE" && "${HGAIM_SYS_PY:-python3}" - "$SOCKET" <<'PY' 2>/dev/null
+import socket, sys
+s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(sys.argv[1])
+s.sendall(b'{"cmd": "ping"}\n'); d = s.recv(4096)
+sys.exit(0 if b"pong" in d else 1)
+PY
+    then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+restore_from() {  # $1: backup dir. Put back the drop-ins exactly as they were and restart.
+  mkdir -p "$DROPIN_DIR"
+  rm -f "${DROPIN_DIR:?}/${DROP_NAME:?}" "${DROPIN_DIR:?}/.${DROP_NAME:?}.tmp"
+  cp -a "$1/dropins/." "$DROPIN_DIR/" 2>/dev/null || true
+  $SYSTEMCTL daemon-reload
+  $SYSTEMCTL restart "$SERVICE" || true
+  wait_ready || true
+}
 finish() {
   rc=$?
   if [ "$switched" = 1 ]; then rollback || true; rc=1; fi
@@ -70,6 +108,22 @@ finish() {
   exit "$rc"
 }
 trap finish EXIT
+
+# ---- 1b. recover an install that was interrupted after its switch -------------------------
+if [ -f "$PENDING" ]; then
+  ptag=""; pbk=""
+  read -r ptag pbk < "$PENDING" || true
+  if [ -n "$pbk" ] && [ -d "$pbk/dropins" ]; then
+    log "an interrupted install of ${ptag:-?} left an unverified switch; restoring $pbk first"
+    restore_from "$pbk"
+    "${HGAIM_SYS_PY:-python3}" - "$STATE/failed-${ptag:-unknown}.json" "${ptag:-unknown}" "$pbk" <<'PY' || true
+import json, sys, time
+json.dump({"tag": sys.argv[2], "failed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "backup": sys.argv[3],
+           "reason": "interrupted"}, open(sys.argv[1], "w"), indent=1)
+PY
+  fi
+  rm -f "${PENDING:?}"
+fi
 
 # ---- 2. bundle integrity -----------------------------------------------------------------
 cd "$SRC"
@@ -141,16 +195,7 @@ log "previous service configuration saved in $BK"
 
 rollback() {
   log "ROLLBACK: restoring the previous service configuration from $BK"
-  mkdir -p "$DROPIN_DIR"
-  rm -f "$DROPIN_DIR/$DROP_NAME"
-  cp -a "$BK/dropins/." "$DROPIN_DIR/" 2>/dev/null || true
-  $SYSTEMCTL daemon-reload
-  $SYSTEMCTL restart "$SERVICE" || true
-  local i
-  for ((i = 0; i < START_WAIT; i++)); do
-    if [ -S "$SOCKET" ] && $SYSTEMCTL is-active --quiet "$SERVICE"; then break; fi
-    sleep 1
-  done
+  restore_from "$BK"
   if $SYSTEMCTL is-active --quiet "$SERVICE" && [ -S "$SOCKET" ]; then
     echo "Experimental deployment failed; previous service configuration restored."
   else
@@ -161,6 +206,7 @@ import json, sys, time
 json.dump({"tag": sys.argv[2], "failed_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "backup": sys.argv[3]},
           open(sys.argv[1], "w"), indent=1)
 PY
+  rm -f "${PENDING:?}"
   switched=0
 }
 
@@ -173,31 +219,45 @@ cat > "$tmp" <<EOF
 WorkingDirectory=$DEST
 Environment=HGAI_NO_TORCH=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HGAI_KERNEL_DIR=$DEST/kernel PYTHONDONTWRITEBYTECODE=1
 ExecStart=
-ExecStart=$PY -u $DEST/run_hgai11.py serve --checkpoint $DEST/hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on --threads 1 --socket $SOCKET --socket-mode $MODE --soft-memory-mb 220 --min-free-mb 100 --max-seconds 10 --max-new-tokens 64 --request-timeout 25
+ExecStart=$PY -u $DEST/run_hgai11.py serve --checkpoint $DEST/hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on --threads 1 --socket $SOCKET --socket-mode $MODE --soft-memory-mb 220 --min-free-mb 100 --max-seconds $MAX_SECONDS --max-new-tokens $MAX_NEW_TOKENS --request-timeout $REQUEST_TIMEOUT --max-prompt-tokens $MAX_PROMPT_TOKENS
 EOF
+old_pid="$($SYSTEMCTL show -p MainPID --value "$SERVICE" 2>/dev/null || echo 0)"
+echo "$TAG $BK" > "$PENDING"
 switched=1
-for legacy in $LEGACY_DROPS; do rm -f "$DROPIN_DIR/$legacy"; done
+for legacy in $LEGACY_DROPS; do
+  [ "$legacy" = "$DROP_NAME" ] || rm -f "${DROPIN_DIR:?}/${legacy:?}"
+done
 mv -f "$tmp" "$DROPIN_DIR/$DROP_NAME"
 $SYSTEMCTL daemon-reload
+eff="$($SYSTEMCTL show -p ExecStart --value "$SERVICE" 2>/dev/null || true)"
+case "$eff" in
+  *"$DEST/run_hgai11.py serve"*) log "effective ExecStart is the new release" ;;
+  *) die "effective ExecStart is not the new release (a later drop-in overrides it): $eff" ;;
+esac
 $SYSTEMCTL restart "$SERVICE"
-for ((i = 0; i < START_WAIT; i++)); do
-  if [ -S "$SOCKET" ] && $SYSTEMCTL is-active --quiet "$SERVICE"; then break; fi
-  sleep 1
-done
-[ -S "$SOCKET" ] && $SYSTEMCTL is-active --quiet "$SERVICE" || die "service did not come up within ${START_WAIT}s"
+wait_ready || die "service did not answer ping within ${START_WAIT}s"
+new_pid="$($SYSTEMCTL show -p MainPID --value "$SERVICE" 2>/dev/null || echo 0)"
+case "$new_pid" in ''|0|*[!0-9]*) die "no MainPID after restart" ;; esac
+[ "$new_pid" != "$old_pid" ] || die "MainPID unchanged ($new_pid): the service was not restarted"
+if [ -r "/proc/$new_pid/cmdline" ]; then
+  tr '\0' ' ' < "/proc/$new_pid/cmdline" | grep -qF "$DEST/run_hgai11.py" \
+    || die "process $new_pid does not run the new release"
+fi
+log "new server pid $new_pid (was $old_pid) answers"
 
 # ---- 8. health ---------------------------------------------------------------------------
 [ "$(stat -c %a "$SOCKET")" = "$MODE" ] || die "socket mode changed to $(stat -c %a "$SOCKET") (expected $MODE)"
 [ "$(stat -c %U:%G "$SOCKET")" = "$OWNER" ] || die "socket owner changed"
 HEALTH="$STATE/health-$TAG.json"
-if ! as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format json --timeout 40 \
+HC_TIMEOUT=$((REQUEST_TIMEOUT + 15))
+if ! as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format json --timeout "$HC_TIMEOUT" \
       --fast-seconds "${HGAIM_FAST_SECONDS:-5}" --max-rss-mb "$MAX_RSS_MB" --forbid-torch \
       --expect "12*12는?=144" --expect "Gunsaw 개발자는 누구야?=Orsoniks" \
       --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" > "$HEALTH"; then
   cat "$HEALTH" >&2
   die "health check failed"
 fi
-as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format plain --timeout 40 \
+as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format plain --timeout "$HC_TIMEOUT" \
   --fast-seconds "${HGAIM_FAST_SECONDS:-5}" --question "12*12" --expect "12*12=144" > "$STATE/health-plain-$TAG.json" \
   || { cat "$STATE/health-plain-$TAG.json" >&2; die "plain-text (v10 framing) check failed"; }
 as_user "$PY" - "$DEST" "$SOCKET" > "$STATE/info-$TAG.json" <<'PY' || die "metadata check failed"
@@ -211,8 +271,24 @@ assert r["profile"] == want["profile"] and c["step"] == want["step"] and c["mode
 assert r["stats"]["errors"] == 0, "server errors during the health check"
 assert not (c.get("approved") or {}).get("neural"), "runtime must not claim production approval"
 assert r["torch_loaded"] is False, "torch loaded"
+# Streaming framing: the deltas of a Hybrid stream add up to the final reply.
+import socket
+s = socket.socket(socket.AF_UNIX); s.settimeout(60); s.connect(sys.argv[2])
+s.sendall(json.dumps({"prompt": "안녕!", "stream": True, "request_id": "install-check"}).encode() + b"\n")
+buf, ev = b"", []
+while not (ev and ev[-1].get("done")):
+    c = s.recv(65536)
+    assert c, "stream ended without a done line"
+    buf += c
+    while b"\n" in buf:
+        line, buf = buf.split(b"\n", 1)
+        ev.append(json.loads(line))
+assert ev[-1]["reply"].strip() and "".join(e["delta"] for e in ev[:-1]) == ev[-1]["reply"], ev
+assert all(e.get("request_id") == "install-check" for e in ev)
+r["stream_check"] = {"events": len(ev), "finish_reason": ev[-1].get("finish_reason")}
 print(json.dumps(r, ensure_ascii=False))
 PY
+rm -f "${PENDING:?}"
 switched=0
 echo "$TAG" > "$STATE/current-tag"
 cp "$HEALTH" "$STATE/installed-$TAG.json"

@@ -62,6 +62,9 @@ class Q8Kernel:
                                   ctypes.c_int, ctypes.c_int, ctypes.c_int]
         lib.q8_rows.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                 ctypes.c_int, ctypes.c_int]
+        lib.q8_matmul_rows4.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+        self._rowbuf = np.empty(4 * 4096, dtype=np.float32)
 
     def matmul(self, q: np.ndarray, s: np.ndarray, x: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
         """q: int8 [O, I] C-contiguous, s: float32 [O], x: float32 [T, I] -> [T, O]."""
@@ -71,6 +74,19 @@ class Q8Kernel:
         if out is None:
             out = np.empty((T, O), dtype=np.float32)
         self.lib.q8_matmul(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
+        return out
+
+    def matmul_rows4(self, q: np.ndarray, s: np.ndarray, x: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
+        """Prompt-processing kernel: same result as matmul, rows widened once per call."""
+        x = np.ascontiguousarray(x, dtype=np.float32)
+        T, I = x.shape
+        O = q.shape[0]
+        if out is None:
+            out = np.empty((T, O), dtype=np.float32)
+        if 4 * I > self._rowbuf.size:
+            self._rowbuf = np.empty(4 * I, dtype=np.float32)
+        self.lib.q8_matmul_rows4(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I,
+                                 self._rowbuf.ctypes.data)
         return out
 
     def rows(self, q: np.ndarray, s: np.ndarray, ids) -> np.ndarray:
@@ -88,7 +104,8 @@ def _self_check(k: Q8Kernel) -> bool:
     ref = x @ (q.astype(np.float32) * s[:, None]).T
     got = k.matmul(q, s, x)
     rows = k.rows(q, s, [5, 0, 36])
-    return bool(np.allclose(got, ref, rtol=1e-4, atol=1e-4)
+    got4 = k.matmul_rows4(q, s, x)
+    return bool(np.allclose(got, ref, rtol=1e-4, atol=1e-4) and np.allclose(got4, ref, rtol=1e-4, atol=1e-4)
                 and np.allclose(rows, q[[5, 0, 36]].astype(np.float32) * s[[5, 0, 36], None]))
 
 

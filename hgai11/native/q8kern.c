@@ -58,3 +58,56 @@ void q8_rows(const int8_t *W, const float *s, const int64_t *ids, float *out, in
         for (int i = 0; i < in; i++) out[(long)t * in + i] = so * (float)w[i];
     }
 }
+
+/* Prompt processing (T > 1): each block of 4 weight rows is widened to float once and
+ * reused for every token, so the int8->float conversion is paid once per request instead
+ * of once per token, and every activation value loaded is used by 4 rows. Rows are
+ * widened into a caller-provided buffer (4 * in floats): no allocation here. */
+static void widen(const int8_t *w, float *f, int n) {
+    for (int i = 0; i < n; i++) f[i] = (float)w[i];
+}
+
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+static void dot4(const float *r0, const float *r1, const float *r2, const float *r3, const float *x, int n, float *o) {
+    float32x4_t a0 = vdupq_n_f32(0.f), a1 = vdupq_n_f32(0.f), a2 = vdupq_n_f32(0.f), a3 = vdupq_n_f32(0.f);
+    int i = 0;
+    for (; i + 4 <= n; i += 4) {
+        float32x4_t xv = vld1q_f32(x + i);
+        a0 = vmlaq_f32(a0, vld1q_f32(r0 + i), xv);
+        a1 = vmlaq_f32(a1, vld1q_f32(r1 + i), xv);
+        a2 = vmlaq_f32(a2, vld1q_f32(r2 + i), xv);
+        a3 = vmlaq_f32(a3, vld1q_f32(r3 + i), xv);
+    }
+    float s[4];
+    float32x4_t v[4] = {a0, a1, a2, a3};
+    for (int k = 0; k < 4; k++)
+        s[k] = vgetq_lane_f32(v[k], 0) + vgetq_lane_f32(v[k], 1) + vgetq_lane_f32(v[k], 2) + vgetq_lane_f32(v[k], 3);
+    for (; i < n; i++) { s[0] += r0[i] * x[i]; s[1] += r1[i] * x[i]; s[2] += r2[i] * x[i]; s[3] += r3[i] * x[i]; }
+    o[0] = s[0]; o[1] = s[1]; o[2] = s[2]; o[3] = s[3];
+}
+#else
+static void dot4(const float *r0, const float *r1, const float *r2, const float *r3, const float *x, int n, float *o) {
+    float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+    for (int i = 0; i < n; i++) { float xv = x[i]; s0 += r0[i] * xv; s1 += r1[i] * xv; s2 += r2[i] * xv; s3 += r3[i] * xv; }
+    o[0] = s0; o[1] = s1; o[2] = s2; o[3] = s3;
+}
+#endif
+
+void q8_matmul_rows4(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in, float *buf) {
+    int o = 0;
+    for (; o + 4 <= out; o += 4) {
+        float *r0 = buf, *r1 = buf + in, *r2 = buf + 2 * in, *r3 = buf + 3 * in;
+        widen(W + (long)o * in, r0, in); widen(W + (long)(o + 1) * in, r1, in);
+        widen(W + (long)(o + 2) * in, r2, in); widen(W + (long)(o + 3) * in, r3, in);
+        for (int t = 0; t < T; t++) {
+            float d[4];
+            dot4(r0, r1, r2, r3, x + (long)t * in, in, d);
+            float *yt = y + (long)t * out + o;
+            yt[0] = s[o] * d[0]; yt[1] = s[o + 1] * d[1]; yt[2] = s[o + 2] * d[2]; yt[3] = s[o + 3] * d[3];
+        }
+    }
+    for (; o < out; o++)
+        for (int t = 0; t < T; t++) y[(long)t * out + o] = s[o] * dot_q8(W + (long)o * in, x + (long)t * in, in);
+}
+
+int q8_version2(void) { return 2; }

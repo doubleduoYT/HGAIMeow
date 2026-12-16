@@ -76,7 +76,14 @@ def encode_dialogue(tok, messages: list[dict], context: str | None = None, syste
         cut = ctx[:1] + ctx[1:-1][:max(0, len(ctx) - 2 - over)] + ctx[-1:]
         toks, mask = assemble(keep, cut)
     if len(toks) > block_size:
-        toks, mask = toks[-block_size:], mask[-block_size:]
+        # One message longer than the window: keep the system head and the most recent
+        # part of the conversation (the end of the user's message and the reply marker).
+        h = len(head)
+        if block_size > h + 8:
+            tail = block_size - h
+            toks, mask = toks[:h] + toks[-tail:], mask[:h] + mask[-tail:]
+        else:
+            toks, mask = toks[-block_size:], mask[-block_size:]
     return toks, mask
 
 

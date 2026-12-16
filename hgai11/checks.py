@@ -103,8 +103,32 @@ class CheckResult:
         return self.ok
 
 
+def _dominant_unit(text: str) -> bool:
+    """One word (or, in CJK text, one character) makes up most of the reply:
+    "猫は猫の猫で猫が猫を…", "the cat the cat cat"."""
+    cjk = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]", text)
+    if len(cjk) >= 12:
+        from collections import Counter
+        ch, n = Counter(cjk).most_common(1)[0]
+        if n / len(cjk) > 0.25 and ch not in "のはがをにでと的了是은는이가을를에다":
+            return True
+    words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿА-Яа-яЁё]{2,}", text)]
+    if len(words) >= 6:
+        from collections import Counter
+        w, n = Counter(words).most_common(1)[0]
+        if n / len(words) > 0.3 and w not in _STOPWORDS:
+            return True
+    return False
+
+
+_STOPWORDS = {"the", "a", "is", "of", "and", "to", "de", "la", "el", "que", "y", "e", "o", "do", "da", "в", "и", "не",
+              "на", "meow", "miau", "мяу"}
+
+
 def repetition_reasons(text: str) -> list[str]:
     out = []
+    if _dominant_unit(text):
+        out.append("repeated_word")
     sents = [_norm(s) for s in _SENT_SPLIT.split(text) if len(_norm(s)) >= 4]
     if len(sents) != len(set(sents)):
         out.append("repeated_sentence")
@@ -310,11 +334,52 @@ def ml_relevance_reasons(q: str, text: str, lang: str, kind: str, history_text: 
     return out
 
 
+_EQUATION = re.compile(r"\d\s*[+\-*/×÷xX]\s*\d+\s*=")
+_ARITH_ASK = re.compile(r"\d|더하기|빼기|곱하기|나누기|계산|plus|minus|times|divided|calculat|sum|足す|引く|加|减|乘|除"
+                        r"|плюс|минус|умнож|раздел|más|menos|mais|vezes|dividid", re.I)
+_SENT_END = re.compile(r"[.!?。！？…~)\]」』:3>]\s*$|[다요냥죠까네]\s*$")
+
+
+def irrelevant_arithmetic_reasons(q: str, text: str, history_text: str = "") -> list[str]:
+    """An equation in a reply to a question that asked nothing numeric ("안녕" -> "3+4=7")."""
+    if _EQUATION.search(text) and not _ARITH_ASK.search(q) and not _EQUATION.search(history_text or ""):
+        return ["irrelevant_arithmetic"]
+    return []
+
+
+def prompt_copy_reasons(q: str, text: str) -> list[str]:
+    """The reply repeats the question instead of answering it."""
+    nq, nt = _norm(q), _norm(text)
+    if len(nq) >= 6 and nt and (nt == nq or (nq in nt and len(nq) >= 0.7 * len(nt))):
+        return ["prompt_copy"]
+    return []
+
+
+def incomplete_reasons(text: str, finish_reason: str | None) -> list[str]:
+    """A reply cut by the token limit or deadline in the middle of a sentence."""
+    if finish_reason in ("length", "deadline", "context_full", "cancelled") and text and not _SENT_END.search(text):
+        return ["incomplete_sentence"]
+    return []
+
+
+def last_sentence_end(text: str) -> int:
+    """Index just past the last sentence end in text, 0 if none."""
+    best = 0
+    for m in re.finditer(r"[.!?。！？…]+[)\]」』\"']*(?=\s|$)|[。！？]", text):
+        best = m.end()
+    return best
+
+
 def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
                 logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4,
-                lang: str | None = None) -> CheckResult:
+                lang: str | None = None, finish_reason: str | None = None) -> CheckResult:
     cards = list(cards)
     reasons = []
+    if not text.strip():
+        reasons.append("empty")
+    reasons += irrelevant_arithmetic_reasons(q, text, history_text)
+    reasons += prompt_copy_reasons(q, text)
+    reasons += incomplete_reasons(text, finish_reason)
     if logprob is not None and logprob < min_logprob:
         reasons.append("low_confidence")
     reasons += language_reasons(text, q, lang)

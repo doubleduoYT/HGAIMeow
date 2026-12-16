@@ -10,6 +10,23 @@ set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
 for c in curl sha256sum tar flock systemctl python3 runuser; do command -v "$c" >/dev/null || { echo "missing: $c"; exit 1; }; done
 src="$(cd "$(dirname "$0")" && pwd)"
+# The timer is turned back on only over a verified experimental install: the installer's
+# recorded health result for the current tag, no unfinished switch, and a live server that
+# answers ping now. Otherwise nothing is changed.
+st=/var/lib/hgaim-experimental-update
+SOCK="${HGAIM_SOCKET:-/home/doubleduo/bot/hgaimeow-v10-preview/hgaim.sock}"
+tag="$(cat "$st/current-tag" 2>/dev/null || true)"
+[ -n "$tag" ] && [ -f "$st/installed-$tag.json" ] || {
+  echo "No verified experimental install recorded (run the release's install.sh --experimental first)"; exit 1; }
+[ ! -e "$st/pending-switch" ] || { echo "An unfinished install is pending; run install.sh again first"; exit 1; }
+systemctl is-active --quiet hgaim.service || { echo "hgaim.service is not running"; exit 1; }
+python3 - "$SOCK" <<'PY' || { echo "the server at $SOCK does not answer ping"; exit 1; }
+import socket, sys
+s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1])
+s.sendall(b'{"cmd": "ping"}\n')
+sys.exit(0 if b"pong" in s.recv(4096) else 1)
+PY
+echo "verified install: $tag"
 [ -f "$src/hgaim-experimental-update.sh" ] || { echo "hgaim-experimental-update.sh must be next to this script"; exit 1; }
 install -d -m 700 /var/lib/hgaim-experimental-update
 install -d -m 755 /etc/hgaim

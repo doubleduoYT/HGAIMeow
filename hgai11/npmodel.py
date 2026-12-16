@@ -110,10 +110,10 @@ class _Linear:
                    per call (no persistent fp32 copy, no per-call allocation).
     """
 
-    __slots__ = ("wt", "q", "s", "kernel", "scratch")
+    __slots__ = ("wt", "q", "s", "kernel", "scratch", "owner")
 
-    def __init__(self, w=None, q=None, s=None, keep_int8=False, kernel=None, scratch=None):
-        self.kernel, self.scratch = kernel, scratch
+    def __init__(self, w=None, q=None, s=None, keep_int8=False, kernel=None, scratch=None, owner=None):
+        self.kernel, self.scratch, self.owner = kernel, scratch, owner
         if keep_int8:
             self.wt, self.q, self.s = None, np.ascontiguousarray(q, dtype=np.int8), np.ascontiguousarray(s, dtype=np.float32)
         else:
@@ -129,6 +129,9 @@ class _Linear:
             # Prompt processing (many tokens) is compute bound: dequantize once into
             # the scratch buffer and let BLAS do the matrix-matrix product.
             return self.kernel.matmul(self.q, self.s, x)
+        if self.kernel is not None and getattr(self.owner, "prefill_kernel", "blas") == "native":
+            # Prompt processing with the row-reuse kernel (chosen at load by timing both).
+            return self.kernel.matmul_rows4(self.q, self.s, x)
         O, I = self.q.shape
         w = self.scratch.get("w", O * I).reshape(O, I)
         np.copyto(w, self.q, casting="unsafe")
@@ -227,7 +230,8 @@ class NumpyLM:
                      "n2": z[f"blocks.{i}.n2.weight"].astype(np.float32)}
                 for lin in LINEAR:
                     w, q, s = get(f"blocks.{i}.{lin}.weight")
-                    L[lin] = _Linear(w, q, s, keep_int8=keep and q is not None, kernel=self.kernel, scratch=self.scratch)
+                    L[lin] = _Linear(w, q, s, keep_int8=keep and q is not None, kernel=self.kernel, scratch=self.scratch,
+                                     owner=self)
                 self.layers.append(L)
             self.norm = z["norm.weight"].astype(np.float32)
         hd = self.cfg.n_embd // self.cfg.n_head
@@ -237,7 +241,70 @@ class NumpyLM:
         self.cos, self.sin = np.cos(ang).astype(np.float32), np.sin(ang).astype(np.float32)
         self._cache = None
         self.last_perf = None
+        # Prompt KV prefixes of recent requests (system prompt, earlier turns): a new prompt
+        # that starts with the same tokens skips their prefill. Bounded by token count.
+        self.prefix_cache: list[tuple[tuple, list, list]] = []
+        self.prefix_cache_tokens = 640
+        self.prefill_kernel = "blas"
+        self.prefill_calibration = None
+        if self.kernel is not None and getattr(self.layers[0]["attn.qkv"], "q", None) is not None:
+            self.prefill_calibration = self.calibrate_prefill()
         self._logits_buf = np.empty(self.cfg.vocab_size, dtype=np.float32)
+
+    def calibrate_prefill(self, T: int = 48) -> dict:
+        """Time both prompt-processing paths on this machine with one real layer and keep
+        the faster one. The answer differs by CPU and BLAS build (x86 + OpenBLAS: BLAS;
+        a Pi with a slow or reference BLAS: the native kernel), so it is measured, not assumed."""
+        lin = self.layers[0]["attn.qkv"]
+        x = np.random.default_rng(0).standard_normal((T, lin.q.shape[1])).astype(np.float32)
+        res = {}
+        for mode in ("blas", "native"):
+            self.prefill_kernel = mode
+            lin(x)  # warm-up (scratch allocation, page faults)
+            t = time.perf_counter()
+            for _ in range(2):
+                lin(x)
+            res[mode] = (time.perf_counter() - t) / 2
+        self.prefill_kernel = min(res, key=res.get)
+        return {"T": T, "seconds": {k: round(v, 5) for k, v in res.items()}, "chosen": self.prefill_kernel}
+
+    # -- prefix KV cache
+    def _prefix_lookup(self, prompt, cache) -> int:
+        best, n_best = None, 0
+        for entry in self.prefix_cache:
+            toks = entry[0]
+            n = 0
+            for a, b in zip(toks, prompt):
+                if a != b:
+                    break
+                n += 1
+            if n > n_best:
+                best, n_best = entry, n
+        n_best = min(n_best, len(prompt) - 1)  # the last prompt token is always run: its logits are needed
+        if best is None or n_best <= 0:
+            return 0
+        _, ks, vs = best
+        for i in range(self.cfg.n_layer):
+            cache.update(i, ks[i][:, :n_best], vs[i][:, :n_best])
+        self.prefix_cache.remove(best)
+        self.prefix_cache.append(best)  # most recently used last
+        return n_best
+
+    def _prefix_store(self, prompt, cache):
+        if not cache.capacity or not self.prefix_cache_tokens:
+            return
+        L = min(len(prompt), cache.length)
+        if L < 8:
+            return
+        key = tuple(prompt[:L])
+        self.prefix_cache = [e for e in self.prefix_cache if e[0][:L] != key and key[:len(e[0])] != e[0]]
+        self.prefix_cache.append((key, [cache.kb[i][:, :L].copy() for i in range(self.cfg.n_layer)],
+                                  [cache.vb[i][:, :L].copy() for i in range(self.cfg.n_layer)]))
+        while sum(len(e[0]) for e in self.prefix_cache) > self.prefix_cache_tokens and len(self.prefix_cache) > 1:
+            self.prefix_cache.pop(0)
+
+    def clear_prefix_cache(self):
+        self.prefix_cache = []
 
     def new_cache(self) -> NpKVCache:
         """The generation cache, allocated once and reused by every request."""
@@ -259,6 +326,7 @@ class NumpyLM:
     def runtime_bytes(self) -> dict:
         return {"weights": self.weight_bytes(), "scratch": self.scratch.nbytes,
                 "kv_cache": self._cache.nbytes if self._cache is not None else 0,
+                "prefix_cache": sum(sum(a.nbytes for a in e[1]) * 2 for e in self.prefix_cache),
                 "logits": self._logits_buf.nbytes}
 
     @staticmethod
@@ -358,36 +426,88 @@ class NumpyLM:
         return float(-logp[np.arange(len(tgt)), tgt].sum()), len(tgt), int((z.argmax(-1) == tgt).sum())
 
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
-                 repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0):
+                 repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0,
+                 on_token=None, cancel=None, no_repeat_ngram=0, prefill_chunk=16, use_prefix_cache=True):
+        """Sample up to max_new_tokens after `prompt`.
+
+        Deadline/cancel are checked between bounded chunks: the prompt is processed
+        `prefill_chunk` tokens at a time, then one token per step. on_token(id) is called
+        for every accepted token; returning False stops generation ("cancelled").
+        no_repeat_ngram (0 = off, the plain sampler) bans a token that would repeat an n-gram
+        already generated, and ends a run of 8 identical tokens ("repetition").
+        last_perf["finish_reason"]: stop | length | deadline | cancelled | repetition | context_full.
+        """
         limit = self.cfg.block_size
-        max_new_tokens = min(max_new_tokens, limit - 1)
-        prompt = list(prompt)[-(limit - max_new_tokens):]
+        max_new_tokens = max(0, min(max_new_tokens, limit - 1))
+        prompt = list(prompt)[-(limit - max_new_tokens):] if max_new_tokens else list(prompt)[-(limit - 1):]
         rng = np.random.default_rng(seed)
         cache = self.new_cache()
         t0 = time.monotonic()
         stopped = "max_tokens"
-        if deadline is not None and t0 > deadline:
-            self.last_perf = {"prompt_tokens": len(prompt), "prefill_s": 0.0, "first_token_s": None, "new_tokens": 0,
-                              "decode_s": 0.0, "tokens_per_s": None, "stopped": "deadline_before_start"}
-            return ([], float("-inf")) if return_logprob else []
-        logits = self.forward(prompt, cache)
+
+        def halted():
+            if cancel is not None and cancel():
+                return "cancelled"
+            if deadline is not None and time.monotonic() > deadline:
+                return "deadline"
+            return None
+
+        def result(out, logps, stopped, finish, t_prefill, t_first, cached):
+            t_end = time.monotonic()
+            decode = t_end - (t_first or t_prefill or t_end)
+            self.last_perf = {"prompt_tokens": len(prompt), "cached_tokens": cached,
+                              "prefill_s": round((t_prefill or t_end) - t0, 4),
+                              "first_token_s": round(t_first - t0, 4) if t_first else None, "new_tokens": len(out),
+                              "decode_s": round(decode, 4),
+                              "tokens_per_s": round((len(out) - 1) / decode, 2) if len(out) > 1 and decode > 0 else None,
+                              "total_s": round(t_end - t0, 4), "stopped": stopped, "finish_reason": finish,
+                              "prefill_kernel": self.prefill_kernel if self.kernel is not None else "blas"}
+            if return_logprob:
+                return out, (sum(logps) / len(logps) if logps else float("-inf"))
+            return out
+
+        h = halted()
+        if h:
+            return result([], [], h + "_before_start", h, None, None, 0)
+        cached = self._prefix_lookup(prompt, cache) if use_prefix_cache else 0
+        rest = prompt[cached:]
+        logits = None
+        for i in range(0, len(rest), max(1, prefill_chunk)):
+            h = halted()
+            if h:
+                return result([], [], h + "_in_prefill", h, None, None, cached)
+            logits = self.forward(rest[i:i + prefill_chunk], cache)
+        if use_prefix_cache:
+            self._prefix_store(prompt, cache)
         t_prefill = time.monotonic()
         t_first = None
         out, logps = [], []
+        finish = "length"
+        stop_arr = np.array(sorted(stop_ids)) if stop_ids else None
         for _ in range(max_new_tokens):
-            if deadline is not None and time.monotonic() > deadline:
-                stopped = "deadline"
+            h = halted()
+            if h:
+                stopped, finish = h, h
                 break
             z = logits.astype(np.float64)
             m = z.max()
             base_logp = z - m - np.log(np.exp(z - m).sum())
             z = z.copy()
-            if len(out) < min_new_tokens and stop_ids:  # see generate.generate
-                z[np.array(sorted(stop_ids))] = -np.inf
+            if len(out) < min_new_tokens and stop_arr is not None:  # see generate.generate
+                z[stop_arr] = -np.inf
             if repetition_penalty and repetition_penalty != 1.0 and out:
                 seen = np.array(sorted(set(out[-64:])))
                 vals = z[seen]
                 z[seen] = np.where(vals < 0, vals * repetition_penalty, vals / repetition_penalty)
+            if no_repeat_ngram and len(out) >= no_repeat_ngram - 1:
+                n1 = no_repeat_ngram - 1
+                tail = out[-n1:] if n1 else []
+                banned = {out[j + n1] for j in range(len(out) - n1) if out[j:j + n1] == tail}
+                if banned:
+                    z[np.array(sorted(banned))] = -np.inf
+            if not np.isfinite(z).any():
+                stopped = finish = "repetition"
+                break
             if temperature <= 0:
                 nxt = int(np.argmax(z))
             else:
@@ -410,23 +530,21 @@ class NumpyLM:
             if t_first is None:
                 t_first = time.monotonic()
             if nxt in stop_ids:
-                stopped = "stop_token"
+                stopped, finish = "stop_token", "stop"
                 break
             out.append(nxt)
+            if no_repeat_ngram and len(out) >= 8 and len(set(out[-8:])) == 1:
+                stopped = finish = "repetition"
+                break
+            if on_token is not None and on_token(nxt) is False:
+                stopped = finish = "cancelled"
+                break
             if len(out) >= max_new_tokens or cache.length >= limit:
                 stopped = "max_tokens" if len(out) >= max_new_tokens else "context_full"
+                finish = "length" if len(out) >= max_new_tokens else "context_full"
                 break
             logits = self.forward([nxt], cache)
-        t_end = time.monotonic()
-        decode = t_end - (t_first or t_prefill)
-        self.last_perf = {"prompt_tokens": len(prompt), "prefill_s": round(t_prefill - t0, 4),
-                          "first_token_s": round((t_first or t_end) - t0, 4), "new_tokens": len(out),
-                          "decode_s": round(decode, 4),
-                          "tokens_per_s": round((len(out) - 1) / decode, 2) if len(out) > 1 and decode > 0 else None,
-                          "total_s": round(t_end - t0, 4), "stopped": stopped}
-        if return_logprob:
-            return out, (sum(logps) / len(logps) if logps else float("-inf"))
-        return out
+        return result(out, logps, stopped, finish, t_prefill, t_first, cached)
 
 
 def _limit_threads(n: int):

@@ -213,7 +213,9 @@ def _engine(a):
     from hgai11.engine import HGAIEngineV11
     return HGAIEngineV11(a.checkpoint, int8=a.int8, seed=a.seed, threads=a.threads, neural=a.neural,
                          backend=a.backend, v10_model=a.v10_model, max_seconds=a.max_seconds,
-                         max_new_tokens=a.max_new_tokens, kernel=a.kernel, card_direct=not a.card_neural)
+                         max_new_tokens=a.max_new_tokens, kernel=a.kernel, card_direct=not a.card_neural,
+                         max_prompt_tokens=getattr(a, "max_prompt_tokens", 0),
+                         continue_tokens=getattr(a, "continue_tokens", 48))
 
 
 def _no_torch_for_numpy(a):
@@ -237,7 +239,9 @@ def cmd_serve(a):
     eng = _engine(a)
     srv = HGAIServer(eng, a.socket, keep_alive=a.keep_alive, idle=a.idle, socket_mode=int(a.socket_mode, 8),
                      temperature=a.temperature, soft_memory_mb=a.soft_memory_mb,
-                     log=lambda m: print(m, file=sys.stderr, flush=True), request_timeout=a.request_timeout)
+                     log=lambda m: print(m, file=sys.stderr, flush=True), request_timeout=a.request_timeout,
+                     session_ttl=a.session_ttl, max_sessions=a.max_sessions,
+                     shared_default_session=a.shared_default_session)
     signal.signal(signal.SIGTERM, lambda *_: srv.stop())
     srv.stats["startup_s"] = round(time.monotonic() - t0, 2)
     print(f"loaded, rss {rss_mb():.0f} MB (peak {peak_rss_mb() or 0:.0f} MB) in {srv.stats['startup_s']} s; "
@@ -542,6 +546,10 @@ def main():
                        help="int8 matmul: native C kernel (run_hgai11.py build-kernel) or numpy")
         p.add_argument("--card-neural", action="store_true",
                        help="let the model paraphrase reviewed cards (default: answer them as written)")
+        p.add_argument("--max-prompt-tokens", type=int, default=0,
+                       help="cut system+history+question to this many tokens, oldest turns first (0 = context window)")
+        p.add_argument("--continue-tokens", type=int, default=48,
+                       help="extra tokens a reply cut mid-sentence by --max-new-tokens may use to finish it")
 
     p = sub.add_parser("chat")
     engine_args(p)
@@ -559,6 +567,11 @@ def main():
     p.add_argument("--min-free-mb", type=float, default=0, help="refuse to start with less available memory")
     p.add_argument("--request-timeout", type=float, default=0.0,
                    help="seconds from request to reply, queue wait included (0 = unbounded)")
+    p.add_argument("--session-ttl", type=float, default=1800.0,
+                   help="forget a conversation after this many idle seconds (memory only, never on disk)")
+    p.add_argument("--max-sessions", type=int, default=64, help="conversations kept at once (least recent dropped)")
+    p.add_argument("--shared-default-session", action="store_true",
+                   help="old behaviour: requests without a session key share one history (leaks between users)")
     p.set_defaults(fn=cmd_serve)
 
     p = sub.add_parser("build-kernel", help="compile the optional native int8 kernel for this machine")
