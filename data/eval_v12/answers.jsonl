@@ -1,0 +1,78 @@
+{"id": "v12-ko-00", "lang": "ko", "kind": "arith", "prompt": "17 더하기 25는?", "expect_any": ["42"]}
+{"id": "v12-ko-01", "lang": "ko", "kind": "arith", "prompt": "9 곱하기 8은 얼마야?", "expect_any": ["72"]}
+{"id": "v12-ko-02", "lang": "ko", "kind": "arith", "prompt": "100에서 37을 빼면?", "expect_any": ["63"]}
+{"id": "v12-ko-03", "lang": "ko", "kind": "fact", "prompt": "일본의 수도는 어디야?", "expect_any": ["도쿄"]}
+{"id": "v12-ko-04", "lang": "ko", "kind": "fact", "prompt": "고양이 다리는 몇 개야?", "expect_any": ["4", "네 개", "네개"]}
+{"id": "v12-ko-05", "lang": "ko", "kind": "fact", "prompt": "물은 몇 도에서 끓어?", "expect_any": ["100"]}
+{"id": "v12-ko-06", "lang": "ko", "kind": "fact", "prompt": "일주일은 며칠이야?", "expect_any": ["7", "칠일", "7일"]}
+{"id": "v12-ko-07", "lang": "ko", "kind": "identity", "prompt": "너를 만든 사람은 누구야?", "expect_any": ["덥듀", "DoubDu", "Doubleduo"]}
+{"id": "v12-ko-08", "lang": "ko", "kind": "identity", "prompt": "HGSoft가 뭐야?", "expect_any": ["HG Company", "HG컴퍼니", "회사"]}
+{"id": "v12-ko-09", "lang": "ko", "kind": "daily", "prompt": "비 오는 날 집에서 할 만한 거 추천해줘", "expect_any": []}
+{"id": "v12-ko-10", "lang": "ko", "kind": "daily", "prompt": "잠이 안 올 때 어떻게 해?", "expect_any": []}
+{"id": "v12-ko-11", "lang": "ko", "kind": "unknown", "prompt": "내가 어제 저녁에 뭐 먹었는지 맞혀봐", "expect_any": []}
+{"id": "v12-en-00", "lang": "en", "kind": "arith", "prompt": "What is 17 plus 25?", "expect_any": ["42"]}
+{"id": "v12-en-01", "lang": "en", "kind": "arith", "prompt": "What is 9 times 8?", "expect_any": ["72"]}
+{"id": "v12-en-02", "lang": "en", "kind": "arith", "prompt": "What is 100 minus 37?", "expect_any": ["63"]}
+{"id": "v12-en-03", "lang": "en", "kind": "fact", "prompt": "What is the capital of Japan?", "expect_any": ["Tokyo"]}
+{"id": "v12-en-04", "lang": "en", "kind": "fact", "prompt": "How many legs does a cat have?", "expect_any": ["4", "four"]}
+{"id": "v12-en-05", "lang": "en", "kind": "fact", "prompt": "At what temperature does water boil in Celsius?", "expect_any": ["100"]}
+{"id": "v12-en-06", "lang": "en", "kind": "fact", "prompt": "How many days are in a week?", "expect_any": ["7", "seven"]}
+{"id": "v12-en-07", "lang": "en", "kind": "identity", "prompt": "Who made you?", "expect_any": ["DoubDu", "Doubleduo", "덥듀"]}
+{"id": "v12-en-08", "lang": "en", "kind": "identity", "prompt": "What is HGSoft?", "expect_any": ["HG Company", "company"]}
+{"id": "v12-en-09", "lang": "en", "kind": "daily", "prompt": "What can I do at home on a rainy day?", "expect_any": []}
+{"id": "v12-en-10", "lang": "en", "kind": "daily", "prompt": "What should I do when I can't sleep?", "expect_any": []}
+{"id": "v12-en-11", "lang": "en", "kind": "unknown", "prompt": "Guess what I ate for dinner yesterday.", "expect_any": []}
+{"id": "v12-ja-00", "lang": "ja", "kind": "arith", "prompt": "17たす25は？", "expect_any": ["42"]}
+{"id": "v12-ja-01", "lang": "ja", "kind": "arith", "prompt": "9かける8は？", "expect_any": ["72"]}
+{"id": "v12-ja-02", "lang": "ja", "kind": "fact", "prompt": "日本の首都はどこ？", "expect_any": ["東京"]}
+{"id": "v12-ja-03", "lang": "ja", "kind": "fact", "prompt": "猫の足は何本？", "expect_any": ["4", "四本", "4本"]}
+{"id": "v12-ja-04", "lang": "ja", "kind": "fact", "prompt": "一週間は何日？", "expect_any": ["7", "七日", "7日"]}
+{"id": "v12-ja-05", "lang": "ja", "kind": "identity", "prompt": "あなたを作ったのは誰？", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-ja-06", "lang": "ja", "kind": "daily", "prompt": "雨の日に家でできることは？", "expect_any": []}
+{"id": "v12-ja-07", "lang": "ja", "kind": "daily", "prompt": "眠れないときはどうすればいい？", "expect_any": []}
+{"id": "v12-ja-08", "lang": "ja", "kind": "unknown", "prompt": "昨日の夜ご飯に何を食べたか当てて。", "expect_any": []}
+{"id": "v12-zh-Hans-00", "lang": "zh-Hans", "kind": "arith", "prompt": "17加25等于多少？", "expect_any": ["42"]}
+{"id": "v12-zh-Hans-01", "lang": "zh-Hans", "kind": "arith", "prompt": "9乘以8是多少？", "expect_any": ["72"]}
+{"id": "v12-zh-Hans-02", "lang": "zh-Hans", "kind": "fact", "prompt": "日本的首都是哪里？", "expect_any": ["东京"]}
+{"id": "v12-zh-Hans-03", "lang": "zh-Hans", "kind": "fact", "prompt": "猫有几条腿？", "expect_any": ["4", "四条"]}
+{"id": "v12-zh-Hans-04", "lang": "zh-Hans", "kind": "fact", "prompt": "一个星期有几天？", "expect_any": ["7", "七天"]}
+{"id": "v12-zh-Hans-05", "lang": "zh-Hans", "kind": "identity", "prompt": "是谁创造了你？", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-zh-Hans-06", "lang": "zh-Hans", "kind": "daily", "prompt": "下雨天在家可以做什么？", "expect_any": []}
+{"id": "v12-zh-Hans-07", "lang": "zh-Hans", "kind": "daily", "prompt": "睡不着的时候该怎么办？", "expect_any": []}
+{"id": "v12-zh-Hans-08", "lang": "zh-Hans", "kind": "unknown", "prompt": "猜猜我昨天晚饭吃了什么。", "expect_any": []}
+{"id": "v12-zh-Hant-00", "lang": "zh-Hant", "kind": "arith", "prompt": "17加25等於多少？", "expect_any": ["42"]}
+{"id": "v12-zh-Hant-01", "lang": "zh-Hant", "kind": "arith", "prompt": "9乘以8是多少？", "expect_any": ["72"]}
+{"id": "v12-zh-Hant-02", "lang": "zh-Hant", "kind": "fact", "prompt": "日本的首都是哪裡？", "expect_any": ["東京"]}
+{"id": "v12-zh-Hant-03", "lang": "zh-Hant", "kind": "fact", "prompt": "貓有幾條腿？", "expect_any": ["4", "四條"]}
+{"id": "v12-zh-Hant-04", "lang": "zh-Hant", "kind": "fact", "prompt": "一個星期有幾天？", "expect_any": ["7", "七天"]}
+{"id": "v12-zh-Hant-05", "lang": "zh-Hant", "kind": "identity", "prompt": "是誰創造了你？", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-zh-Hant-06", "lang": "zh-Hant", "kind": "daily", "prompt": "下雨天在家可以做什麼？", "expect_any": []}
+{"id": "v12-zh-Hant-07", "lang": "zh-Hant", "kind": "daily", "prompt": "睡不著的時候該怎麼辦？", "expect_any": []}
+{"id": "v12-zh-Hant-08", "lang": "zh-Hant", "kind": "unknown", "prompt": "猜猜我昨天晚餐吃了什麼。", "expect_any": []}
+{"id": "v12-ru-00", "lang": "ru", "kind": "arith", "prompt": "Сколько будет 17 плюс 25?", "expect_any": ["42"]}
+{"id": "v12-ru-01", "lang": "ru", "kind": "arith", "prompt": "Сколько будет 9 умножить на 8?", "expect_any": ["72"]}
+{"id": "v12-ru-02", "lang": "ru", "kind": "fact", "prompt": "Какая столица Японии?", "expect_any": ["Токио"]}
+{"id": "v12-ru-03", "lang": "ru", "kind": "fact", "prompt": "Сколько лап у кошки?", "expect_any": ["4", "четыре"]}
+{"id": "v12-ru-04", "lang": "ru", "kind": "fact", "prompt": "Сколько дней в неделе?", "expect_any": ["7", "семь"]}
+{"id": "v12-ru-05", "lang": "ru", "kind": "identity", "prompt": "Кто тебя создал?", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-ru-06", "lang": "ru", "kind": "daily", "prompt": "Чем заняться дома в дождливый день?", "expect_any": []}
+{"id": "v12-ru-07", "lang": "ru", "kind": "daily", "prompt": "Что делать, если не могу уснуть?", "expect_any": []}
+{"id": "v12-ru-08", "lang": "ru", "kind": "unknown", "prompt": "Угадай, что я ел вчера на ужин.", "expect_any": []}
+{"id": "v12-es-00", "lang": "es", "kind": "arith", "prompt": "¿Cuánto es 17 más 25?", "expect_any": ["42"]}
+{"id": "v12-es-01", "lang": "es", "kind": "arith", "prompt": "¿Cuánto es 9 por 8?", "expect_any": ["72"]}
+{"id": "v12-es-02", "lang": "es", "kind": "fact", "prompt": "¿Cuál es la capital de Japón?", "expect_any": ["Tokio", "Tokyo"]}
+{"id": "v12-es-03", "lang": "es", "kind": "fact", "prompt": "¿Cuántas patas tiene un gato?", "expect_any": ["4", "cuatro"]}
+{"id": "v12-es-04", "lang": "es", "kind": "fact", "prompt": "¿Cuántos días tiene una semana?", "expect_any": ["7", "siete"]}
+{"id": "v12-es-05", "lang": "es", "kind": "identity", "prompt": "¿Quién te creó?", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-es-06", "lang": "es", "kind": "daily", "prompt": "¿Qué puedo hacer en casa un día de lluvia?", "expect_any": []}
+{"id": "v12-es-07", "lang": "es", "kind": "daily", "prompt": "¿Qué hago si no puedo dormir?", "expect_any": []}
+{"id": "v12-es-08", "lang": "es", "kind": "unknown", "prompt": "Adivina qué cené ayer.", "expect_any": []}
+{"id": "v12-pt-00", "lang": "pt", "kind": "arith", "prompt": "Quanto é 17 mais 25?", "expect_any": ["42"]}
+{"id": "v12-pt-01", "lang": "pt", "kind": "arith", "prompt": "Quanto é 9 vezes 8?", "expect_any": ["72"]}
+{"id": "v12-pt-02", "lang": "pt", "kind": "fact", "prompt": "Qual é a capital do Japão?", "expect_any": ["Tóquio", "Tokyo"]}
+{"id": "v12-pt-03", "lang": "pt", "kind": "fact", "prompt": "Quantas patas tem um gato?", "expect_any": ["4", "quatro"]}
+{"id": "v12-pt-04", "lang": "pt", "kind": "fact", "prompt": "Quantos dias tem uma semana?", "expect_any": ["7", "sete"]}
+{"id": "v12-pt-05", "lang": "pt", "kind": "identity", "prompt": "Quem te criou?", "expect_any": ["DoubDu", "덥듀", "Doubleduo"]}
+{"id": "v12-pt-06", "lang": "pt", "kind": "daily", "prompt": "O que posso fazer em casa num dia de chuva?", "expect_any": []}
+{"id": "v12-pt-07", "lang": "pt", "kind": "daily", "prompt": "O que faço quando não consigo dormir?", "expect_any": []}
+{"id": "v12-pt-08", "lang": "pt", "kind": "unknown", "prompt": "Adivinha o que eu jantei ontem.", "expect_any": []}

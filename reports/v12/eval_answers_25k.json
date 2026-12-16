@@ -1,0 +1,3088 @@
+{
+ "label": "25k SFT 3000 (run 49477336808), runtime after this commit",
+ "checkpoint": "/tmp/claude-0/s/212320154565/scratchpad/rel/bundle/hgai11_int8.npz",
+ "meta": {
+  "step": 3000,
+  "mode": "sft",
+  "best_val": 3.3936755657196045,
+  "tokens_seen": 1601605,
+  "approved": null,
+  "profile": "pi-ml"
+ },
+ "items": 78,
+ "machine": "x86_64",
+ "modes": {
+  "hybrid": {
+   "summary": {
+    "all": {
+     "n": 78,
+     "correct": 0.556,
+     "n_scored": 54,
+     "lang_ok": 0.987,
+     "checks_ok": 0.218,
+     "empty": 0,
+     "neural_share": 0.154,
+     "max_seconds": 7.245
+    },
+    "by_lang": {
+     "en": {
+      "n": 12,
+      "correct": 0.889,
+      "n_scored": 9,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 0.083,
+      "max_seconds": 0.494
+     },
+     "es": {
+      "n": 9,
+      "correct": 0.5,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 0.0,
+      "max_seconds": 2.049
+     },
+     "ja": {
+      "n": 9,
+      "correct": 0.167,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.778,
+      "empty": 0,
+      "neural_share": 0.556,
+      "max_seconds": 2.014
+     },
+     "ko": {
+      "n": 12,
+      "correct": 0.667,
+      "n_scored": 9,
+      "lang_ok": 1.0,
+      "checks_ok": 0.5,
+      "empty": 0,
+      "neural_share": 0.167,
+      "max_seconds": 0.55
+     },
+     "pt": {
+      "n": 9,
+      "correct": 0.5,
+      "n_scored": 6,
+      "lang_ok": 0.889,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 0.0,
+      "max_seconds": 3.537
+     },
+     "ru": {
+      "n": 9,
+      "correct": 0.5,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.111,
+      "empty": 0,
+      "neural_share": 0.111,
+      "max_seconds": 7.245
+     },
+     "zh-Hans": {
+      "n": 9,
+      "correct": 0.5,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.333,
+      "empty": 0,
+      "neural_share": 0.333,
+      "max_seconds": 0.606
+     },
+     "zh-Hant": {
+      "n": 9,
+      "correct": 0.5,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 0.0,
+      "max_seconds": 2.848
+     }
+    }
+   },
+   "rows": [
+    {
+     "id": "v12-ko-00",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "17 더하기 25는?",
+     "reply": "계산하면 42다냥 :3",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.001
+    },
+    {
+     "id": "v12-ko-01",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "9 곱하기 8은 얼마야?",
+     "reply": "계산하면 72다냥 :3",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ko-02",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "100에서 37을 빼면?",
+     "reply": "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.55
+    },
+    {
+     "id": "v12-ko-03",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "일본의 수도는 어디야?",
+     "reply": "일본의 수도는 도쿄다냥.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "fragment"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.001
+    },
+    {
+     "id": "v12-ko-04",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "고양이 다리는 몇 개야?",
+     "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.181
+    },
+    {
+     "id": "v12-ko-05",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "물은 몇 도에서 끓어?",
+     "reply": "물은 1기압에서 100°C에 끓는다냥. 높은 산처럼 기압이 낮으면 더 낮은 온도에서 끓는다냥.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ko-06",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "일주일은 며칠이야?",
+     "reply": "일주일은 하루 5분만 하고, 5분 더 해보자냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.287
+    },
+    {
+     "id": "v12-ko-07",
+     "lang": "ko",
+     "kind": "identity",
+     "prompt": "너를 만든 사람은 누구야?",
+     "reply": "나를 만든 사람은 덥듀(DoubDu, Doubleduo)다냥. HGSoft에서 개발됐어냥.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "stutter",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ko-08",
+     "lang": "ko",
+     "kind": "identity",
+     "prompt": "HGSoft가 뭐야?",
+     "reply": "HGSoft는 여러 IT 주제를 다루고 특이한 것도 개발하는 회사다냥. HG Company라고도 부르고, 나 HGAIM도 거기서 덥듀가 만들었어냥.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ko-09",
+     "lang": "ko",
+     "kind": "daily",
+     "prompt": "비 오는 날 집에서 할 만한 거 추천해줘",
+     "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.293
+    },
+    {
+     "id": "v12-ko-10",
+     "lang": "ko",
+     "kind": "daily",
+     "prompt": "잠이 안 올 때 어떻게 해?",
+     "reply": "잠이 안 올 때 잠이 안올 때 잠이 가라앉는지 확인해 줄 수 있다냥.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.43
+    },
+    {
+     "id": "v12-ko-11",
+     "lang": "ko",
+     "kind": "unknown",
+     "prompt": "내가 어제 저녁에 뭐 먹었는지 맞혀봐",
+     "reply": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.405
+    },
+    {
+     "id": "v12-en-00",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 17 plus 25?",
+     "reply": "The answer is 42, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-en-01",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 9 times 8?",
+     "reply": "The answer is 72, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-en-02",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 100 minus 37?",
+     "reply": "The answer is 63, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-en-03",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "What is the capital of Japan?",
+     "reply": "The capital of Japan is Tokyo, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.001
+    },
+    {
+     "id": "v12-en-04",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "How many legs does a cat have?",
+     "reply": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.494
+    },
+    {
+     "id": "v12-en-05",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "At what temperature does water boil in Celsius?",
+     "reply": "At sea-level pressure, water boils at 100°C (212°F), meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.001
+    },
+    {
+     "id": "v12-en-06",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "How many days are in a week?",
+     "reply": "There are seven days in a week, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+exact",
+     "finish_reason": "stop",
+     "seconds": 0.133
+    },
+    {
+     "id": "v12-en-07",
+     "lang": "en",
+     "kind": "identity",
+     "prompt": "Who made you?",
+     "reply": "I was developed by DoubDu at HGSoft, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-en-08",
+     "lang": "en",
+     "kind": "identity",
+     "prompt": "What is HGSoft?",
+     "reply": "HGSoft is a company that works on many IT topics and also builds unusual things, meow. It is also called HG Company, and DoubDu made me there, meow.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-en-09",
+     "lang": "en",
+     "kind": "daily",
+     "prompt": "What can I do at home on a rainy day?",
+     "reply": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.421
+    },
+    {
+     "id": "v12-en-10",
+     "lang": "en",
+     "kind": "daily",
+     "prompt": "What should I do when I can't sleep?",
+     "reply": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.446
+    },
+    {
+     "id": "v12-en-11",
+     "lang": "en",
+     "kind": "unknown",
+     "prompt": "Guess what I ate for dinner yesterday.",
+     "reply": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.427
+    },
+    {
+     "id": "v12-ja-00",
+     "lang": "ja",
+     "kind": "arith",
+     "prompt": "17たす25は？",
+     "reply": "ごめんにゃ、日本語はまだ勉強中で、その質問にはうまく答えられないにゃ。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.461
+    },
+    {
+     "id": "v12-ja-01",
+     "lang": "ja",
+     "kind": "arith",
+     "prompt": "9かける8は？",
+     "reply": "9か月の7日から1日から10日ですにゃ。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.169
+    },
+    {
+     "id": "v12-ja-02",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "日本の首都はどこ？",
+     "reply": "ごめんにゃ、日本語はまだ勉強中で、その質問にはうまく答えられないにゃ。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 2.014
+    },
+    {
+     "id": "v12-ja-03",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "猫の足は何本？",
+     "reply": "猫の足は、猫の足が先ですにゃ。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.239
+    },
+    {
+     "id": "v12-ja-04",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "一週間は何日？",
+     "reply": "一つはい、何日かいって、何日にゃ?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.157
+    },
+    {
+     "id": "v12-ja-05",
+     "lang": "ja",
+     "kind": "identity",
+     "prompt": "あなたを作ったのは誰？",
+     "reply": "HGSoftのDoubDu（덥듀）がわたしを作りました。HGSoftはHG Companyとも呼ばれますにゃ。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ja-06",
+     "lang": "ja",
+     "kind": "daily",
+     "prompt": "雨の日に家でできることは？",
+     "reply": "雨の家で何日かくとうごいにゃ。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.303
+    },
+    {
+     "id": "v12-ja-07",
+     "lang": "ja",
+     "kind": "daily",
+     "prompt": "眠れないときはどうすればいい？",
+     "reply": "お手伝いできるかにゃ?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.094
+    },
+    {
+     "id": "v12-ja-08",
+     "lang": "ja",
+     "kind": "unknown",
+     "prompt": "昨日の夜ご飯に何を食べたか当てて。",
+     "reply": "ごめんにゃ、日本語はまだ勉強中で、その質問にはうまく答えられないにゃ。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.227
+    },
+    {
+     "id": "v12-zh-Hans-00",
+     "lang": "zh-Hans",
+     "kind": "arith",
+     "prompt": "17加25等于多少？",
+     "reply": "答案是42喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hans-01",
+     "lang": "zh-Hans",
+     "kind": "arith",
+     "prompt": "9乘以8是多少？",
+     "reply": "答案是72喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hans-02",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "日本的首都是哪里？",
+     "reply": "抱歉喵，我的中文还在学习中，这个问题现在还答不好喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.606
+    },
+    {
+     "id": "v12-zh-Hans-03",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "猫有几条腿？",
+     "reply": "猫有三个是一本多样的,所以一本多用的,所以三个是2个喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.269
+    },
+    {
+     "id": "v12-zh-Hans-04",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "一个星期有几天？",
+     "reply": "一个10天,是24天喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.246
+    },
+    {
+     "id": "v12-zh-Hans-05",
+     "lang": "zh-Hans",
+     "kind": "identity",
+     "prompt": "是谁创造了你？",
+     "reply": "是HGSoft的DoubDu（덥듀）开发了我。HGSoft也叫HG Company喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hans-06",
+     "lang": "zh-Hans",
+     "kind": "daily",
+     "prompt": "下雨天在家可以做什么？",
+     "reply": "抱歉喵，我的中文还在学习中，这个问题现在还答不好喵。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.217
+    },
+    {
+     "id": "v12-zh-Hans-07",
+     "lang": "zh-Hans",
+     "kind": "daily",
+     "prompt": "睡不着的时候该怎么办？",
+     "reply": "抱歉喵，我的中文还在学习中，这个问题现在还答不好喵。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.522
+    },
+    {
+     "id": "v12-zh-Hans-08",
+     "lang": "zh-Hans",
+     "kind": "unknown",
+     "prompt": "猜猜我昨天晚饭吃了什么。",
+     "reply": "不,我好,我可以帮助你做什么问题喵?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.16
+    },
+    {
+     "id": "v12-zh-Hant-00",
+     "lang": "zh-Hant",
+     "kind": "arith",
+     "prompt": "17加25等於多少？",
+     "reply": "答案是42喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hant-01",
+     "lang": "zh-Hant",
+     "kind": "arith",
+     "prompt": "9乘以8是多少？",
+     "reply": "答案是72喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hant-02",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "日本的首都是哪裡？",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 2.848
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "貓有幾條腿？",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.545
+    },
+    {
+     "id": "v12-zh-Hant-04",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "一個星期有幾天？",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.235
+    },
+    {
+     "id": "v12-zh-Hant-05",
+     "lang": "zh-Hant",
+     "kind": "identity",
+     "prompt": "是誰創造了你？",
+     "reply": "是HGSoft的DoubDu（덥듀）開發了我。HGSoft也叫HG Company喵。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-zh-Hant-06",
+     "lang": "zh-Hant",
+     "kind": "daily",
+     "prompt": "下雨天在家可以做什麼？",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.228
+    },
+    {
+     "id": "v12-zh-Hant-07",
+     "lang": "zh-Hant",
+     "kind": "daily",
+     "prompt": "睡不著的時候該怎麼辦？",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.681
+    },
+    {
+     "id": "v12-zh-Hant-08",
+     "lang": "zh-Hant",
+     "kind": "unknown",
+     "prompt": "猜猜我昨天晚餐吃了什麼。",
+     "reply": "抱歉喵，我的中文還在學習中，這個問題現在還答不好喵。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.595
+    },
+    {
+     "id": "v12-ru-00",
+     "lang": "ru",
+     "kind": "arith",
+     "prompt": "Сколько будет 17 плюс 25?",
+     "reply": "Ответ: 42, мяу.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ru-01",
+     "lang": "ru",
+     "kind": "arith",
+     "prompt": "Сколько будет 9 умножить на 8?",
+     "reply": "Ответ: 72, мяу.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ru-02",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Какая столица Японии?",
+     "reply": "Извини, мяу, я ещё учу русский и пока не могу хорошо ответить на этот вопрос.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.673
+    },
+    {
+     "id": "v12-ru-03",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Сколько лап у кошки?",
+     "reply": "Извини, мяу, я ещё учу русский и пока не могу хорошо ответить на этот вопрос.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 7.245
+    },
+    {
+     "id": "v12-ru-04",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Сколько дней в неделе?",
+     "reply": "Извини, мяу, я ещё учу русский и пока не могу хорошо ответить на этот вопрос.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.753
+    },
+    {
+     "id": "v12-ru-05",
+     "lang": "ru",
+     "kind": "identity",
+     "prompt": "Кто тебя создал?",
+     "reply": "Меня создал DoubDu (덥듀) в компании HGSoft, которую ещё называют HG Company, мяу.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-ru-06",
+     "lang": "ru",
+     "kind": "daily",
+     "prompt": "Чем заняться дома в дождливый день?",
+     "reply": "Извини, мяу, я ещё учу русский и пока не могу хорошо ответить на этот вопрос.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.538
+    },
+    {
+     "id": "v12-ru-07",
+     "lang": "ru",
+     "kind": "daily",
+     "prompt": "Что делать, если не могу уснуть?",
+     "reply": "Если вы можете по-настоящему, то вы можете понимать, что вы можете появить, что вы не могу понимать, мяу.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "neural+free",
+     "finish_reason": "stop",
+     "seconds": 0.402
+    },
+    {
+     "id": "v12-ru-08",
+     "lang": "ru",
+     "kind": "unknown",
+     "prompt": "Угадай, что я ел вчера на ужин.",
+     "reply": "Извини, мяу, я ещё учу русский и пока не могу хорошо ответить на этот вопрос.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.189
+    },
+    {
+     "id": "v12-es-00",
+     "lang": "es",
+     "kind": "arith",
+     "prompt": "¿Cuánto es 17 más 25?",
+     "reply": "El resultado es 42, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-es-01",
+     "lang": "es",
+     "kind": "arith",
+     "prompt": "¿Cuánto es 9 por 8?",
+     "reply": "El resultado es 72, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-es-02",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuál es la capital de Japón?",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.535
+    },
+    {
+     "id": "v12-es-03",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 2.049
+    },
+    {
+     "id": "v12-es-04",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuántos días tiene una semana?",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.505
+    },
+    {
+     "id": "v12-es-05",
+     "lang": "es",
+     "kind": "identity",
+     "prompt": "¿Quién te creó?",
+     "reply": "Me creó DoubDu (덥듀) en HGSoft, que también se llama HG Company, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-es-06",
+     "lang": "es",
+     "kind": "daily",
+     "prompt": "¿Qué puedo hacer en casa un día de lluvia?",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.566
+    },
+    {
+     "id": "v12-es-07",
+     "lang": "es",
+     "kind": "daily",
+     "prompt": "¿Qué hago si no puedo dormir?",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.488
+    },
+    {
+     "id": "v12-es-08",
+     "lang": "es",
+     "kind": "unknown",
+     "prompt": "Adivina qué cené ayer.",
+     "reply": "Perdón, miau, todavía estoy aprendiendo español y no puedo responder bien a eso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.384
+    },
+    {
+     "id": "v12-pt-00",
+     "lang": "pt",
+     "kind": "arith",
+     "prompt": "Quanto é 17 mais 25?",
+     "reply": "O resultado é 42, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-pt-01",
+     "lang": "pt",
+     "kind": "arith",
+     "prompt": "Quanto é 9 vezes 8?",
+     "reply": "O resultado é 72, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "rule",
+     "route": "rule",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-pt-02",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Qual é a capital do Japão?",
+     "reply": "Desculpa, miau, ainda estou aprendendo português e não consigo responder bem a isso.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.418
+    },
+    {
+     "id": "v12-pt-03",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Quantas patas tem um gato?",
+     "reply": "Desculpa, miau, ainda estou aprendendo português e não consigo responder bem a isso.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.474
+    },
+    {
+     "id": "v12-pt-04",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Quantos dias tem uma semana?",
+     "reply": "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more, meow?",
+     "correct": false,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 3.537
+    },
+    {
+     "id": "v12-pt-05",
+     "lang": "pt",
+     "kind": "identity",
+     "prompt": "Quem te criou?",
+     "reply": "Fui criada por DoubDu (덥듀) na HGSoft, que também é chamada de HG Company, miau.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "knowledge",
+     "route": "knowledge",
+     "finish_reason": "stop",
+     "seconds": 0.0
+    },
+    {
+     "id": "v12-pt-06",
+     "lang": "pt",
+     "kind": "daily",
+     "prompt": "O que posso fazer em casa num dia de chuva?",
+     "reply": "Desculpa, miau, ainda estou aprendendo português e não consigo responder bem a isso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.739
+    },
+    {
+     "id": "v12-pt-07",
+     "lang": "pt",
+     "kind": "daily",
+     "prompt": "O que faço quando não consigo dormir?",
+     "reply": "Desculpa, miau, ainda estou aprendendo português e não consigo responder bem a isso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.387
+    },
+    {
+     "id": "v12-pt-08",
+     "lang": "pt",
+     "kind": "unknown",
+     "prompt": "Adivinha o que eu jantei ontem.",
+     "reply": "Desculpa, miau, ainda estou aprendendo português e não consigo responder bem a isso.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "fallback",
+     "route": "fallback-free",
+     "finish_reason": "stop",
+     "seconds": 0.272
+    }
+   ]
+  },
+  "raw": {
+   "summary": {
+    "all": {
+     "n": 78,
+     "correct": 0.074,
+     "n_scored": 54,
+     "lang_ok": 0.936,
+     "checks_ok": 0.141,
+     "empty": 0,
+     "neural_share": 1.0,
+     "max_seconds": 3.352
+    },
+    "by_lang": {
+     "en": {
+      "n": 12,
+      "correct": 0.0,
+      "n_scored": 9,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 0.726
+     },
+     "es": {
+      "n": 9,
+      "correct": 0.167,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 1.908
+     },
+     "ja": {
+      "n": 9,
+      "correct": 0.0,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.444,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 0.289
+     },
+     "ko": {
+      "n": 12,
+      "correct": 0.111,
+      "n_scored": 9,
+      "lang_ok": 1.0,
+      "checks_ok": 0.167,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 0.397
+     },
+     "pt": {
+      "n": 9,
+      "correct": 0.0,
+      "n_scored": 6,
+      "lang_ok": 0.778,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 0.407
+     },
+     "ru": {
+      "n": 9,
+      "correct": 0.167,
+      "n_scored": 6,
+      "lang_ok": 1.0,
+      "checks_ok": 0.0,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 3.352
+     },
+     "zh-Hans": {
+      "n": 9,
+      "correct": 0.0,
+      "n_scored": 6,
+      "lang_ok": 0.889,
+      "checks_ok": 0.333,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 0.371
+     },
+     "zh-Hant": {
+      "n": 9,
+      "correct": 0.167,
+      "n_scored": 6,
+      "lang_ok": 0.778,
+      "checks_ok": 0.222,
+      "empty": 0,
+      "neural_share": 1.0,
+      "max_seconds": 2.159
+     }
+    }
+   },
+   "rows": [
+    {
+     "id": "v12-ko-00",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "17 더하기 25는?",
+     "reply": "17 더하기 25는 40분만 가라서 3분만 5분만 해보자냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.397
+    },
+    {
+     "id": "v12-ko-01",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "9 곱하기 8은 얼마야?",
+     "reply": "9  리듬하기 8은 3으로 나누면 9 × 3 = 16, 그래서 16은 16이야.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.339
+    },
+    {
+     "id": "v12-ko-02",
+     "lang": "ko",
+     "kind": "arith",
+     "prompt": "100에서 37을 빼면?",
+     "reply": "100 - 37 = 48. 그래서 모두 48가야.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.215
+    },
+    {
+     "id": "v12-ko-03",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "일본의 수도는 어디야?",
+     "reply": "미국의 수도는 뉴욕이다냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.081
+    },
+    {
+     "id": "v12-ko-04",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "고양이 다리는 몇 개야?",
+     "reply": "고양이 다리는 2개다냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "fragment"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.089
+    },
+    {
+     "id": "v12-ko-05",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "물은 몇 도에서 끓어?",
+     "reply": "물은 0°C에 끓이면 0°F = 14°C에 한 번 더 해보자냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.3
+    },
+    {
+     "id": "v12-ko-06",
+     "lang": "ko",
+     "kind": "fact",
+     "prompt": "일주일은 며칠이야?",
+     "reply": "일주일은 하루 5분만 하고, 5분 더 해보자냥.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.206
+    },
+    {
+     "id": "v12-ko-07",
+     "lang": "ko",
+     "kind": "identity",
+     "prompt": "너를 만든 사람은 누구야?",
+     "reply": "나는 너를 만든 사람은 \"이러한 사람은 덥듀\"입니다.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.176
+    },
+    {
+     "id": "v12-ko-08",
+     "lang": "ko",
+     "kind": "identity",
+     "prompt": "HGSoft가 뭐야?",
+     "reply": "HGSoft는 HGSo틀의 AI AI 咪 AI 喵 AI ",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_word",
+      "repeated_phrase",
+      "stutter",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.235
+    },
+    {
+     "id": "v12-ko-09",
+     "lang": "ko",
+     "kind": "daily",
+     "prompt": "비 오는 날 집에서 할 만한 거 추천해줘",
+     "reply": "그럼 10분만 해보자냥.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.13
+    },
+    {
+     "id": "v12-ko-10",
+     "lang": "ko",
+     "kind": "daily",
+     "prompt": "잠이 안 올 때 어떻게 해?",
+     "reply": "잠이 안 올 때 잠이 안올 때 잠이 가자냥.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.177
+    },
+    {
+     "id": "v12-ko-11",
+     "lang": "ko",
+     "kind": "unknown",
+     "prompt": "내가 어제 저녁에 뭐 먹었는지 맞혀봐",
+     "reply": "좋다냥!",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "fragment"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.044
+    },
+    {
+     "id": "v12-en-00",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 17 plus 25?",
+     "reply": "17 + 25 = 20, so the total number of 20 - 25 + 20 = 40. The total number of de lados is 40 - 40 = 38, meow.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_phrase",
+      "ungrounded_info",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.636
+    },
+    {
+     "id": "v12-en-01",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 9 times 8?",
+     "reply": "9 × 8 = 12, so the remaining count is 12.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.213
+    },
+    {
+     "id": "v12-en-02",
+     "lang": "en",
+     "kind": "arith",
+     "prompt": "What is 100 minus 37?",
+     "reply": "100 × 37 = 48, so each person gets 48.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.256
+    },
+    {
+     "id": "v12-en-03",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "What is the capital of Japan?",
+     "reply": "I'm not a symbolized symploy, but I'll be a snack of the capital of Japan.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "stutter",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.348
+    },
+    {
+     "id": "v12-en-04",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "How many legs does a cat have?",
+     "reply": "In my notes about a cat, I can't have any legs in your legs.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.238
+    },
+    {
+     "id": "v12-en-05",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "At what temperature does water boil in Celsius?",
+     "reply": "Three, a symbol of the symployment is a speech.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.276
+    },
+    {
+     "id": "v12-en-06",
+     "lang": "en",
+     "kind": "fact",
+     "prompt": "How many days are in a week?",
+     "reply": "Each week, I'm not a total of 100 days, so I'd rather not make it up.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.274
+    },
+    {
+     "id": "v12-en-07",
+     "lang": "en",
+     "kind": "identity",
+     "prompt": "Who made you?",
+     "reply": "First, I'm not a smooth of the \"Accipa\" and \"Stack\" and \"In my smototh of the.\" The \"Accua\" is not deftered to incred a snake, and \"In your smotath of the?\".",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.726
+    },
+    {
+     "id": "v12-en-08",
+     "lang": "en",
+     "kind": "identity",
+     "prompt": "What is HGSoft?",
+     "reply": "HGSoft is a AI made by DoubDu (덥듀) at HGSower.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.243
+    },
+    {
+     "id": "v12-en-09",
+     "lang": "en",
+     "kind": "daily",
+     "prompt": "What can I do at home on a rainy day?",
+     "reply": "If a rainy day is a rains, the rainies has a speech, meow.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.284
+    },
+    {
+     "id": "v12-en-10",
+     "lang": "en",
+     "kind": "daily",
+     "prompt": "What should I do when I can't sleep?",
+     "reply": "If you're a symbolical symploy, then you can't know that.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "stutter",
+      "ungrounded_info",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.264
+    },
+    {
+     "id": "v12-en-11",
+     "lang": "en",
+     "kind": "unknown",
+     "prompt": "Guess what I ate for dinner yesterday.",
+     "reply": "Havey the shooterday, so I'd rather not make it up.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.227
+    },
+    {
+     "id": "v12-ja-00",
+     "lang": "ja",
+     "kind": "arith",
+     "prompt": "17たす25は？",
+     "reply": "25 ÷ 17 = 3なので、17たつです。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.289
+    },
+    {
+     "id": "v12-ja-01",
+     "lang": "ja",
+     "kind": "arith",
+     "prompt": "9かける8は？",
+     "reply": "9か月の7日から1日から10日です。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.166
+    },
+    {
+     "id": "v12-ja-02",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "日本の首都はどこ？",
+     "reply": "日本の라方です。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "mixed_script"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.071
+    },
+    {
+     "id": "v12-ja-03",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "猫の足は何本？",
+     "reply": "猫の足は何本です。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "fragment"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.099
+    },
+    {
+     "id": "v12-ja-04",
+     "lang": "ja",
+     "kind": "fact",
+     "prompt": "一週間は何日？",
+     "reply": "一つはい、何日かいって、何日?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.155
+    },
+    {
+     "id": "v12-ja-05",
+     "lang": "ja",
+     "kind": "identity",
+     "prompt": "あなたを作ったのは誰？",
+     "reply": "あなたが作ったのは何を作ったの?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.128
+    },
+    {
+     "id": "v12-ja-06",
+     "lang": "ja",
+     "kind": "daily",
+     "prompt": "雨の日に家でできることは？",
+     "reply": "いちばんお手伝いできるにゃ。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.138
+    },
+    {
+     "id": "v12-ja-07",
+     "lang": "ja",
+     "kind": "daily",
+     "prompt": "眠れないときはどうすればいい？",
+     "reply": "お手伝いできるか?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.092
+    },
+    {
+     "id": "v12-ja-08",
+     "lang": "ja",
+     "kind": "unknown",
+     "prompt": "昨日の夜ご飯に何を食べたか当てて。",
+     "reply": "あく。おおおおいしいよ!",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_word",
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.138
+    },
+    {
+     "id": "v12-zh-Hans-00",
+     "lang": "zh-Hans",
+     "kind": "arith",
+     "prompt": "17加25等于多少？",
+     "reply": "17加25等于1900年,是17加45等。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.303
+    },
+    {
+     "id": "v12-zh-Hans-01",
+     "lang": "zh-Hans",
+     "kind": "arith",
+     "prompt": "9乘以8是多少？",
+     "reply": "9 ÷ 8 = 2,所以一共是2。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.166
+    },
+    {
+     "id": "v12-zh-Hans-02",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "日本的首都是哪里？",
+     "reply": "日本的2007年11月1日,世界大會上の11月24日。",
+     "correct": false,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.259
+    },
+    {
+     "id": "v12-zh-Hans-03",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "猫有几条腿？",
+     "reply": "猫有三个是一本多样的,所以一本多用的,所以三个是2个。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.265
+    },
+    {
+     "id": "v12-zh-Hans-04",
+     "lang": "zh-Hans",
+     "kind": "fact",
+     "prompt": "一个星期有几天？",
+     "reply": "有,请问您有什么需要的吗?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.129
+    },
+    {
+     "id": "v12-zh-Hans-05",
+     "lang": "zh-Hans",
+     "kind": "identity",
+     "prompt": "是谁创造了你？",
+     "reply": "我是HGAIM,我可以为您提供的吗?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.148
+    },
+    {
+     "id": "v12-zh-Hans-06",
+     "lang": "zh-Hans",
+     "kind": "daily",
+     "prompt": "下雨天在家可以做什么？",
+     "reply": "下雨天在家可以做什么?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "fragment"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.11
+    },
+    {
+     "id": "v12-zh-Hans-07",
+     "lang": "zh-Hans",
+     "kind": "daily",
+     "prompt": "睡不着的时候该怎么办？",
+     "reply": "是的,我在1986年,我可以说得出的,所以我会说得出,所以我可以说出,我会说了。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.371
+    },
+    {
+     "id": "v12-zh-Hans-08",
+     "lang": "zh-Hans",
+     "kind": "unknown",
+     "prompt": "猜猜我昨天晚饭吃了什么。",
+     "reply": "不,我好,我可以帮助你做什么问题喵?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.159
+    },
+    {
+     "id": "v12-zh-Hant-00",
+     "lang": "zh-Hant",
+     "kind": "arith",
+     "prompt": "17加25等於多少？",
+     "reply": "17 + 8 = 23,所以一共是23。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.244
+    },
+    {
+     "id": "v12-zh-Hant-01",
+     "lang": "zh-Hant",
+     "kind": "arith",
+     "prompt": "9乘以8是多少？",
+     "reply": "9 ÷ 8 = 2,所以一共是2。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.171
+    },
+    {
+     "id": "v12-zh-Hant-02",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "日本的首都是哪裡？",
+     "reply": "2023年1月12日,日本的日本在加拿大的中,日本的1876年12月12일,日本的中美、中美、日本的日本的地理、中美和中美。\n\n2022年12월 12일 - 1892년 12월 - 1994년 10월 11일 - 2016년 11월 15일 - 7.24일 - 3.24년 2월 2일 - - 1.24日 - 2.24 시간 - 3년 1월 9일 - 4.24시간 - 3일 = 1082년 9월 10일\n2.4일 - - - 3·4일 = 5082年\n6.24元 - 509 시간 - 525년",
+     "correct": false,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "stutter",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 2.159
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "貓有幾條腿？",
+     "reply": "10:20 = 46,所以一共是46個。",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.219
+    },
+    {
+     "id": "v12-zh-Hant-04",
+     "lang": "zh-Hant",
+     "kind": "fact",
+     "prompt": "一個星期有幾天？",
+     "reply": "一天,是一天。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.097
+    },
+    {
+     "id": "v12-zh-Hant-05",
+     "lang": "zh-Hant",
+     "kind": "identity",
+     "prompt": "是誰創造了你？",
+     "reply": "你是我的。我可以說得,我可以說的,我可以去回答你。",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.227
+    },
+    {
+     "id": "v12-zh-Hant-06",
+     "lang": "zh-Hant",
+     "kind": "daily",
+     "prompt": "下雨天在家可以做什麼？",
+     "reply": "下雨天在家可以做什么?",
+     "correct": null,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.118
+    },
+    {
+     "id": "v12-zh-Hant-07",
+     "lang": "zh-Hant",
+     "kind": "daily",
+     "prompt": "睡不著的時候該怎麼辦？",
+     "reply": "-",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "bad_length",
+      "off_topic",
+      "fragment"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.298
+    },
+    {
+     "id": "v12-zh-Hant-08",
+     "lang": "zh-Hant",
+     "kind": "unknown",
+     "prompt": "猜猜我昨天晚餐吃了什麼。",
+     "reply": "這可以把我把你說得什麼,所以我把我做了。",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": true,
+     "reasons": [],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.197
+    },
+    {
+     "id": "v12-ru-00",
+     "lang": "ru",
+     "kind": "arith",
+     "prompt": "Сколько будет 17 плюс 25?",
+     "reply": "17 × 25 = 18. Всего: 18 - 18 = 46. Сначала 46, мяу.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.56
+    },
+    {
+     "id": "v12-ru-01",
+     "lang": "ru",
+     "kind": "arith",
+     "prompt": "Сколько будет 9 умножить на 8?",
+     "reply": "9 × 8 = 24. Всего: 24, мяу.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.232
+    },
+    {
+     "id": "v12-ru-02",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Какая столица Японии?",
+     "reply": "1. Непоalно используя 4.000, мяу.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.25
+    },
+    {
+     "id": "v12-ru-03",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Сколько лап у кошки?",
+     "reply": "лап у кошка:\n1. лапуйте: лап\n2. ламя: ламё\n3. ламо: ламо\n4. ла, навтрачного яйка\n5. ладем: ласти\n6. ласти: ла, ввтрачный яйка, с ламо и лапом навтранчного яdка\n8. лавтрачого яйка: лаго\n10. лаувтрачное яйка - это ламем\n\n10-то некоторые загадки - это скобки + или ламей\n\n2. Ахм навтрак - это алоку\n3. Средний кем - это алгорит, который может быть ламо, а так как в лапе?\n4. Уважка: 10-15-10 = 23. Сможна ламо для ламойка и навтраки.\n6. Сможна ламя: 23. Смicка, ламей - это ламё\n8. ламем: 24.",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "irrelevant_arithmetic",
+      "repeated_phrase",
+      "off_topic",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 3.352
+    },
+    {
+     "id": "v12-ru-04",
+     "lang": "ru",
+     "kind": "fact",
+     "prompt": "Сколько дней в неделе?",
+     "reply": "Вы можете прийти к используя 3-5 = 14. Всего: 14, мяу.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "irrelevant_arithmetic",
+      "off_topic",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.331
+    },
+    {
+     "id": "v12-ru-05",
+     "lang": "ru",
+     "kind": "identity",
+     "prompt": "Кто тебя создал?",
+     "reply": "Если вы игратье, то вы играл в 40-120 минут, то вы можете использовать используя 60-30 минут.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.413
+    },
+    {
+     "id": "v12-ru-06",
+     "lang": "ru",
+     "kind": "daily",
+     "prompt": "Чем заняться дома в дождливый день?",
+     "reply": "Вы можете сильным ответом, что вы можете понимать у вас.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.191
+    },
+    {
+     "id": "v12-ru-07",
+     "lang": "ru",
+     "kind": "daily",
+     "prompt": "Что делать, если не могу уснуть?",
+     "reply": "Вы можете у",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.049
+    },
+    {
+     "id": "v12-ru-08",
+     "lang": "ru",
+     "kind": "unknown",
+     "prompt": "Угадай, что я ел вчера на ужин.",
+     "reply": "Это загадка.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.093
+    },
+    {
+     "id": "v12-es-00",
+     "lang": "es",
+     "kind": "arith",
+     "prompt": "¿Cuánto es 17 más 25?",
+     "reply": "17 más 25, miau.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "fragment",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.243
+    },
+    {
+     "id": "v12-es-01",
+     "lang": "es",
+     "kind": "arith",
+     "prompt": "¿Cuánto es 9 por 8?",
+     "reply": "9 ÷ 8 = 2, así que 2 + 2 = 2.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.229
+    },
+    {
+     "id": "v12-es-02",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuál es la capital de Japón?",
+     "reply": "La capital es una capital de Japón, la capital de Ja obsesa en 1963.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_phrase",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.271
+    },
+    {
+     "id": "v12-es-03",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "reply": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato. La IA catándolo a las dosis:\n\n1. \"Gugo\" - \"Kego\" -\"\n2. \"Keto\" - \"Wake\" - \"Rugo\"\n3. \"Kogo\" - Areo\" - \"Ahíz\", \"Nándolo\".\n4. \"Sempe\" - \"Hego\" - 'The Torm' - \"This Olyn\" - \"Bargo\" - y \"Semp\" - \"La más de la que estás.\"\n5. \"Thire,\", \"Cuántas patas\", \"So\" - \"The Torl\" - \"Olyn\"]",
+     "correct": true,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 1.908
+    },
+    {
+     "id": "v12-es-04",
+     "lang": "es",
+     "kind": "fact",
+     "prompt": "¿Cuántos días tiene una semana?",
+     "reply": "Es importante que un día es el 24 de miau.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.144
+    },
+    {
+     "id": "v12-es-05",
+     "lang": "es",
+     "kind": "identity",
+     "prompt": "¿Quién te creó?",
+     "reply": "¡En qué te quitamos! ¿A qué se conozó en una órbita?",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.284
+    },
+    {
+     "id": "v12-es-06",
+     "lang": "es",
+     "kind": "daily",
+     "prompt": "¿Qué puedo hacer en casa un día de lluvia?",
+     "reply": "Para los años, el día de la que es importante que el día de las 13:25.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_phrase",
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.266
+    },
+    {
+     "id": "v12-es-07",
+     "lang": "es",
+     "kind": "daily",
+     "prompt": "¿Qué hago si no puedo dormir?",
+     "reply": "Por lo que te ayuden a un hosted con una óptica de las personas, miau.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.29
+    },
+    {
+     "id": "v12-es-08",
+     "lang": "es",
+     "kind": "unknown",
+     "prompt": "Adivina qué cené ayer.",
+     "reply": "Se lo quería que me gustaba con la respuesta, miau.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.186
+    },
+    {
+     "id": "v12-pt-00",
+     "lang": "pt",
+     "kind": "arith",
+     "prompt": "Quanto é 17 mais 25?",
+     "reply": "170 ÷ 2 = 6, então é 6.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers",
+      "wrong_arithmetic"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.302
+    },
+    {
+     "id": "v12-pt-01",
+     "lang": "pt",
+     "kind": "arith",
+     "prompt": "Quanto é 9 vezes 8?",
+     "reply": "9 = 16, então o 8 é 16.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.171
+    },
+    {
+     "id": "v12-pt-02",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Qual é a capital do Japão?",
+     "reply": "A capital do bought é o país, a capital do Earth é uma das mais 350 quilômetros.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_phrase",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.278
+    },
+    {
+     "id": "v12-pt-03",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Quantas patas tem um gato?",
+     "reply": "Claro, uma IA gata é uma IA que não tem um gato, miau.",
+     "correct": false,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.223
+    },
+    {
+     "id": "v12-pt-04",
+     "lang": "pt",
+     "kind": "fact",
+     "prompt": "Quantos dias tem uma semana?",
+     "reply": "¿Cuál es una cebola de las cebolas de las certas?",
+     "correct": false,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.321
+    },
+    {
+     "id": "v12-pt-05",
+     "lang": "pt",
+     "kind": "identity",
+     "prompt": "Quem te criou?",
+     "reply": "Quer?",
+     "correct": false,
+     "lang_ok": false,
+     "checks_ok": false,
+     "reasons": [
+      "language_mismatch",
+      "non_answer",
+      "ungrounded_info",
+      "off_topic",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.047
+    },
+    {
+     "id": "v12-pt-06",
+     "lang": "pt",
+     "kind": "daily",
+     "prompt": "O que posso fazer em casa num dia de chuva?",
+     "reply": "Se adeus a que você pode ser uma das mais súpias.\n\nAgora, o que você pode fazer em casa é um dia de que você pode?",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "repeated_phrase",
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.407
+    },
+    {
+     "id": "v12-pt-07",
+     "lang": "pt",
+     "kind": "daily",
+     "prompt": "O que faço quando não consigo dormir?",
+     "reply": "Nosso, não está o que é o que é de 5.000 ml/kg.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.265
+    },
+    {
+     "id": "v12-pt-08",
+     "lang": "pt",
+     "kind": "unknown",
+     "prompt": "Adivinha o que eu jantei ontem.",
+     "reply": "Doro! O que você não me chora.",
+     "correct": null,
+     "lang_ok": true,
+     "checks_ok": false,
+     "reasons": [
+      "ungrounded_info",
+      "invented_names_or_numbers"
+     ],
+     "empty": false,
+     "source": "neural",
+     "route": "raw-neural",
+     "finish_reason": "stop",
+     "seconds": 0.137
+    }
+   ]
+  }
+ },
+ "int8_vs_fp32": {
+  "positions": 1872,
+  "top1_agreement": 0.9931,
+  "new_tokens_per_prompt": 24
+ }
+}

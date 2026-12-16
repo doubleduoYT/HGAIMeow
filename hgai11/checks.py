@@ -236,6 +236,30 @@ def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: f
     return out
 
 
+_SCRIPTS = {"hangul": r"[\uac00-\ud7a3\u3131-\u318e]", "kana": r"[\u3040-\u30ff]", "han": r"[\u3400-\u9fff]",
+            "cyrillic": r"[\u0400-\u04ff]"}
+_ALLOWED = {"ja": {"kana", "han"}, "zh-Hans": {"han"}, "zh-Hant": {"han"}, "ru": {"cyrillic"}, "es": set(), "pt": set()}
+_NAMES_OK = ("덥듀",)  # the developer's Korean name may appear in any language
+
+
+def _foreign_script(text: str, q: str, lang: str) -> bool:
+    """A word in a script the answer language does not use, and the question did not
+    either: Korean inside Japanese ("日本の라方"), Japanese kana inside Chinese, Cyrillic
+    inside Spanish, and so on."""
+    allowed = _ALLOWED.get(lang)
+    if allowed is None:
+        return False
+    t = text
+    for n in _NAMES_OK:
+        t = t.replace(n, "")
+    for name, pat in _SCRIPTS.items():
+        if name in allowed:
+            continue
+        if re.search(pat, t) and not re.search(pat, q):
+            return True
+    return False
+
+
 def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     """The reply must be in the answer language: `lang` when the caller decided it
     (engine: query_lang with the previous turn), else the language of `q`."""
@@ -251,6 +275,8 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
         d = detect_lang(text)
         if d is None or lang_check(text, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
             return ["language_mismatch"]
+        if _foreign_script(text, q, ml):
+            return ["mixed_script"]
         return []
     english_q = (lang == "en") if lang is not None else (bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q))
     if not text or len(text) < 2 or len(text) > 700:

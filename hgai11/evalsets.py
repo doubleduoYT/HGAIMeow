@@ -54,7 +54,16 @@ def protected_texts() -> list[str]:
     """Texts no training row may overlap: evaluation prompts and FLORES-200 (if fetched)."""
     from .skills_eval import prompts
     return (prompts() + regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
-            + flores_texts())
+            + flores_texts() + [r["prompt"] for r in answer_eval()])
+
+
+def answer_eval(path=None) -> list[dict]:
+    """V12 answer-level held-out set: 8 languages, expected answers for arithmetic,
+    facts and identity; daily/unknown items are judged by the checks only."""
+    p = Path(path or BASE / "data" / "eval_v12" / "answers.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def neural_eval_prompts() -> list[str]:
