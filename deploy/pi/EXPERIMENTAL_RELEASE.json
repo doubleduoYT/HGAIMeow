@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-25k-experimental-49477336808-rt2",
-  "previous_release": "v11-pi-ml-25k-experimental-49477336808",
+  "tag": "v11-pi-ml-25k-experimental-49477336808-rt3",
+  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt2",
   "channel": "experimental",
   "model": {
     "run_id": 49477336808,
@@ -9,7 +9,11 @@
     "int8_npz_sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af",
     "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0"
   },
-  "checkpoint": {"step": 3000, "mode": "sft", "profile": "pi-ml"},
+  "checkpoint": {
+    "step": 3000,
+    "mode": "sft",
+    "profile": "pi-ml"
+  },
   "authorization_file": "reports/v11/experimental/49477336808-owner-authorization.json",
-  "note": "Runtime revision 2 of the same owner-authorized experimental model: no torch in serving, int8 kernel, bounded requests, fast routes, multilingual checks, fixed installer/updater. The model bytes are unchanged. Not production-approved; the automatic quality gate failed."
+  "note": "Runtime revision 3 of the same owner-authorized experimental model (model bytes unchanged). Prompt processing in cancellable 16-token chunks with the request deadline checked between chunks; prefix KV cache; prefill path chosen by timing on the device; JSONL streaming (Hybrid: validated sentences only; Raw: experimental token stream); finish_reason (stop/length/deadline/cancelled/repetition); bounded sentence continuation; cancellation on client disconnect; requests without a session id are stateless (no history shared between visitors); new checks (irrelevant arithmetic, prompt copy, incomplete sentence, repeated word, copied reply). Installer: 99-hgaim-experimental.conf drop-in, effective ExecStart and new-PID checks, ping readiness, streaming health check, interrupted-install recovery. Not production-approved; the automatic quality gate failed."
 }

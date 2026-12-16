@@ -80,7 +80,7 @@ jobs:
           git archive HEAD run_hgai11.py hgai11 hgai_core.py hgaim_v14_client.py hgaim_v15_client.py hgaim_v16_client.py \
             hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt \
             knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml \
-            scripts/hgaim_socket_probe.py | tar -x -C bundle
+            scripts/hgaim_socket_probe.py scripts/hgaim_stream_check.py | tar -x -C bundle
           rm -f bundle/hgai11/native/*.so
           cp candidate/checkpoints/hgai11_int8.npz bundle/
           cp deploy/pi/install_experimental.sh bundle/install.sh
@@ -114,11 +114,11 @@ jobs:
         working-directory: bundle
         run: |
           set -euo pipefail
-          cp ../test_v11_pi.py ../test_v11_pi_deploy.py .
+          cp ../test_v11_pi.py ../test_v11_pi_deploy.py ../test_v11_rt3.py .
           mkdir -p deploy/pi
           cp ../deploy/pi/install_experimental.sh ../deploy/pi/hgaim-experimental-update.sh deploy/pi/
-          HGAI_REAL_NPZ="$PWD/hgai11_int8.npz" python -m unittest -v test_v11_pi test_v11_pi_deploy 2>&1 | tee ../tests_x86.txt
-          rm -rf test_v11_pi.py test_v11_pi_deploy.py deploy __pycache__ hgai11/__pycache__ hgai11/native/*.so
+          HGAI_REAL_NPZ="$PWD/hgai11_int8.npz" python -m unittest -v test_v11_pi test_v11_rt3 test_v11_pi_deploy 2>&1 | tee ../tests_x86.txt
+          rm -rf test_v11_pi.py test_v11_pi_deploy.py test_v11_rt3.py deploy __pycache__ hgai11/__pycache__ hgai11/native/*.so
           sha256sum --quiet -c SHA256SUMS
       - name: Serve the bundle with the Pi command line and measure (x86 numbers, not a Pi)
         working-directory: bundle
@@ -129,22 +129,32 @@ jobs:
           python run_hgai11.py bench-np --checkpoint hgai11_int8.npz --new-tokens 48 | tee ../bench_x86.jsonl
           sock="$RUNNER_TEMP/hgaim.sock"
           python -u run_hgai11.py serve --checkpoint hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on \
-            --threads 1 --socket "$sock" --socket-mode 600 --soft-memory-mb 220 --min-free-mb 100 --max-seconds 10 \
-            --max-new-tokens 64 --request-timeout 25 > ../serve_x86.log 2>&1 &
+            --threads 1 --socket "$sock" --socket-mode 600 --soft-memory-mb 220 --min-free-mb 100 --max-seconds 60 \
+            --max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 192 > ../serve_x86.log 2>&1 &
           pid=$!
           trap 'kill $pid 2>/dev/null || true; cat ../serve_x86.log' EXIT
           for _ in $(seq 1 60); do [ -S "$sock" ] && break; sleep 1; done
           test "$(stat -c %a "$sock")" = 600
-          python run_hgai11.py healthcheck --socket "$sock" --format json --timeout 40 --fast-seconds 5 --max-rss-mb 300 \
+          python run_hgai11.py healthcheck --socket "$sock" --format json --timeout 105 --fast-seconds 5 --max-rss-mb 300 \
             --forbid-torch --expect "12*12는?=144" --expect "Gunsaw 개발자는 누구야?=Orsoniks" \
             --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" \
             --open-question "プログラミングの勉強はどう始めればいい？" --open-question "Что за игра ArenaSaw?" \
             --question "너는 누구야?" --question "Who are you?" --question "HGSoft" --question "aaaa" \
             --question "안녕!" --question "Gunsaw 개발자는 누구야?" --question "12*12는?" | tee ../health_x86.json
-          python - <<'PY'
-          import json, platform, subprocess
+          python ../scripts/hgaim_stream_check.py --socket "$sock" --deadline 90 > ../stream_x86.json
+          python - "$sock" <<'PY'
+          import json, platform, subprocess, sys
+          sys.path.insert(0, ".")
+          from hgai11.server import request
+          info = json.loads(request(sys.argv[1], "", fmt="json", extra={"cmd": "info"}))["info"]
+          st = json.load(open("../stream_x86.json"))
           out = {"measured_on": "GitHub Actions x86_64 runner (NOT a Raspberry Pi)", "cpu": subprocess.getoutput("lscpu | grep 'Model name'"),
                  "machine": platform.machine(), "health": json.load(open("../health_x86.json")),
+                 "stream_summary": st["summary"], "stream_rows": st["rows"],
+                 "server": {k: info.get(k) for k in ("rss_mb", "peak_rss_mb", "prefill", "kernel", "runtime_bytes",
+                                                     "sessions", "max_new_tokens", "max_prompt_tokens", "torch_loaded")}
+                           | {"startup_s": info["stats"].get("startup_s"), "max_seconds": info["stats"].get("max_seconds"),
+                              "overruns": info["stats"].get("overruns", 0), "errors": info["stats"]["errors"]},
                  "bench": [json.loads(l) for l in open("../bench_x86.jsonl") if l.strip()],
                  "arm_kernel_check": open("../arm_kernel_check.txt").read()}
           json.dump(out, open("../ci_x86_report.json", "w"), ensure_ascii=False, indent=1)
@@ -164,18 +174,16 @@ jobs:
           cp ci_x86_report.json tests_x86.txt rel/
           (cd rel && sha256sum -- * > ../rel.sums && mv ../rel.sums SHA256SUMS && cat SHA256SUMS)
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >/dev/null 2>&1; then echo "exists: refusing"; exit 1; fi
+          NOTE="$(python -c 'import json;print(json.load(open("deploy/pi/EXPERIMENTAL_RELEASE.json"))["note"])')"
           cat > notes.md <<EOF
           Experimental runtime revision of the **owner-authorized** pi-ml 25k model (run 49477336808, artifact 16899812724).
           The model file is byte-identical to the one in v11-pi-ml-25k-experimental-49477336808 (sha256 ${{ steps.m.outputs.npz_sha }}).
 
           - **Not production-approved.** The automatic language-quality gate failed; status.json keeps approved=null.
-          - New runtime: no PyTorch import when serving .npz, optional native int8 kernel (numpy fallback), bounded
-            request deadline, instant greeting/identity/arithmetic/reviewed-card answers, multilingual reply checks.
-          - Installer: socket mode 600 supported, versioned staging, backup + exact rollback on failed health check,
-            shared deployment lock with the production updater.
+          - $NOTE
           - ci_x86_report.json: measurements on a GitHub x86 runner, **not** on a Raspberry Pi.
 
           Install on the Pi (opt-in): see enable_experimental_autoupdate_v2.sh. Existing releases are unchanged.
           EOF
           gh release create "$tag" rel/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "HGAIM V11 pi-ml 25k experimental - runtime rev 2 (not production-approved)" --notes-file notes.md
+            --title "HGAIM V11 pi-ml 25k experimental - runtime rev ${tag##*-rt} (not production-approved)" --notes-file notes.md
