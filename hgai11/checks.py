@@ -409,6 +409,20 @@ def last_sentence_end(text: str) -> int:
     return best
 
 
+# Defects of form: the reply is empty, cut off, repeated, copied, in the wrong language or
+# script, or does arithmetic nobody asked for. These never depend on what the answer says.
+FORM_DEFECTS = frozenset({"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
+                          "repeated_phrase", "repeated_sentence", "repeated_word", "stutter", "incomplete_sentence",
+                          "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles",
+                          "punctuation_run", "malformed_english", "deadline", "cancelled", "context_full", "length"})
+# Guarded Neural rejects a reply with a form defect or one that does not answer the
+# question (off topic, a definition invented for a fragment, low confidence). The
+# grounding heuristics (ungrounded_info, invented_names_or_numbers, card coverage) are
+# reported but not enforced: with no knowledge cards they also flag correct answers.
+GUARD_REJECT = FORM_DEFECTS | {"off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
+                               "intent_mismatch", "non_answer", "fragment", "low_confidence", "bad_length"}
+
+
 def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
                 logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4,
                 lang: str | None = None, finish_reason: str | None = None) -> CheckResult:

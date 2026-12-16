@@ -14,7 +14,7 @@ after `idle` seconds without new bytes. By default the connection is closed
 after the reply (one request per connection); `--keep-alive` serves several
 newline-delimited requests on one connection.
 
-Streaming (JSON only): {"prompt": "Hello", "mode": "hybrid" | "raw", "stream": true}
+Streaming (JSON only): {"prompt": "Hello", "mode": "hybrid" | "raw" | "guarded", "stream": true}
 is answered with JSON lines (each one length-prefixed under length framing):
   {"delta": "Hello", "done": false, "source": "neural", ...}
   {"done": true, "reply": "Hello there!", "finish_reason": "stop", ...}
@@ -204,7 +204,9 @@ class HGAIServer:
         """-> (reply, extra). on_delta(text, source, validated) streams the reply (see the
         module doc); without it the reply comes back whole, as before."""
         received = received if received is not None else time.monotonic()
-        mode = "raw" if str(mode or "").lower() in ("raw", "raw-neural", "neural") else "hybrid"
+        m = str(mode or "").lower()
+        mode = ("raw" if m in ("raw", "raw-neural", "neural") else
+                "guarded" if m in ("guarded", "guarded-neural") else "hybrid")
         if control in ("ping", "health", "healthcheck"):
             return "pong", {"status": "ok"}
         if control == "info":
@@ -265,6 +267,10 @@ class HGAIServer:
             self._memory_guard()
             extra = {"route": tr.get("route"), "source": tr.get("source"), "seconds": tr.get("seconds"),
                      "mode": mode, "finish_reason": tr.get("finish_reason", "stop")}
+            if mode == "guarded":
+                extra["validated"] = tr.get("validated", False)
+                extra["attempts"] = [{k: a[k] for k in ("temperature", "finish_reason", "rejected", "seconds")}
+                                     for a in tr.get("attempts", [])]
             for k in ("fallback_reason", "checks"):
                 if tr.get(k):
                     extra[k] = tr[k]

@@ -37,7 +37,7 @@ from .checks import check_reply, ko_stems, salient  # noqa: F401  (re-exported f
 from .corpus import BASE_DIR, _strip_nyang
 from .identity import identity_answer, normalize_self_name
 from .knowledge import KnowledgeIndex
-from .langs import INTENT_REPLIES, LIMITED, cat_style, intent_of, query_lang, system_prompt, to_variant
+from .langs import INTENT_REPLIES, LIMITED, UNKNOWN, cat_style, intent_of, query_lang, system_prompt, to_variant
 from .sft_data import card_line, light_nyang
 from .tokenizer import Tokenizer
 
@@ -76,6 +76,8 @@ def answer_source(trace: dict) -> str:
     route = trace.get("route", "")
     if route.startswith("neural") or route == "raw-neural":
         return "neural"
+    if route == "guarded-abstain":
+        return "abstain"
     if route in ("rule", "abstain"):
         return "rule"
     if route == "knowledge" or trace.get("fallback") == "card":
@@ -564,6 +566,9 @@ class HGAIEngineV11:
         receives only validated text: the finished reply, segment by segment.
         mode "raw": the model's own reply, unchecked (experimental, for diagnosis);
         on_delta receives tokens as they are generated.
+        mode "guarded" (experimental): the model's own reply, checked; at most one retry;
+        an honest "I don't know" when both attempts fail. No rules or knowledge cards
+        answer for the model. on_delta receives only the validated reply.
         cancel(): returns True when the client is gone; generation stops early."""
         trace = trace if trace is not None else {}
         self._deadline = deadline
@@ -573,6 +578,8 @@ class HGAIEngineV11:
         try:
             if mode == "raw":
                 out = self._reply_raw(user, temperature, max_new_tokens or self.max_new_tokens, trace, on_delta)
+            elif mode == "guarded":
+                out = self._reply_guarded(user, temperature, max_new_tokens or self.max_new_tokens, trace)
             else:
                 out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
                 # The delivered Hybrid reply is complete ("stop"). When a neural attempt was
@@ -724,6 +731,59 @@ class HGAIEngineV11:
         self.history = (self.history + [(q, text)])[-8:]
         return text
 
+    GUARD_RETRY_TEMPERATURE = 0.3
+
+    def _reply_guarded(self, user, temperature, max_new_tokens, trace):
+        """Guarded Neural: neural first, validated (language, relevance, repetition,
+        completeness), one bounded retry at a lower temperature, then an honest abstention.
+        Never substitutes a rule, card or stored answer. trace["attempts"] lists each
+        attempt's reasons; trace["validated"] says whether the reply passed."""
+        from .checks import GUARD_REJECT
+        q = clean_text(user)
+        lang = query_lang(q, self.last_lang) if q else (self.last_lang or "ko")
+        trace.update(lang=lang, attempts=[], validated=False)
+        abstain = UNKNOWN.get(lang, UNKNOWN["en"])
+        if not q or self.backend is None:
+            trace.update(route="guarded-abstain", finish_reason="stop",
+                         fallback_reason="empty_input" if not q else "model_unavailable")
+            return abstain
+        system = self._system_koen(lang) if lang in ("ko", "en") else system_prompt(lang, self.profile)
+        hist = " ".join(u + " " + a for u, a in self.history[-4:])
+        temps = [temperature, min(temperature, self.GUARD_RETRY_TEMPERATURE)]
+        for i, temp in enumerate(temps):
+            if i and self._deadline is not None:
+                # Retry only when the first attempt's time fits again before the deadline.
+                spent = trace["attempts"][-1]["seconds"]
+                if self._deadline - time.monotonic() < spent + getattr(self, "fallback_reserve", 0.0):
+                    trace["fallback_reason"] = "deadline"
+                    break
+            if self._cancel is not None and self._cancel():
+                trace["fallback_reason"] = "cancelled"
+                break
+            t0 = time.monotonic()
+            text, logp = self._generate(q, [], temp, max_new_tokens, self._deadline, system=system, min_new_tokens=2)
+            finish = (self.last_perf or {}).get("finish_reason", "stop")
+            res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
+                              history_text=hist, finish_reason=finish)
+            rejected = [r for r in res.reasons if r in GUARD_REJECT]
+            if "fragment" in rejected and set(re.findall(r"\d+", text)) - set(re.findall(r"\d+", q)):
+                rejected.remove("fragment")  # a short numeric answer ("12 + 30 = 42.") is not a fragment
+            trace["attempts"].append({"temperature": temp, "finish_reason": finish, "reasons": res.reasons,
+                                      "rejected": rejected, "seconds": round(time.monotonic() - t0, 3)})
+            if text.strip() and not rejected:
+                trace.update(route="neural-guarded", validated=True, finish_reason="stop", checks=res.reasons,
+                             retried=i > 0)
+                self.history = (self.history + [(q, text)])[-8:]
+                return text
+            if finish in ("cancelled", "deadline"):
+                trace["fallback_reason"] = finish
+                break
+        trace.setdefault("fallback_reason", "validation_failed")
+        trace.update(route="guarded-abstain", finish_reason="stop",
+                     checks=trace["attempts"][-1]["reasons"] if trace["attempts"] else [])
+        self.history = (self.history + [(q, abstain)])[-8:]
+        return abstain
+
     def _reply_ml(self, q, lang, temperature, max_new_tokens, trace):
         """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
         hand-written reply in that language -> a short honest reply in that language."""
@@ -797,4 +857,4 @@ class HGAIEngineV11:
                 "card_direct": self.card_direct, "max_prompt_tokens": self.max_prompt_tokens,
                 "continue_tokens": self.continue_tokens,
                 "prefill": getattr(self.model, "prefill_calibration", None),
-                "modes": ["hybrid", "raw"], "streaming": True}
+                "modes": ["hybrid", "raw", "guarded"], "streaming": True}

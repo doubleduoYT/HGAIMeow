@@ -245,6 +245,84 @@ class EngineModes(unittest.TestCase):
         self.assertEqual(e._budget(10, 100), 10)
 
 
+class SeqStreamBackend(FakeStreamBackend):
+    """Each generate() call returns the next text: a first attempt and its retry."""
+
+    def __init__(self, texts):
+        super().__init__(texts[0])
+        self.texts = list(texts)
+
+    def generate(self, prompt, stop, max_new_tokens, temperature, seed, **kw):
+        self.text = self.texts[min(len(self.calls), len(self.texts) - 1)]
+        self.temps = getattr(self, "temps", []) + [temperature]
+        return super().generate(prompt, stop, max_new_tokens, temperature, seed, **kw)
+
+
+def guarded_engine(texts, **kw):
+    e = pi.engine_with(SeqStreamBackend(texts), **kw)
+    e.tok = ByteTok()
+    e.stop = {0}
+    return e
+
+
+class GuardedMode(unittest.TestCase):
+    def test_valid_first_attempt_is_returned_unchanged(self):
+        e = guarded_engine(["Cats sleep a lot because they hunt at dawn and dusk."])
+        deltas, tr = [], {}
+        r = e.reply("Why do cats sleep so much?", mode="guarded", trace=tr, on_delta=deltas.append)
+        self.assertEqual(r, "Cats sleep a lot because they hunt at dawn and dusk.")
+        self.assertEqual("".join(deltas), r)
+        self.assertEqual(tr["route"], "neural-guarded")
+        self.assertEqual(tr["source"], "neural")
+        self.assertTrue(tr["validated"])
+        self.assertEqual(len(tr["attempts"]), 1)
+        self.assertFalse(tr["retried"])
+
+    def test_one_retry_at_lower_temperature(self):
+        e = guarded_engine(["3+4=7이다냥.", "고양이는 하루에 열두 시간 넘게 잔다냥."])
+        tr = {}
+        r = e.reply("고양이는 얼마나 자?", mode="guarded", trace=tr, temperature=0.8)
+        self.assertEqual(r, "고양이는 하루에 열두 시간 넘게 잔다냥.")
+        self.assertTrue(tr["retried"])
+        self.assertEqual(e.backend.temps[0], 0.8)
+        self.assertLessEqual(e.backend.temps[1], 0.3)
+        self.assertTrue(tr["attempts"][0]["rejected"])
+
+    def test_abstains_honestly_after_two_failures(self):
+        from hgai11.langs import UNKNOWN
+        e = guarded_engine(["3+4=7이다냥.", "5+5=10이다냥.", "고양이는 잔다냥."])
+        tr = {}
+        r = e.reply("오늘 저녁에 뭐 하면 좋을까?", mode="guarded", trace=tr)
+        self.assertEqual(r, UNKNOWN["ko"])
+        self.assertEqual(len(e.backend.calls), 2)  # never more than one retry
+        self.assertEqual(tr["route"], "guarded-abstain")
+        self.assertEqual(tr["source"], "abstain")
+        self.assertEqual(tr["fallback_reason"], "validation_failed")
+        self.assertFalse(tr["validated"])
+
+    def test_no_rule_or_card_answers_for_the_model(self):
+        # Hybrid would answer this with the calculator; Guarded uses only the model.
+        e = guarded_engine(["12 + 30 = 42."])
+        tr = {}
+        r = e.reply("What is 12 + 30?", mode="guarded", trace=tr)
+        self.assertEqual(r, "12 + 30 = 42.")
+        self.assertEqual(tr["route"], "neural-guarded")
+
+    def test_server_maps_guarded_and_reports_metadata(self):
+        from hgai11.server import HGAIServer
+        d = tempfile.mkdtemp()
+        e = guarded_engine(["3+4=7이다냥.", "고양이는 하루에 열두 시간 넘게 잔다냥."])
+        srv = HGAIServer(e, Path(d) / "s.sock", socket_mode=0o600, request_timeout=10.0, log=lambda *_: None)
+        reply, extra = srv.handle_text("고양이는 얼마나 자?", mode="guarded-neural")
+        self.assertEqual(extra["mode"], "guarded")
+        self.assertTrue(extra["validated"])
+        self.assertEqual(len(extra["attempts"]), 2)
+        self.assertIn("rejected", extra["attempts"][0])
+        reply, extra = srv.handle_text("고양이는 얼마나 자?", mode="unknown-mode")
+        self.assertEqual(extra["mode"], "hybrid")  # unknown modes never become raw or guarded
+        self.assertIn("guarded", e.info()["modes"])
+
+
 class ServerStreaming(unittest.TestCase):
     def setUp(self):
         from hgai11.server import HGAIServer

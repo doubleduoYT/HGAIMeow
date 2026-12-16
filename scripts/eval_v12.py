@@ -13,6 +13,7 @@ Metrics per mode and language:
   checks_ok     reply passes the quality checks (for Raw: how often the bare model would pass)
   empty         empty replies (must be 0)
   neural_share  Hybrid only: answers that came from the model
+  abstain_share Guarded only: honest "I don't know" replies after validation failed
 """
 from __future__ import annotations
 
@@ -34,10 +35,7 @@ from hgai11.answerscore import score  # noqa: E402
 # Defects of form that make an otherwise right answer not count as strict. The Hybrid
 # gate's content heuristics (ungrounded_info, invented_names_or_numbers, off_topic, ...)
 # are not used here: they also flag correct short answers ("The answer is 42").
-FORM_DEFECTS = {"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
-                "repeated_phrase", "repeated_sentence", "repeated_word", "stutter", "incomplete_sentence",
-                "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles", "punctuation_run",
-                "malformed_english", "deadline", "cancelled", "context_full", "length"}
+from hgai11.checks import FORM_DEFECTS  # noqa: E402  (shared with Guarded Neural)
 
 
 def correct(reply: str, expect) -> bool | None:
@@ -95,6 +93,7 @@ def summarize(rows):
                 "stop_rate": round(sum(r["finish_reason"] == "stop" for r in rs) / len(rs), 3), "lang_ok": round(sum(r["lang_ok"] for r in rs) / len(rs), 3),
                 "checks_ok": round(sum(r["checks_ok"] for r in rs) / len(rs), 3), "empty": sum(r["empty"] for r in rs),
                 "neural_share": round(sum(r["source"] == "neural" for r in rs) / len(rs), 3),
+                "abstain_share": round(sum(r["source"] == "abstain" for r in rs) / len(rs), 3),
                 "max_seconds": max(r["seconds"] for r in rs)}
     by_lang, by_set, by_kind = defaultdict(list), defaultdict(list), defaultdict(list)
     for r in rows:
@@ -144,7 +143,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--modes", default="hybrid,raw")
+    ap.add_argument("--modes", default="hybrid,raw,guarded")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--fp32-pt", default=None)
     ap.add_argument("--label", default=None)
