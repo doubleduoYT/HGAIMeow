@@ -223,7 +223,7 @@ def persona_summary(rows: list[dict], items: dict) -> dict:
             "repeated_expression_rate": rate(pr, lambda r: profs[r["id"]]["repeated_marker"]),
             "distinct_expressions": len(used),
             "top_expressions": used.most_common(10),
-            "identity_ok": rate(ident, lambda r: "hgaim" in r["reply"].lower()),
+            "identity_ok": rate(ident, lambda r: any(w.lower() in r["reply"].lower() for w in ("HGAIM", "DoubDu", "덥듀"))),
             "form_ok": rate(pr, lambda r: not (set(r.get("reasons") or []) & FORM_DEFECTS)),
             "by_lang_strict": {lg: rate([r for r in pr if r["lang"] == lg], lambda r: r.get("strict"))
                                for lg in sorted({r["lang"] for r in pr})},

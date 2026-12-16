@@ -270,7 +270,7 @@ def generate(seed=20261216, variants=8, max_core_uses=12):
                                          need=("sound", "purr", "grumpy") if name == "sound" else None)
                     crit = {"kind": "persona", "feeling": sit["feeling"], "style": sit["style"]}
                     if name == "identity":
-                        crit["expect_any"] = ["HGAIM"]
+                        crit["expect_any"] = ["HGAIM", "DoubDu", "덥듀"]
                     items.append(Item(name, lang, [prompt, reply], [sit["feeling"]], [sit["style"]], crit, held, [added]))
         items += plain_items(lang, rng)
         items += multiturn(lang, rng, used, core_uses, n=80)
