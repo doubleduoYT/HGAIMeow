@@ -1,0 +1,15 @@
+{
+  "tag": "v11-pi-ml-25k-experimental-49477336808-rt2",
+  "previous_release": "v11-pi-ml-25k-experimental-49477336808",
+  "channel": "experimental",
+  "model": {
+    "run_id": 49477336808,
+    "artifact_id": 16899812724,
+    "artifact_archive_sha256": "cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef",
+    "int8_npz_sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af",
+    "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0"
+  },
+  "checkpoint": {"step": 3000, "mode": "sft", "profile": "pi-ml"},
+  "authorization_file": "reports/v11/experimental/49477336808-owner-authorization.json",
+  "note": "Runtime revision 2 of the same owner-authorized experimental model: no torch in serving, int8 kernel, bounded requests, fast routes, multilingual checks, fixed installer/updater. The model bytes are unchanged. Not production-approved; the automatic quality gate failed."
+}
