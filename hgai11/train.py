@@ -129,6 +129,20 @@ def check_profile(a: "TrainArgs", ck: dict, tok, where: str):
 
 # ---------------------------------------------------------------- data
 
+def data_identity(meta_path) -> str:
+    """Short id of a packed corpus: its sizes and its validation tokens (cheap to hash)."""
+    prefix = str(meta_path)[:-len(".meta.json")]
+    h = hashlib.sha256()
+    for part in ("train", "val"):
+        p = Path(f"{prefix}.{part}.bin")
+        h.update(f"{part}:{p.stat().st_size if p.exists() else -1};".encode())
+    vp = Path(f"{prefix}.val.bin")
+    if vp.exists():
+        with open(vp, "rb") as f:
+            h.update(f.read(1 << 22))
+    return h.hexdigest()[:16]
+
+
 def check_tokenizer(meta_path, tok):
     """Packed data must come from the model's own tokenizer (pi and pi-ml differ)."""
     p = Path(meta_path)
@@ -388,7 +402,14 @@ def train(a: TrainArgs, status=print):
     if a.mode == "pretrain":
         data = TokenBinData(a.data, block)
         check_tokenizer(data.meta_path, tok)
+        data_id = data_identity(data.meta_path)
+        if ck is not None and ck.get("data_id") != data_id and best < 1e9:
+            # The best validation loss belongs to another validation set: comparing
+            # against it would keep the best-model file at the old weights for ever.
+            status(f"new pretraining data ({ck.get('data_id')} -> {data_id}): best_val {best:.4f} reset")
+            best = 1e9
     else:
+        data_id = None
         data = SFTData(a.data, tok, block, planned_samples=plan_steps * a.batch_size * a.grad_accum,
                        max_epochs=a.max_epochs)
         if data.mix_report:
@@ -435,7 +456,7 @@ def train(a: TrainArgs, status=print):
 
     def checkpoint(final=False, val=None):
         nonlocal last_save
-        extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total,
+        extra = {"mode": a.mode, "best_val": best, "last_val": val, "total_steps": total, "data_id": data_id,
                  "tokens_seen": tokens_seen, "np_rng": rng.bit_generator.state, "train_args": vars(a),
                  "lr_seg_start": seg_start,
                  "tokens_by_lang": data.tokens_by_lang(), "sft_mix": getattr(data, "mix_report", None)}
@@ -500,7 +521,7 @@ def train(a: TrainArgs, status=print):
             if val < best:
                 best = val
                 save_checkpoint(out, model, tok, step, {"mode": a.mode, "best_val": best, "tokens_seen": tokens_seen,
-                                                        "tokens_by_lang": data.tokens_by_lang()})
+                                                        "tokens_by_lang": data.tokens_by_lang(), "data_id": data_id})
             rec = {"step": step, "train_loss": round(last_loss, 4), "val_loss": round(val, 4),
                    "best_val": round(best, 4), "lr": opt.param_groups[0]["lr"],
                    "tokens_seen": tokens_seen, "minutes": round((time.time() - t0) / 60, 2)}

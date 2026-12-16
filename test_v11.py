@@ -170,6 +170,30 @@ class TrainEngineTests(unittest.TestCase):
                                 **common), status=lambda *_: None)
         self.assertTrue(math.isfinite(r_amp["last_loss"]))   # bf16 autocast on CPU trains with fp32 weights
         self.assertEqual(next(load_checkpoint(TMP / "amp.pt")[0].parameters()).dtype, torch.float32)
+        # A finished plan extended on a different corpus: the old best_val belongs to another
+        # validation set and must not block the best-model file from updating.
+        other = TMP / "other"
+        for suf in ("train.bin", "val.bin", "meta.json", "train.lang.bin"):
+            src = Path(f"{TMP / 'pre'}.{suf}")
+            if src.exists():
+                data = src.read_bytes()
+                if suf == "val.bin":
+                    data = data[2:] + data[:2]
+                Path(f"{other}.{suf}").write_bytes(data)
+        ck_before = load_checkpoint(pre.with_name("pre.last.pt"))[2]
+        logs = []
+        old_best = load_checkpoint(pre)[2]
+        hold = TMP / "hold.pt"
+        shutil.copy(pre.with_name("pre.last.pt"), hold.with_name("hold.last.pt"))
+        shutil.copy(pre, hold)
+        ck_hold = torch.load(hold.with_name("hold.last.pt"), weights_only=False)
+        ck_hold["best_val"] = -1.0          # unbeatable on the old data
+        torch.save(ck_hold, hold.with_name("hold.last.pt"))
+        train(TrainArgs(mode="pretrain", data=str(other), out=str(hold), steps=2, resume=True, **common),
+              status=logs.append)
+        self.assertTrue(any("best_val" in m and "reset" in m for m in logs), logs)
+        self.assertEqual(load_checkpoint(hold)[2]["step"], ck_before["step"] + 2)   # best file updated
+        self.assertIsNotNone(old_best)
         pre2 = TMP / "pre2.pt"   # continued pretraining in a new job: --init, new LR plan, tokens carried
         r2b = train(TrainArgs(mode="pretrain", data=str(TMP / "pre"), out=str(pre2), steps=2, init=str(pre), **common),
                     status=lambda *_: None)

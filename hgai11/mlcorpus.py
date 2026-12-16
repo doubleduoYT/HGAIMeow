@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .corpus import BASE_DIR, iter_wiki_dump
 from .dataprep import MinHashDedup, OverlapIndex, Tally, doc_reasons, mask_pii
-from .evalsets import protected_texts
+from .evalsets import protected_answers, protected_texts
 from .langs import LANGS, detect_lang, normalize
 
 
@@ -72,6 +72,8 @@ def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("
     eval_idx = OverlapIndex(stride=1)
     for t in protected_texts():
         eval_idx.add(t)
+    for t in protected_answers():   # website reference answers stay out of pretraining text too
+        eval_idx.add(t)
     sft_idx = sft_answer_index([BASE_DIR / d if not Path(d).is_absolute() else Path(d) for d in sft_dirs])
     dedup = MinHashDedup(seed=seed + 1, max_shingles=400)
     tally = defaultdict(Tally)
@@ -80,6 +82,9 @@ def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("
 
     def offer(text, lang, source, check=True):
         text = normalize(text)
+        if not check and eval_idx.hits(text):   # reviewed local text: exempt from web filters, not from eval
+            tally[source].drop(["overlaps_eval"])
+            return
         if check:
             reasons = doc_reasons(text, lang)
             if not reasons and eval_idx.hits(text):
