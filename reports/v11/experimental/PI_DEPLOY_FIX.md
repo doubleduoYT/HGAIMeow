@@ -76,6 +76,30 @@ Pi measurements will come from the installer itself:
 `/var/lib/hgaim-experimental-update/health-<tag>.json` (RSS, peak, startup, per-question
 seconds, prefill/first-token/tokens-per-second) and `info-<tag>.json`.
 
+### Release rt2 (GitHub Actions, run 49681255031, x86 runner, Intel Xeon Platinum 8573C: not a Pi)
+
+Release `v11-pi-ml-25k-experimental-49477336808-rt2` (prerelease, runtime commit `3d6fda9`):
+- model sha256 `2480e1b9…8f0af`, identical to the previous release
+- `RELEASE.json` keeps `production_approved=false` and `deploy_allowed=false`; `checkpoint_meta.approved=null`
+- `test_v11_pi` + `test_v11_pi_deploy` on the real checkpoint without PyTorch: 29 tests OK
+- ARM kernel under qemu (aarch64 and armv7): OK
+
+Health check with the Pi command line:
+- RSS 120.8 MB after load, peak 142.9 MB
+- startup 0.75 s
+- fast answers 0–6 ms; open questions 0.61–0.75 s
+- native kernel; torch not loaded
+
+`bench-np` on the runner:
+
+| mode | peak RSS | tokens/s |
+|---|---|---|
+| INT8 + native | 90.9 MB | 73 |
+| INT8 + NumPy | 94.5 MB | 101 |
+| FP32 | 165.9 MB | 117 |
+
+The previous release `v11-pi-ml-25k-experimental-49477336808` was not modified.
+
 ## 4. Tests
 
 `test_v11_pi.py` (23 tests: INT8 correctness, FP32/INT8 agreement, no FP32 copies, scratch
