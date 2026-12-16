@@ -138,6 +138,28 @@ _STOPWORDS = {"the", "a", "is", "of", "and", "to", "de", "la", "el", "que", "y",
               "на", "meow", "miau", "мяу"}
 
 
+_CJK_CHAR = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
+_CJK_CLAUSE = re.compile(r"[，,、。；;！!？?：:\n]|所以|然后|而且|但是|でも|ので|から|けど")
+
+
+def clause_repetition(text: str) -> bool:
+    """ja / zh: the same clause said again in other words ("我可以说得出的，所以我会说得出，
+    所以我可以说出，我会说了"). The word-based checks do not see this: CJK text has no
+    spaces. Two or more clauses that share at least half their characters with an
+    earlier clause. Code blocks are ignored."""
+    text = re.sub(r"```.*?(?:```|$)", " ", text, flags=re.S)
+    if len(_CJK_CHAR.findall(text)) < 8:
+        return False
+    clauses = [set(re.sub(r"[\s\W_]", "", c)) for c in _CJK_CLAUSE.split(text)]
+    clauses = [c for c in clauses if len(c) >= 3 and sum(bool(_CJK_CHAR.match(x)) for x in c) >= 2]
+    seen, dup = [], 0
+    for c in clauses:
+        if any(len(c & p) / len(c | p) >= 0.5 for p in seen):
+            dup += 1
+        seen.append(c)
+    return dup >= 2
+
+
 def repetition_reasons(text: str) -> list[str]:
     out = []
     if _dominant_unit(text):
@@ -153,6 +175,8 @@ def repetition_reasons(text: str) -> list[str]:
         out.append("repeated_phrase")
     if re.search(r"(.{3,20}?)\1\1", text):
         out.append("repeated_chars")
+    if clause_repetition(text):
+        out.append("repeated_clause")
     # "Gunsaw는 Gunsaw를", "나비는 나비야": the same word restarted right away.
     for a, b in zip(words, words[1:]):
         if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
@@ -412,8 +436,8 @@ def last_sentence_end(text: str) -> int:
 # Defects of form: the reply is empty, cut off, repeated, copied, in the wrong language or
 # script, or does arithmetic nobody asked for. These never depend on what the answer says.
 FORM_DEFECTS = frozenset({"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
-                          "repeated_phrase", "repeated_sentence", "repeated_word", "stutter", "incomplete_sentence",
-                          "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles",
+                          "repeated_phrase", "repeated_sentence", "repeated_word", "repeated_clause", "stutter",
+                          "incomplete_sentence", "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles",
                           "punctuation_run", "malformed_english", "deadline", "cancelled", "context_full", "length"})
 # Guarded Neural rejects a reply with a form defect or one that does not answer the
 # question (off topic, a definition invented for a fragment, low confidence). The

@@ -2,6 +2,9 @@
 import json
 import re
 import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
 
 from hgai11.answerscore import list_items, numbers, run_reply_code, score
 from hgai11.evalsets import protected_texts, skills_eval_items, web_eval
@@ -130,6 +133,29 @@ class CorpusFilters(unittest.TestCase):
         self.assertFalse(date_heavy(prose))
         self.assertIn("date_heavy", quality_reasons(chron * 3, min_chars=10))
 
+
+
+class ClauseRepetition(unittest.TestCase):
+    def test_paraphrased_clauses_in_cjk(self):
+        from hgai11.checks import check_reply, clause_repetition
+        bad = "是的，我在1986年，我可以说得出的，所以我会说得出，所以我可以说出，我会说了。"
+        self.assertTrue(clause_repetition(bad))
+        self.assertIn("repeated_clause", check_reply("你会说中文吗？", bad, lang="zh-Hans").reasons)
+
+    def test_normal_replies_and_code_pass(self):
+        from hgai11.checks import clause_repetition
+        for good in ("猫是一种小型哺乳动物，喜欢睡觉，也很会抓老鼠。",
+                     "日本の首都は東京です。人口が多く、交通も便利です。",
+                     "犬、猫、鳥、魚、馬。",
+                     "可以這樣寫： ```python\ntotal = 0\nfor i in range(1, 7 + 1):\n    total += i\nprint(total)\n``` 執行結果： 28",
+                     "先算 5 × 5 = 25，再算 25 + 3 = 28，所以答案是28。"):
+            self.assertFalse(clause_repetition(good), good)
+
+    def test_held_out_references_are_not_flagged(self):
+        from hgai11.checks import clause_repetition
+        rows = [json.loads(l) for l in (ROOT / "data/eval_v12/heldout_skills.jsonl").open(encoding="utf-8")]
+        flagged = [r["id"] for r in rows if r.get("reference") and clause_repetition(r["reference"])]
+        self.assertEqual(flagged, [])
 
 if __name__ == "__main__":
     unittest.main()
