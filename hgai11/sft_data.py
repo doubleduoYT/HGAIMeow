@@ -360,6 +360,16 @@ for _t in TASK_FAMILIES:
 FAMILY["hgaim-gen"] = "hgaim-gen"
 ML_MIX = {k: v * .88 for k,v in ML_MIX.items()} | {"hgaim-gen": .12}
 
+# V12 skill dialogues (hgai11/gen/v12.py): one family per category. With v12=True the
+# earlier families keep their relative weights in the remaining share.
+V12_MIX = {"v12-math": 0.10, "v12-instruction": 0.10, "v12-knowledge": 0.03, "v12-identity": 0.02,
+           "v12-uncertainty": 0.04, "v12-translation": 0.03, "v12-programming": 0.03, "v12-multiturn": 0.04,
+           "v12-conversation": 0.01}
+for _k in V12_MIX:
+    FAMILY[_k] = _k
+ML_MIX_V12 = {k: v * (1 - sum(V12_MIX.values())) for k, v in ML_MIX.items()} | V12_MIX
+
+
 def family_of(source: str) -> str:
     if source in FAMILY:
         return FAMILY[source]
@@ -468,7 +478,7 @@ def disjoint_validation(train, val):
 
 def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: dict | None = None,
               max_same_answer: int = 3, max_same_sentence: int = 6, tone: bool = True, with_stats: bool = False,
-              max_oversample: float = 8.0, profile: str = "pi"):
+              max_oversample: float = 8.0, profile: str = "pi", v12: bool = False):
     from .profiles import profile as get_profile
     prof = get_profile(profile)
     rng = random.Random(seed)
@@ -479,7 +489,10 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
         base += ml_dialogue_examples()
         from .gen.build import build
         base.extend(build())
-        mix = mix or ML_MIX
+        if v12:
+            from .gen.v12 import build_v12
+            base.extend(build_v12()[0])
+        mix = mix or (ML_MIX_V12 if v12 else ML_MIX)
     # Evaluation prompts never appear in training (free-chat and multilingual held-out sets).
     from .evalsets import protected_texts, flores_texts
     base, eval_overlap = remove_eval_overlap(base, protected_texts() if prof["ml_dialogues"] else None)
@@ -488,10 +501,20 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
         idx = OverlapIndex(stride=1)
         for text in flores_texts():
             idx.add(text)
+        from .evalsets import protected_answers
+        for text in protected_answers():  # reference answers of the website regression set
+            idx.add(text)
         before_filter = len(base)
         base = [e for e in base if not any(idx.hits(m["content"]) for m in e["messages"]
                                            if m["role"] == "assistant") and not idx.hits(e.get("context") or "")]
         eval_overlap += before_filter - len(base)
+    if prof["ml_dialogues"]:
+        # the same leakage rule as scripts/leak_audit.py: exact, span, near-duplicate, reference answer
+        from .evalguard import EvalGuard
+        guard = EvalGuard()
+        before_guard = len(base)
+        base = [e for e in base if not guard.messages_reason(e["messages"])]
+        eval_overlap += before_guard - len(base)
     from .chat_format import is_english
     for e in base:  # the project's own ko/en data: label by script (system prompt stays SYSTEM_KO/EN)
         if not e.get("lang"):
@@ -503,7 +526,7 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
                   if int(hashlib.md5(g.encode()).hexdigest()[:8], 16) % 100 < val_pct}
     # Grounded examples stay in training: they test card selection, not memorization.
     held = ("legacy", "concept", "dialogue", "knowledge", "hgaim-ml", "hgaim-gen")
-    is_val = lambda e: e["group"] in val_groups and (e["source"] in held or e["source"].startswith("external-"))
+    is_val = lambda e: e["group"] in val_groups and (e["source"] in held or e["source"].startswith(("external-", "v12-")))
     train = [e for e in base if not is_val(e)]
     val = [e for e in base if is_val(e)]
     if tone:
@@ -512,11 +535,13 @@ def build_sft(seed: int = 0, val_pct: int = 5, stitch_ratio: float = 0.15, mix: 
                 for m in e["messages"]:
                     if m["role"] == "assistant":
                         m["content"] = tone_down(m["content"], rng)
-    train, dropped = cap_repetition(train, max_same_answer, max_same_sentence)
+    # V12 answers are short by design ("Yes", "7", a list): the prompts carry the variety.
+    protect = ("dialogue", "reviewed") + tuple(V12_MIX)
+    train, dropped = cap_repetition(train, max_same_answer, max_same_sentence, protect=protect)
     if profile != "pi-ml":
         train += stitch(train, rng, int(len(train) * stitch_ratio))
     # Stitched conversations reuse sentences; cap again (stitched ones are dropped first).
-    train, dropped2 = cap_repetition(train, max_same_answer + 1, max_same_sentence)
+    train, dropped2 = cap_repetition(train, max_same_answer + 1, max_same_sentence, protect=protect)
     for k, v in dropped2.items():
         dropped[k] = dropped.get(k, 0) + v
     val_overlap = 0

@@ -122,7 +122,7 @@ def cmd_tokaudit(a):
 
 def cmd_sft_data(a):
     from hgai11.sft_data import build_sft, write_jsonl, write_mix
-    train, val, stats, info = build_sft(seed=a.seed, with_stats=True, profile=a.profile)
+    train, val, stats, info = build_sft(seed=a.seed, with_stats=True, profile=a.profile, v12=getattr(a, "v12", False))
     write_jsonl(train, Path(a.out) / "train.jsonl")
     write_jsonl(val, Path(a.out) / "val.jsonl")
     write_mix(a.out, info)
@@ -435,6 +435,7 @@ def main():
     p.add_argument("--out", default="data/build/sft")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--profile", default="pi", choices=["pi", "pi-ml"])
+    p.add_argument("--v12", action="store_true", help="pi-ml: add the checked V12 skill dialogues (hgai11/gen/v12.py)")
     p.set_defaults(fn=cmd_sft_data)
 
     for name, fn, defaults in (("pretrain", cmd_pretrain, dict(data="data/build/pretrain", out="checkpoints/hgai11_pretrain.pt", lr=6e-4, batch_size=16)),
