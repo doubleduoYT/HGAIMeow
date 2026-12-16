@@ -127,7 +127,7 @@ A reply cut mid-sentence by the token limit may continue for up to 48 tokens
 | Real checkpoint, local x86 | `test_v11_pi` 23/23 OK |
 | Deploy sandbox (fake systemd, real server) | 8/8 OK: switch, exact rollback, reinstall, lock, tamper, socket mode, ExecStart override, interrupted install |
 | Release workflow run **49754397796** (commit `84f5e29`), Intel Xeon 6973P-C | 52 tests OK on the real checkpoint (`tests_x86.txt`); ARM aarch64 + armv7 qemu kernel test OK (including rows4) |
-| `HGAI v11 tests` workflow | runs for `ddbe9af` / `84f5e29` / `8068be7` were cancelled by newer pushes (concurrency); see the run for `09354d9` and later |
+| `HGAI v11 tests` workflow | run 49757227274 for `c477a9d` (all runtime, rt3/rt4, deploy and V12 data tests): **success**; runs for `ddbe9af` / `84f5e29` / `8068be7` / `09354d9` were cancelled by newer pushes (concurrency) |
 
 ## 4. Measurements (x86, not the Pi)
 
