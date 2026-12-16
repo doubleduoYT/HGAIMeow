@@ -157,7 +157,7 @@ jobs:
         if: needs.config.outputs.mode != 'eval-only'
         run: |
           test -s "$SFT_DIR/train.jsonl" || { echo "no SFT set $SFT_DIR in the data artifact"; exit 1; }
-          python run_hgai11.py sft --profile pi-ml --data "$SFT_DIR" --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 300 --save-every-minutes 5 --cpu-amp auto
+          python run_hgai11.py sft --profile pi-ml --data "$SFT_DIR" --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 220 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY'
           import json, torch
           c = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
@@ -186,7 +186,7 @@ jobs:
           keep = {k: d.get(k) for k in ("empty_raw_count", "empty_forced_count", "first_stop_count", "mean_first_stop_prob")}
           print("\n```json\n" + json.dumps({"diagnostic": keep, "skills": s}, ensure_ascii=False, indent=2) + "\n```")
           PY
-      - name: Answer-level evaluation (Raw and Hybrid; 78 held-out, website regression, held-out skills) vs the 25k model
+      - name: Answer-level evaluation (Raw, Guarded and Hybrid; 78 held-out, website regression, held-out skills) vs the 25k model
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
