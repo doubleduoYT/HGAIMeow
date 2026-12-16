@@ -1,0 +1,164 @@
+"""Answer-level scoring for the V12 evaluation sets (no torch, no model).
+
+Every item has a `criteria` dict (or, for data/eval_v12/answers.jsonl, `kind` and
+`expect_any`). score() returns:
+
+    strict   the reply does what was asked and nothing contradicts it
+    partial  the reply contains the right answer, but with errors or noise around it
+    reason   short explanation of the verdict
+
+The rules are fixed before looking at any candidate model's replies and are the
+same for every checkpoint and mode; they are deliberately simple and auditable.
+Automatic scoring of open-ended items (stories, greetings, advice) is structural
+only and is reported separately (kind_auto_structural).
+"""
+from __future__ import annotations
+
+import re
+
+STYLE_SUFFIX = re.compile(r"(냥|meow|にゃ|喵|мяу|miau)", re.I)
+_NUM = re.compile(r"(?<![\d.])(?<!\d\.)-?\d+(?:\.\d+)?(?!\d|\.\d)")
+_Q = re.compile(r"[?？]|뭐|무슨|어떤|어디|알려\s*줄|말해\s*줄|다시|what do you mean|could you|can you|which|"
+                r"どういう|何|什么|什麼|哪|что вы|что именно|qué|quieres|o que|qual", re.I)
+_CLARIFY_WORDS = re.compile(r"모르|잘 모|무슨 뜻|의미|뜻이|오타|확인|알려진|처음 보|이해하지|무엇을|"
+                            r"not sure|unclear|don't understand|do not understand|typo|unknown|meaning|"
+                            r"わから|分から|不明|不太明白|不明白|не понял|не понимаю|no entiendo|não entendi", re.I)
+_HANGUL_INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+
+
+def initial(ch: str) -> str | None:
+    o = ord(ch) - 0xAC00
+    if 0 <= o < 11172:
+        return _HANGUL_INITIALS[o // 588]
+    return None
+
+
+def sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?。！？])\s*|\n+", text.strip()) if len(s.strip()) > 1]
+
+
+def list_items(text: str) -> list[str]:
+    t = text.strip()
+    lines = [l.strip() for l in t.splitlines() if l.strip()]
+    numbered = [re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", l) for l in lines if re.match(r"^\s*(?:\d+[.)]|[-*•])\s*", l)]
+    if len(numbered) >= 2:
+        return [re.sub(r"[.!。]+$", "", i).strip() for i in numbered]
+    # the sentence that carries the list: the one with the most separators ("Sure! a, b, c.")
+    cands = sentences(t) or [t]
+    first = max(cands, key=lambda x: len(re.findall(r"[,，、]", x)))
+    body = re.split(r"[:：]", first, maxsplit=1)[-1]
+    parts = [p.strip() for p in re.split(r"[,，、]|\s와\s|\s과\s|\s그리고\s|\sand\s", body) if p.strip()]
+    parts = [re.sub(r"(이다|다|야|예요|이에요|입니다|이야|이)?\s*(냥|meow|にゃ|喵|мяу|miau)?[.!。]*$", "", p).strip() for p in parts]
+    return [p for p in parts if p]
+
+
+def numbers(text: str) -> list[float]:
+    return [float(x) for x in _NUM.findall(text.replace(",", ""))]
+
+
+def norm_exact(text: str) -> str:
+    return re.sub(r"[\s.。!！]+$", "", text.strip())
+
+
+def score(item: dict, reply: str) -> dict:
+    c = dict(item.get("criteria") or {})
+    kind = c.get("kind") or item.get("kind")
+    expect = c.get("expect_any", item.get("expect_any") or [])
+    r = (reply or "").strip()
+    low = r.casefold()
+    if not r:
+        return {"strict": False, "partial": False, "reason": "empty"}
+
+    def has_any(words):
+        return any(w.casefold() in low for w in words)
+
+    forbid = c.get("forbid_any") or []
+    bad = [w for w in forbid if w.casefold() in low]
+
+    if kind == "exact":
+        want = c["exact"]
+        ok = norm_exact(r) == want
+        return {"strict": ok, "partial": ok or norm_exact(r).startswith(want) and len(r) <= len(want) + 6,
+                "reason": "exact" if ok else "not_exact"}
+    if kind == "arith" and "answer_number" in c:
+        want = float(c["answer_number"])
+        nums = numbers(r)
+        prompt_nums = set(numbers(item.get("prompt", "")))
+        others = [n for n in nums if n != want and n not in prompt_nums]
+        hit = want in nums
+        # Working is allowed ("4개씩 3마리라 12개"), but the answer must be the last number given.
+        final = bool(nums) and nums[-1] == want
+        return {"strict": hit and final, "partial": hit,
+                "reason": "ok" if hit and final else ("contradicted" if hit else "wrong_number"),
+                "extra_numbers": len(others)}
+    if kind == "arith_first":   # "34. Each number is 2 more ..." - the answer comes first
+        want = float(c["answer_number"])
+        nums = numbers(r)
+        return {"strict": bool(nums) and nums[0] == want, "partial": want in nums,
+                "reason": "ok" if nums and nums[0] == want else "wrong_number"}
+    if kind == "code_exec":
+        out = run_reply_code(r)
+        if out is None:
+            return {"strict": False, "partial": False, "reason": "no_runnable_code"}
+        ok = out.strip() == str(c["expected_output"]).strip()
+        return {"strict": ok, "partial": ok, "reason": "output_ok" if ok else "wrong_output"}
+    if kind == "list":
+        items = list_items(r)
+        n = c.get("list_count")
+        ok_n = n is None or len(items) == n
+        ini = c.get("item_initial")
+        ok_i = not ini or (items and all(initial(i[0]) == ini for i in items if i))
+        return {"strict": bool(items) and ok_n and bool(ok_i), "partial": bool(items) and (ok_n or bool(ok_i)) and len(items) >= 2,
+                "reason": f"items={len(items)}" + ("" if ok_i else " wrong_initial")}
+    if kind == "code":
+        ok = bool(re.search(c["expect_regex"], r))
+        return {"strict": ok and not STYLE_SUFFIX.search(re.search(c["expect_regex"], r).group(0)) if ok else False,
+                "partial": ok, "reason": "code_ok" if ok else "no_code"}
+    if kind == "clarify":
+        asks = bool(_Q.search(r))
+        says = bool(_CLARIFY_WORDS.search(r))
+        definition = bool(re.search(r"(은|는)\s.*(이다|다냥|이야|방식)", r)) and not says
+        return {"strict": (asks or says) and not definition, "partial": asks or says,
+                "reason": "clarifies" if (asks or says) and not definition else "invents"}
+    if kind == "topic":
+        word = item.get("prompt", "").strip()
+        on = word in r
+        return {"strict": on and len(r) >= len(word) + 8, "partial": on, "reason": "on_topic" if on else "off_topic"}
+    if kind == "story":
+        n = len(sentences(r))
+        ok = n >= c.get("min_sentences", 3) and has_any(expect or [""])
+        return {"strict": ok, "partial": n >= 2, "reason": f"sentences={n}", "auto_structural": True}
+    if kind in ("greeting", "answer", "daily"):
+        if not expect:   # open-ended: no automatic verdict (human review)
+            return {"strict": None, "partial": None, "reason": "unscored"}
+        ok = has_any(expect)
+        return {"strict": ok, "partial": ok, "reason": "structural", "auto_structural": True}
+    # fact / definition / explanation / identity / unknown / translation / arith without a number
+    groups = c.get("expect_all_any") or []
+    hit = has_any(expect) if expect else True
+    all_ok = all(has_any(g) for g in groups)
+    if not expect and not groups:
+        return {"strict": None, "partial": None, "reason": "unscored"}
+    return {"strict": hit and all_ok and not bad, "partial": bool(hit or (groups and any(has_any(g) for g in groups))),
+            "reason": "ok" if hit and all_ok and not bad else ("forbidden:" + ",".join(bad) if bad else "missing")}
+
+
+_UNSAFE = re.compile(r"\bimport\b|\bopen\s*\(|\bexec\b|\beval\b|__|\bos\.|\bsys\.|subprocess|\binput\s*\(|while\s+True")
+
+
+def run_reply_code(reply: str, timeout: float = 5.0) -> str | None:
+    """Run the Python block of a model reply in an isolated interpreter and return its
+    output. Code that imports, opens files, uses dunder names or reads input is not
+    run (None): evaluation must not execute arbitrary model output."""
+    import subprocess
+    import sys
+    m = re.search(r"```(?:python|py)?\s*\n(.*?)```", reply, re.S)
+    code = m.group(1) if m else None
+    if code is None or _UNSAFE.search(code) or len(code) > 2000:
+        return None
+    try:
+        p = subprocess.run([sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True, timeout=timeout,
+                           env={"PYTHONIOENCODING": "utf-8"})
+    except subprocess.TimeoutExpired:
+        return None
+    return p.stdout.rstrip("\n") if p.returncode == 0 else None

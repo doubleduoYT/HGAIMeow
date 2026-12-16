@@ -50,11 +50,43 @@ def flores_texts(path=None) -> list[str]:
     return [v for r in flores_rows(path) for k, v in r.items() if k != "id"]
 
 
-def protected_texts() -> list[str]:
-    """Texts no training row may overlap: evaluation prompts and FLORES-200 (if fetched)."""
+def protected_texts(skills: bool = True) -> list[str]:
+    """Texts no training row may overlap: evaluation prompts and FLORES-200 (if fetched).
+    skills=False leaves out the held-out skill prompts (the V12 generator, which holds
+    them out by construction, compares against everything else)."""
     from .skills_eval import prompts
     return (prompts() + regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
-            + flores_texts() + [r["prompt"] for r in answer_eval()])
+            + flores_texts() + [r["prompt"] for r in answer_eval()] + [r["prompt"] for r in web_eval()]
+            + ([r["prompt"] for r in skills_eval_items()] if skills else []))
+
+
+def skills_eval_items(path=None) -> list[dict]:
+    """Held-out V12 skill items (unseen templates and entities; hgai11/gen/v12.py)."""
+    p = Path(path or BASE / "data" / "eval_v12" / "heldout_skills.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def protected_answers() -> list[str]:
+    """Reference answers of the answer-level sets: no assistant turn may contain them.
+    (The observed wrong website replies are never training targets either: they are
+    only in the evaluation files.)"""
+    return [r["expected"] for r in web_eval() if r.get("expected")]
+
+
+WEB_SETS = ("web_raw_failures_20261216.jsonl", "web_robustness_20261216.jsonl")
+
+
+def web_eval(names=WEB_SETS) -> list[dict]:
+    """Failures observed on the deployed website (Raw Neural, rt4): the 30-question
+    regression set and the robustness fragments. Evaluation only."""
+    rows = []
+    for n in names:
+        p = BASE / "data" / "eval_v12" / n
+        if p.exists():
+            rows += [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return rows
 
 
 def answer_eval(path=None) -> list[dict]:

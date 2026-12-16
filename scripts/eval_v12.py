@@ -28,6 +28,18 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+from hgai11.answerscore import score  # noqa: E402
+
+
+# Defects of form that make an otherwise right answer not count as strict. The Hybrid
+# gate's content heuristics (ungrounded_info, invented_names_or_numbers, off_topic, ...)
+# are not used here: they also flag correct short answers ("The answer is 42").
+FORM_DEFECTS = {"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
+                "repeated_phrase", "repeated_sentence", "repeated_word", "stutter", "incomplete_sentence",
+                "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles", "punctuation_run",
+                "malformed_english", "deadline", "cancelled", "context_full", "length"}
+
+
 def correct(reply: str, expect) -> bool | None:
     if not expect:
         return None
@@ -56,7 +68,14 @@ def run(engine, items, mode, seed):
         reply = engine.reply(it["prompt"], trace=tr, mode=mode, deadline=time.monotonic() + 90)
         dt = time.monotonic() - t
         res = check_reply(it["prompt"], reply, kind="free", lang=it["lang"], finish_reason=tr.get("finish_reason"))
-        rows.append({"id": it["id"], "lang": it["lang"], "kind": it["kind"], "prompt": it["prompt"], "reply": reply,
+        sc = score(it, reply)
+        lok = lang_ok(reply, it["lang"]) or it["kind"] in ("translation", "exact", "code")
+        clean = not (set(res.reasons) & FORM_DEFECTS)
+        rows.append({"id": it["id"], "set": it.get("set", "answers_78"), "lang": it["lang"], "kind": it["kind"],
+                     "prompt": it["prompt"], "reply": reply,
+                     # strict: the answer is right, in the right language, and the reply passes the checks
+                     "strict": None if sc["strict"] is None else bool(sc["strict"] and lok and clean),
+                     "partial": sc["partial"], "score_reason": sc["reason"],
                      "correct": correct(reply, it["expect_any"]), "lang_ok": lang_ok(reply, it["lang"]),
                      "checks_ok": not res.reasons, "reasons": res.reasons, "empty": not reply.strip(),
                      "source": tr.get("source"), "route": tr.get("route"), "finish_reason": tr.get("finish_reason"),
@@ -67,15 +86,24 @@ def run(engine, items, mode, seed):
 def summarize(rows):
     def agg(rs):
         scored = [r for r in rs if r["correct"] is not None]
+        st = [r for r in rs if r.get("strict") is not None]
         return {"n": len(rs), "correct": round(sum(r["correct"] for r in scored) / len(scored), 3) if scored else None,
-                "n_scored": len(scored), "lang_ok": round(sum(r["lang_ok"] for r in rs) / len(rs), 3),
+                "n_scored": len(scored),
+                "strict": round(sum(r["strict"] for r in st) / len(st), 3) if st else None,
+                "partial": round(sum(bool(r["partial"]) for r in st) / len(st), 3) if st else None,
+                "n_strict_scored": len(st),
+                "stop_rate": round(sum(r["finish_reason"] == "stop" for r in rs) / len(rs), 3), "lang_ok": round(sum(r["lang_ok"] for r in rs) / len(rs), 3),
                 "checks_ok": round(sum(r["checks_ok"] for r in rs) / len(rs), 3), "empty": sum(r["empty"] for r in rs),
                 "neural_share": round(sum(r["source"] == "neural" for r in rs) / len(rs), 3),
                 "max_seconds": max(r["seconds"] for r in rs)}
-    by_lang = defaultdict(list)
+    by_lang, by_set, by_kind = defaultdict(list), defaultdict(list), defaultdict(list)
     for r in rows:
         by_lang[r["lang"]].append(r)
-    return {"all": agg(rows), "by_lang": {k: agg(v) for k, v in sorted(by_lang.items())}}
+        by_set[r["set"]].append(r)
+        by_kind[r["kind"]].append(r)
+    return {"all": agg(rows), "by_set": {k: agg(v) for k, v in sorted(by_set.items())},
+            "by_lang": {k: agg(v) for k, v in sorted(by_lang.items())},
+            "by_kind": {k: agg(v) for k, v in sorted(by_kind.items())}}
 
 
 def int8_agreement(npz, pt, prompts, new_tokens=24):
@@ -120,11 +148,15 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--fp32-pt", default=None)
     ap.add_argument("--label", default=None)
+    ap.add_argument("--sets", default="answers,web,skills",
+                    help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases)")
     a = ap.parse_args(argv)
     os.environ.setdefault("HGAI_NO_TORCH", "0" if a.fp32_pt else "1")
     from hgai11.engine import HGAIEngineV11
-    from hgai11.evalsets import answer_eval
-    items = answer_eval()
+    from hgai11.evalsets import answer_eval, skills_eval_items, web_eval
+    items = []
+    for name in a.sets.split(","):
+        items += {"answers": answer_eval, "web": web_eval, "skills": skills_eval_items}[name]()
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=a.seed,
                         max_seconds=60, max_new_tokens=256, max_prompt_tokens=192)
     report = {"label": a.label, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
@@ -133,7 +165,7 @@ def main(argv=None):
         rows = run(eng, items, mode, a.seed)
         report["modes"][mode] = {"summary": summarize(rows), "rows": rows}
         s = report["modes"][mode]["summary"]["all"]
-        print(f"{mode}: correct {s['correct']} lang_ok {s['lang_ok']} checks_ok {s['checks_ok']} empty {s['empty']} "
+        print(f"{mode}: strict {s['strict']} partial {s['partial']} correct {s['correct']} lang_ok {s['lang_ok']} checks_ok {s['checks_ok']} empty {s['empty']} "
               f"neural_share {s['neural_share']}", file=sys.stderr)
     if a.fp32_pt:
         report["int8_vs_fp32"] = int8_agreement(a.checkpoint, a.fp32_pt, [it["prompt"] for it in items])

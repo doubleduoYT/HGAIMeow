@@ -58,6 +58,16 @@ _BOILER = re.compile(r"cookie|javascript|log ?in|sign ?up|subscribe|all rights r
                      r"iniciar sesión|política de privacidad|todos los derechos|fazer login|política de privacidade|"
                      r"todos os direitos", re.I)
 _LETTER = re.compile(r"[^\W\d_]", re.U)
+# Dates and years ("1905년", "6월 25일", "2016年4月", "1873 г.", "March 3, 1905", bare 1000-2099).
+_DATE = re.compile(r"\d{1,4}\s?(?:년|월|일|年|月|日)|\b(?:1[0-9]|20)\d\d\b")
+
+
+def date_heavy(text: str, min_dates: int = 12, per_chars: int = 70) -> bool:
+    """Chronology-style text (lists of years and dates with little prose): the source
+    of replies that wander into unrelated years and dates. A date every `per_chars`
+    characters on average, at least `min_dates` of them."""
+    n = len(_DATE.findall(text))
+    return n >= min_dates and n * per_chars > len(text)
 _TERMINAL = tuple(".!?。！？…\"'”’」』)）]】>》~～") + ("냥", "meow", "miau", "мяу", "喵", "にゃ")
 _KO_END = re.compile(r"(다|요|죠|까|음|함|임|냐|네|지|게|자|라|해|야|어|아)$")
 _CONTEXT_REF = re.compile(r"위 글|위의 글|다음 글|아래 글|주어진 (글|텍스트|문단)|본문에서|the (passage|text|paragraph|article) "
@@ -99,6 +109,8 @@ def quality_reasons(text: str, *, min_chars: int = 20, max_chars: int = 20000, k
             out.append("boilerplate")
         if lines and sum(len(l) < 25 for l in lines) > 0.6 * len(lines) and len(lines) >= 5:
             out.append("boilerplate")
+        if date_heavy(t):
+            out.append("date_heavy")
     return out
 
 
@@ -245,6 +257,7 @@ class OverlapIndex:
         self.n, self.stride = n, stride
         self.keys = set()
         self.short = []
+        self.whole = set()   # very short protected texts ("너는 누구야?"): equal after normalizing
 
     @staticmethod
     def _norm(t: str) -> str:
@@ -255,13 +268,15 @@ class OverlapIndex:
         if len(t) < self.n:
             if whole_if_short and len(t) >= 6:
                 self.short.append(t)
+            elif whole_if_short and len(t) >= 2:
+                self.whole.add(t)
             return
         for i in range(len(t) - self.n + 1):
             self.keys.add(hash(t[i:i + self.n]))
 
     def hits(self, text: str) -> bool:
         t = self._norm(text)
-        if any(s in t for s in self.short):
+        if t in self.whole or any(s in t for s in self.short):
             return True
         if len(t) < self.n:
             return False
@@ -271,7 +286,7 @@ class OverlapIndex:
         return False
 
     def __len__(self):
-        return len(self.keys) + len(self.short)
+        return len(self.keys) + len(self.short) + len(self.whole)
 
 
 def similar_prompt(a: str, b: str, n: int = 3) -> float:
