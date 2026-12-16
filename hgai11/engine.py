@@ -47,7 +47,12 @@ _EMOTICON_NYANG = re.compile(r"((?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU))�
 
 
 def style(text: str, lang: str) -> str:
-    """nyangify, but never glue 냥 onto a trailing emoticon (":3냥", "-w-냥")."""
+    """nyangify, but never glue 냥 onto a trailing emoticon (":3냥", "-w-냥"). A reply
+    that already speaks like a cat (야옹, 갸르릉, (갸웃), *tilts head*, ...) is left as the
+    model wrote it: the personality is learned, not piled on afterwards."""
+    from .persona import find_markers
+    if text and lang in ("ko", "en") and any(k != "emoticon" for _, k, _ in find_markers(text, lang)):
+        return text
     text = _EMOTICON_NYANG.sub(r"\1", text or "")  # v10 fallback replies arrive as ":3냥"
     m = _TAIL_EMOTICON.search(text or "")
     if not m or not m.group(0).strip(" .!?~"):

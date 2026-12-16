@@ -341,6 +341,9 @@ def cat_style(text: str, lang: str) -> str:
     t = (text or "").rstrip()
     if not word or not t or _CAT_ANY.search(t) or t.endswith("```"):
         return text
+    from .persona import find_markers
+    if any(k != "emoticon" for _, k, _ in find_markers(t, lang)):  # "Мур-мур!", "ゴロゴロ": already a cat
+        return text
     i = len(t)
     while i > 0 and t[i - 1] in _END_PUNCT:
         i -= 1

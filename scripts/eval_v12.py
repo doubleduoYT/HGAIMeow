@@ -67,7 +67,9 @@ def run(engine, items, mode, seed):
         dt = time.monotonic() - t
         res = check_reply(it["prompt"], reply, kind="free", lang=it["lang"], finish_reason=tr.get("finish_reason"))
         sc = score(it, reply)
-        lok = lang_ok(reply, it["lang"]) or it["kind"] in ("translation", "exact", "code")
+        crit = it.get("criteria") or {}
+        lok = (lang_ok(reply, it["lang"]) or it["kind"] in ("translation", "exact", "code")
+               or crit.get("exact") is not None or crit.get("json") is not None)
         clean = not (set(res.reasons) & FORM_DEFECTS)
         rows.append({"id": it["id"], "set": it.get("set", "answers_78"), "lang": it["lang"], "kind": it["kind"],
                      "prompt": it["prompt"], "reply": reply,
@@ -147,22 +149,26 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--fp32-pt", default=None)
     ap.add_argument("--label", default=None)
-    ap.add_argument("--sets", default="answers,web,skills",
-                    help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases)")
+    ap.add_argument("--sets", default="answers,web,skills,persona",
+                    help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases), "
+                         "persona (held-out personality items, 8 languages)")
     a = ap.parse_args(argv)
     os.environ.setdefault("HGAI_NO_TORCH", "0" if a.fp32_pt else "1")
     from hgai11.engine import HGAIEngineV11
-    from hgai11.evalsets import answer_eval, skills_eval_items, web_eval
+    from hgai11.evalsets import answer_eval, persona_eval_items, skills_eval_items, web_eval
     items = []
     for name in a.sets.split(","):
-        items += {"answers": answer_eval, "web": web_eval, "skills": skills_eval_items}[name]()
+        items += {"answers": answer_eval, "web": web_eval, "skills": skills_eval_items,
+                  "persona": persona_eval_items}[name]()
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=a.seed,
                         max_seconds=60, max_new_tokens=256, max_prompt_tokens=192)
     report = {"label": a.label, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
               "machine": os.uname().machine, "modes": {}}
     for mode in a.modes.split(","):
         rows = run(eng, items, mode, a.seed)
-        report["modes"][mode] = {"summary": summarize(rows), "rows": rows}
+        from hgai11.persona import persona_summary
+        report["modes"][mode] = {"summary": summarize(rows) | {"persona": persona_summary(rows, {it["id"]: it for it in items})},
+                                 "rows": rows}
         s = report["modes"][mode]["summary"]["all"]
         print(f"{mode}: strict {s['strict']} partial {s['partial']} correct {s['correct']} lang_ok {s['lang_ok']} checks_ok {s['checks_ok']} empty {s['empty']} "
               f"neural_share {s['neural_share']}", file=sys.stderr)

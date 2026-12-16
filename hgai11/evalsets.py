@@ -57,7 +57,7 @@ def protected_texts(skills: bool = True) -> list[str]:
     from .skills_eval import prompts
     return (prompts() + regression_questions() + FREE_PROMPTS_KO + FREE_PROMPTS_EN + [r["prompt"] for r in ml_eval()]
             + flores_texts() + [r["prompt"] for r in answer_eval()] + [r["prompt"] for r in web_eval()]
-            + ([r["prompt"] for r in skills_eval_items()] if skills else []))
+            + ([r["prompt"] for r in skills_eval_items()] + [r["prompt"] for r in persona_eval_items()] if skills else []))
 
 
 def skills_eval_items(path=None) -> list[dict]:
@@ -68,11 +68,20 @@ def skills_eval_items(path=None) -> list[dict]:
     return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
+def persona_eval_items(path=None) -> list[dict]:
+    """Held-out personality items (8 languages; hgai11/gen/persona.py)."""
+    p = Path(path or BASE / "data" / "eval_v12" / "heldout_persona.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
 def protected_answers() -> list[str]:
     """Reference answers of the answer-level sets: no assistant turn may contain them.
     (The observed wrong website replies are never training targets either: they are
     only in the evaluation files.)"""
-    return [r["expected"] for r in web_eval() if r.get("expected")]
+    return ([r["expected"] for r in web_eval() if r.get("expected")]
+            + [r["reference"] for r in persona_eval_items() if r.get("reference")])
 
 
 WEB_SETS = ("web_raw_failures_20261216.jsonl", "web_robustness_20261216.jsonl")

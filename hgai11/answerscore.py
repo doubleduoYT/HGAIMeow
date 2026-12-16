@@ -14,6 +14,7 @@ only and is reported separately (kind_auto_structural).
 """
 from __future__ import annotations
 
+import json
 import re
 
 STYLE_SUFFIX = re.compile(r"(냥|meow|にゃ|喵|мяу|miau)", re.I)
@@ -75,6 +76,8 @@ def score(item: dict, reply: str) -> dict:
     forbid = c.get("forbid_any") or []
     bad = [w for w in forbid if w.casefold() in low]
 
+    if kind == "persona":
+        return persona_score(item, r)
     if kind == "exact":
         want = c["exact"]
         ok = norm_exact(r) == want
@@ -162,3 +165,46 @@ def run_reply_code(reply: str, timeout: float = 5.0) -> str | None:
     except subprocess.TimeoutExpired:
         return None
     return p.stdout.rstrip("\n") if p.returncode == 0 else None
+
+
+def persona_score(item: dict, reply: str) -> dict:
+    """Held-out personality items (hgai11/gen/persona.py).
+
+    style "warm":  strict = at least one cat expression that suits the expected feeling,
+                   not too much character; partial = any cat expression.
+    style "light": strict = at most one expression and not excessive (+ expected facts);
+                   partial = not excessive.
+    style "none":  strict = no cat expression or 냥 at all, and the exact output / JSON /
+                   expected answer when asked; partial = the content without the style.
+    Identity items also need "HGAIM". Language and form defects are judged by the caller."""
+    from .persona import canned, excessive, profile, suits
+    c = item.get("criteria") or {}
+    if canned(reply) and item.get("situation") != "unknown":
+        return {"strict": False, "partial": False, "reason": "canned_abstention"}
+    lang = item.get("lang", "ko")
+    p = profile(reply, lang)
+    too_much = excessive(p, reply)
+    expect = c.get("expect_any") or []
+    facts_ok = not expect or any(w.casefold() in reply.casefold() for w in expect)
+    style = c.get("style")
+    if style == "none":
+        clean = not p["markers"] and not p["nyang"]
+        if c.get("exact") is not None:
+            content = reply.strip() == c["exact"] or norm_exact(reply) == c["exact"]
+        elif c.get("json") is not None:
+            try:
+                content = json.loads(reply.strip().strip("`").removeprefix("json").strip()) == c["json"]
+            except ValueError:
+                content = False
+        else:
+            content = facts_ok
+        return {"strict": clean and content, "partial": content,
+                "reason": "ok" if clean and content else ("styled" if content else "content")}
+    if style == "light":
+        ok = len(p["markers"]) <= 2 and not too_much
+        return {"strict": ok and facts_ok, "partial": ok or facts_ok,
+                "reason": "ok" if ok and facts_ok else ("facts" if ok else "too_much_character")}
+    fit = suits(p, c.get("feeling"))
+    return {"strict": bool(fit) and not too_much and facts_ok, "partial": bool(p["markers"]) or bool(p["nyang"]),
+            "reason": "ok" if fit and not too_much else ("too_much_character" if too_much else
+                                                          "unsuited_expression" if p["markers"] else "no_expression")}

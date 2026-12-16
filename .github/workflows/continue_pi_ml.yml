@@ -153,6 +153,18 @@ jobs:
             cp -a got/. work/
           fi
           ls -la work/checkpoints work/reports
+      - name: Personality SFT set (improved variant) and evaluation-overlap filter (both variants)
+        if: needs.config.outputs.mode == 'pretrain+sft'
+        run: |
+          set -euo pipefail
+          # The data artifact predates the personality set and its held-out benchmark: drop rows
+          # that overlap any evaluation item (both variants), add the versioned personality
+          # dialogues to the improved variant only, then audit again (fatal on any leak).
+          PERSONA=()
+          if [ "${{ matrix.variant }}" = "default" ]; then PERSONA=(--persona data/sft_v12/persona_20261216.jsonl); fi
+          python scripts/merge_persona_sft.py --sft-dir "$SFT_DIR" "${PERSONA[@]}" --out work/reports/persona_merge.json
+          python scripts/leak_audit.py --sft "$SFT_DIR" --out work/reports/leak_audit_sft_final.json
+          python scripts/persona_audit.py --sft "${{ matrix.variant }}=$SFT_DIR/train.jsonl" --out work/reports/persona_audit_sft.json
       - name: SFT (pretrain+sft from the continued pretraining; sft-resume finishes the candidate's unfinished SFT)
         if: needs.config.outputs.mode != 'eval-only'
         run: |

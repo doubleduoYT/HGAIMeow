@@ -103,9 +103,18 @@ class CheckResult:
         return self.ok
 
 
+# Cat sounds that are naturally doubled ("miau miau", "rom-rom", "мур-мур"). Only these
+# words are exempt from the stutter / dominant-word checks.
+CAT_SOUND_WORDS = frozenset({"meow", "mew", "mrrp", "mrow", "nya", "nyaa", "purr", "prrr", "miau", "miu", "mrrr",
+                             "rom", "мяу", "мур", "мурр", "мрр", "мя"})
+
+
 def _dominant_unit(text: str) -> bool:
     """One word (or, in CJK text, one character) makes up most of the reply:
     "猫は猫の猫で猫が猫を…", "the cat the cat cat"."""
+    # Reduplicated words are ordinary CJK ("好好睡", "慢慢来", "ゆっくり"): count a doubled
+    # character once. Longer runs ("猫猫猫猫") still count as repeats.
+    text = re.sub(r"([\u3400-\u9fff])\1(?!\1)", r"\1", text)
     cjk = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]", text)
     if len(cjk) >= 8:
         from collections import Counter
@@ -124,6 +133,7 @@ def _dominant_unit(text: str) -> bool:
             if m >= 4 and 2 * m / len(cjk) > 0.2:
                 return True
     words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿА-Яа-яЁё]{2,}", text)]
+    words = [w for w in words if w not in CAT_SOUND_WORDS]
     if len(words) >= 6:
         from collections import Counter
         w, n = Counter(words).most_common(1)[0]
@@ -179,6 +189,8 @@ def repetition_reasons(text: str) -> list[str]:
         out.append("repeated_clause")
     # "Gunsaw는 Gunsaw를", "나비는 나비야": the same word restarted right away.
     for a, b in zip(words, words[1:]):
+        if a.lower() in CAT_SOUND_WORDS:  # "miau miau", "rom-rom": a cat sound said twice is not a stutter
+            continue
         if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
             out.append("stutter")
             break
@@ -311,7 +323,8 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     english_q = (lang == "en") if lang is not None else (bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q))
     if not text or len(text) < 2 or len(text) > 700:
         return ["bad_length"]
-    if english_q and re.search(r"[가-힣]", text):
+    # The developer's Korean name next to the English one ("DoubDu (덥듀)") is not Korean text.
+    if english_q and re.search(r"[가-힣]", re.sub(r"\(?덥듀\)?", "", text)):
         return ["language_mismatch"]
     if not english_q and not re.search(r"[가-힣]", text):
         return ["language_mismatch"]

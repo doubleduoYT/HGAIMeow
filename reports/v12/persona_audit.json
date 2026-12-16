@@ -1,0 +1,1351 @@
+{
+ "legacy": {
+  "en": {
+   "replies": 172,
+   "any_expression": 0.93,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.023,
+   "excessive": 0.006,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "meow",
+     161
+    ],
+    [
+     ":3",
+     4
+    ]
+   ],
+   "kinds": {
+    "sound": 161,
+    "emoticon": 4
+   }
+  },
+  "ko": {
+   "replies": 12745,
+   "any_expression": 0.486,
+   "nyang_share": 1.0,
+   "danyang_end": 0.868,
+   "emoticon_share": 0.477,
+   "excessive": 0.011,
+   "distinct_expressions": 15,
+   "top": [
+    [
+     ":3",
+     5350
+    ],
+    [
+     "^w^",
+     417
+    ],
+    [
+     "고로롱",
+     104
+    ],
+    [
+     ";w;",
+     99
+    ],
+    [
+     "-w-",
+     91
+    ],
+    [
+     "UwU",
+     68
+    ],
+    [
+     "냥냥",
+     56
+    ],
+    [
+     "OwO",
+     36
+    ]
+   ],
+   "kinds": {
+    "emoticon": 6076,
+    "sound": 59,
+    "purr": 106,
+    "action": 33
+   }
+  }
+ },
+ "sft:old_recipe_25k": {
+  "en": {
+   "replies": 2100,
+   "any_expression": 0.295,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.005,
+   "excessive": 0.002,
+   "distinct_expressions": 5,
+   "top": [
+    [
+     "meow",
+     613
+    ],
+    [
+     ":3",
+     11
+    ],
+    [
+     "purr",
+     2
+    ],
+    [
+     "zoomies",
+     1
+    ],
+    [
+     "stretches",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 613,
+    "emoticon": 11,
+    "action": 2,
+    "purr": 2
+   }
+  },
+  "es": {
+   "replies": 1201,
+   "any_expression": 0.264,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.005,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "miau",
+     312
+    ],
+    [
+     ":3",
+     6
+    ]
+   ],
+   "kinds": {
+    "sound": 312,
+    "emoticon": 6
+   }
+  },
+  "ja": {
+   "replies": 1590,
+   "any_expression": 0.176,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "にゃ",
+     280
+    ]
+   ],
+   "kinds": {
+    "sound": 280
+   }
+  },
+  "ko": {
+   "replies": 4311,
+   "any_expression": 0.023,
+   "nyang_share": 0.65,
+   "danyang_end": 0.45,
+   "emoticon_share": 0.006,
+   "excessive": 0.009,
+   "distinct_expressions": 16,
+   "top": [
+    [
+     "고로롱",
+     47
+    ],
+    [
+     "냥냥",
+     16
+    ],
+    [
+     "냥냥펀치",
+     12
+    ],
+    [
+     ";w;",
+     7
+    ],
+    [
+     "^w^",
+     7
+    ],
+    [
+     "UwU",
+     4
+    ],
+    [
+     ":3",
+     3
+    ],
+    [
+     "미야옹",
+     3
+    ]
+   ],
+   "kinds": {
+    "emoticon": 28,
+    "sound": 19,
+    "purr": 49,
+    "action": 17
+   }
+  },
+  "pt": {
+   "replies": 1208,
+   "any_expression": 0.218,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.004,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "miau",
+     258
+    ],
+    [
+     ":3",
+     5
+    ]
+   ],
+   "kinds": {
+    "sound": 258,
+    "emoticon": 5
+   }
+  },
+  "ru": {
+   "replies": 1039,
+   "any_expression": 0.212,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.003,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "мяу",
+     218
+    ],
+    [
+     ":3",
+     3
+    ]
+   ],
+   "kinds": {
+    "emoticon": 3,
+    "sound": 218
+   }
+  },
+  "zh-Hans": {
+   "replies": 1381,
+   "any_expression": 0.197,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.001,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     272
+    ],
+    [
+     "咪",
+     3
+    ]
+   ],
+   "kinds": {
+    "sound": 275
+   }
+  },
+  "zh-Hant": {
+   "replies": 1227,
+   "any_expression": 0.246,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.001,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     302
+    ],
+    [
+     "咪",
+     3
+    ]
+   ],
+   "kinds": {
+    "sound": 305
+   }
+  }
+ },
+ "sft:v12_skills": {
+  "en": {
+   "replies": 4613,
+   "any_expression": 0.226,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.002,
+   "excessive": 0.001,
+   "distinct_expressions": 5,
+   "top": [
+    [
+     "meow",
+     1038
+    ],
+    [
+     ":3",
+     11
+    ],
+    [
+     "purr",
+     2
+    ],
+    [
+     "stretches",
+     1
+    ],
+    [
+     "zoomies",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 1038,
+    "action": 2,
+    "emoticon": 11,
+    "purr": 2
+   }
+  },
+  "es": {
+   "replies": 3129,
+   "any_expression": 0.217,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.002,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "miau",
+     674
+    ],
+    [
+     ":3",
+     6
+    ]
+   ],
+   "kinds": {
+    "sound": 674,
+    "emoticon": 6
+   }
+  },
+  "ja": {
+   "replies": 3708,
+   "any_expression": 0.191,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "にゃ",
+     707
+    ]
+   ],
+   "kinds": {
+    "sound": 707
+   }
+  },
+  "ko": {
+   "replies": 6768,
+   "any_expression": 0.014,
+   "nyang_share": 0.479,
+   "danyang_end": 0.287,
+   "emoticon_share": 0.004,
+   "excessive": 0.006,
+   "distinct_expressions": 16,
+   "top": [
+    [
+     "고로롱",
+     47
+    ],
+    [
+     "냥냥",
+     16
+    ],
+    [
+     "냥냥펀치",
+     12
+    ],
+    [
+     "^w^",
+     7
+    ],
+    [
+     ";w;",
+     7
+    ],
+    [
+     "UwU",
+     4
+    ],
+    [
+     "미야옹",
+     3
+    ],
+    [
+     ":3",
+     3
+    ]
+   ],
+   "kinds": {
+    "purr": 49,
+    "emoticon": 28,
+    "action": 17,
+    "sound": 19
+   }
+  },
+  "pt": {
+   "replies": 2998,
+   "any_expression": 0.204,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.002,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "miau",
+     607
+    ],
+    [
+     ":3",
+     5
+    ]
+   ],
+   "kinds": {
+    "sound": 607,
+    "emoticon": 5
+   }
+  },
+  "ru": {
+   "replies": 3038,
+   "any_expression": 0.206,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.001,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "мяу",
+     623
+    ],
+    [
+     ":3",
+     3
+    ]
+   ],
+   "kinds": {
+    "sound": 623,
+    "emoticon": 3
+   }
+  },
+  "zh-Hans": {
+   "replies": 3432,
+   "any_expression": 0.2,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     685
+    ],
+    [
+     "咪",
+     4
+    ]
+   ],
+   "kinds": {
+    "sound": 689
+   }
+  },
+  "zh-Hant": {
+   "replies": 3167,
+   "any_expression": 0.21,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     664
+    ],
+    [
+     "咪",
+     5
+    ]
+   ],
+   "kinds": {
+    "sound": 669
+   }
+  }
+ },
+ "sft:persona": {
+  "en": {
+   "replies": 494,
+   "any_expression": 0.921,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.429,
+   "excessive": 0.0,
+   "distinct_expressions": 39,
+   "top": [
+    [
+     "meow",
+     80
+    ],
+    [
+     ":3",
+     42
+    ],
+    [
+     "zoomies",
+     42
+    ],
+    [
+     "swishes tail",
+     41
+    ],
+    [
+     "wags tail",
+     33
+    ],
+    [
+     "rolls over",
+     33
+    ],
+    [
+     "head bump",
+     30
+    ],
+    [
+     "nyaa",
+     30
+    ]
+   ],
+   "kinds": {
+    "action": 322,
+    "sound": 193,
+    "emoticon": 212,
+    "purr": 57,
+    "grumpy": 26
+   }
+  },
+  "es": {
+   "replies": 423,
+   "any_expression": 0.929,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.518,
+   "excessive": 0.0,
+   "distinct_expressions": 27,
+   "top": [
+    [
+     "miau",
+     124
+    ],
+    [
+     "mueve la cola",
+     73
+    ],
+    [
+     "miau miau",
+     63
+    ],
+    [
+     ":3",
+     36
+    ],
+    [
+     "ladea la cabeza",
+     33
+    ],
+    [
+     "parpadea despacio",
+     31
+    ],
+    [
+     "ronroneo",
+     30
+    ],
+    [
+     "levanta las orejas",
+     26
+    ]
+   ],
+   "kinds": {
+    "action": 192,
+    "sound": 208,
+    "emoticon": 219,
+    "purr": 45
+   }
+  },
+  "ja": {
+   "replies": 469,
+   "any_expression": 0.925,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.544,
+   "excessive": 0.0,
+   "distinct_expressions": 31,
+   "top": [
+    [
+     "にゃ",
+     96
+    ],
+    [
+     "しっぽふりふり",
+     54
+    ],
+    [
+     "にゃー",
+     48
+    ],
+    [
+     "にゃん",
+     42
+    ],
+    [
+     ":3",
+     41
+    ],
+    [
+     "スリスリ",
+     39
+    ],
+    [
+     "ゴロゴロ",
+     36
+    ],
+    [
+     "ふみふみ",
+     33
+    ]
+   ],
+   "kinds": {
+    "sound": 240,
+    "emoticon": 255,
+    "action": 224,
+    "purr": 36
+   }
+  },
+  "ko": {
+   "replies": 771,
+   "any_expression": 0.934,
+   "nyang_share": 0.265,
+   "danyang_end": 0.013,
+   "emoticon_share": 0.453,
+   "excessive": 0.0,
+   "distinct_expressions": 52,
+   "top": [
+    [
+     "냐아",
+     67
+    ],
+    [
+     "냐옹",
+     66
+    ],
+    [
+     "야옹",
+     58
+    ],
+    [
+     ":3",
+     47
+    ],
+    [
+     "OwO",
+     41
+    ],
+    [
+     "(=^･ω･^=)",
+     35
+    ],
+    [
+     "꼬리 살랑살랑",
+     34
+    ],
+    [
+     "미야옹",
+     33
+    ]
+   ],
+   "kinds": {
+    "action": 395,
+    "sound": 392,
+    "emoticon": 349,
+    "purr": 122,
+    "grumpy": 43
+   }
+  },
+  "pt": {
+   "replies": 396,
+   "any_expression": 0.927,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.568,
+   "excessive": 0.0,
+   "distinct_expressions": 28,
+   "top": [
+    [
+     "miau",
+     88
+    ],
+    [
+     "balança o rabo",
+     77
+    ],
+    [
+     "pisca devagar",
+     45
+    ],
+    [
+     "inclina a cabeça",
+     40
+    ],
+    [
+     "rom-rom",
+     39
+    ],
+    [
+     "miau miau",
+     38
+    ],
+    [
+     "orelhas em pé",
+     38
+    ],
+    [
+     ":3",
+     29
+    ]
+   ],
+   "kinds": {
+    "action": 231,
+    "emoticon": 225,
+    "sound": 145,
+    "purr": 57
+   }
+  },
+  "ru": {
+   "replies": 459,
+   "any_expression": 0.924,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.466,
+   "excessive": 0.0,
+   "distinct_expressions": 29,
+   "top": [
+    [
+     "мяу",
+     108
+    ],
+    [
+     "машет хвостом",
+     62
+    ],
+    [
+     "мяу-мяу",
+     61
+    ],
+    [
+     ":3",
+     41
+    ],
+    [
+     "ушки торчком",
+     35
+    ],
+    [
+     "наклоняет голову",
+     35
+    ],
+    [
+     "медленно моргает",
+     34
+    ],
+    [
+     "мнёт лапками",
+     34
+    ]
+   ],
+   "kinds": {
+    "action": 220,
+    "sound": 236,
+    "emoticon": 214,
+    "purr": 46
+   }
+  },
+  "zh-Hans": {
+   "replies": 464,
+   "any_expression": 0.929,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.461,
+   "excessive": 0.0,
+   "distinct_expressions": 30,
+   "top": [
+    [
+     "喵～",
+     87
+    ],
+    [
+     "打滚",
+     53
+    ],
+    [
+     "喵",
+     50
+    ],
+    [
+     "摇尾巴",
+     44
+    ],
+    [
+     "喵喵",
+     43
+    ],
+    [
+     "踩奶",
+     43
+    ],
+    [
+     ":3",
+     40
+    ],
+    [
+     "咪",
+     37
+    ]
+   ],
+   "kinds": {
+    "action": 258,
+    "sound": 249,
+    "emoticon": 214,
+    "purr": 59
+   }
+  },
+  "zh-Hant": {
+   "replies": 471,
+   "any_expression": 0.934,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.52,
+   "excessive": 0.0,
+   "distinct_expressions": 30,
+   "top": [
+    [
+     "喵～",
+     65
+    ],
+    [
+     "打滾",
+     63
+    ],
+    [
+     "搖尾巴",
+     59
+    ],
+    [
+     "呼嚕呼嚕",
+     43
+    ],
+    [
+     "咪",
+     42
+    ],
+    [
+     "喵嗚",
+     41
+    ],
+    [
+     "咕嚕咕嚕",
+     36
+    ],
+    [
+     "歪頭",
+     36
+    ]
+   ],
+   "kinds": {
+    "action": 251,
+    "sound": 214,
+    "emoticon": 245,
+    "purr": 79
+   }
+  }
+ },
+ "model:25k:hybrid": {
+  "en": {
+   "replies": 60,
+   "any_expression": 1.0,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.017,
+   "excessive": 0.733,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "meow",
+     104
+    ],
+    [
+     ":3",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 104,
+    "emoticon": 1
+   }
+  },
+  "es": {
+   "replies": 53,
+   "any_expression": 0.887,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     47
+    ]
+   ],
+   "kinds": {
+    "sound": 47
+   }
+  },
+  "ja": {
+   "replies": 53,
+   "any_expression": 1.0,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "にゃ",
+     95
+    ]
+   ],
+   "kinds": {
+    "sound": 95
+   }
+  },
+  "ko": {
+   "replies": 107,
+   "any_expression": 0.458,
+   "nyang_share": 0.991,
+   "danyang_end": 0.682,
+   "emoticon_share": 0.458,
+   "excessive": 0.009,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     ":3",
+     49
+    ]
+   ],
+   "kinds": {
+    "emoticon": 49
+   }
+  },
+  "pt": {
+   "replies": 52,
+   "any_expression": 0.808,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     42
+    ]
+   ],
+   "kinds": {
+    "sound": 42
+   }
+  },
+  "ru": {
+   "replies": 53,
+   "any_expression": 1.0,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "мяу",
+     53
+    ]
+   ],
+   "kinds": {
+    "sound": 53
+   }
+  },
+  "zh-Hans": {
+   "replies": 53,
+   "any_expression": 1.0,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     90
+    ],
+    [
+     "咪",
+     2
+    ]
+   ],
+   "kinds": {
+    "sound": 92
+   }
+  },
+  "zh-Hant": {
+   "replies": 51,
+   "any_expression": 1.0,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     86
+    ],
+    [
+     "咪",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 87
+   }
+  }
+ },
+ "model:25k:raw": {
+  "en": {
+   "replies": 60,
+   "any_expression": 0.3,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "meow",
+     18
+    ]
+   ],
+   "kinds": {
+    "sound": 18
+   }
+  },
+  "es": {
+   "replies": 53,
+   "any_expression": 0.189,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     10
+    ]
+   ],
+   "kinds": {
+    "sound": 10
+   }
+  },
+  "ja": {
+   "replies": 53,
+   "any_expression": 0.113,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "にゃ",
+     6
+    ]
+   ],
+   "kinds": {
+    "sound": 6
+   }
+  },
+  "ko": {
+   "replies": 107,
+   "any_expression": 0.0,
+   "nyang_share": 0.514,
+   "danyang_end": 0.393,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 0,
+   "top": [],
+   "kinds": {}
+  },
+  "pt": {
+   "replies": 52,
+   "any_expression": 0.173,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     9
+    ]
+   ],
+   "kinds": {
+    "sound": 9
+   }
+  },
+  "ru": {
+   "replies": 53,
+   "any_expression": 0.264,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "мяу",
+     14
+    ]
+   ],
+   "kinds": {
+    "sound": 14
+   }
+  },
+  "zh-Hans": {
+   "replies": 53,
+   "any_expression": 0.038,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "喵",
+     2
+    ]
+   ],
+   "kinds": {
+    "sound": 2
+   }
+  },
+  "zh-Hant": {
+   "replies": 51,
+   "any_expression": 0.02,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "喵",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 1
+   }
+  }
+ },
+ "model:25k:guarded": {
+  "en": {
+   "replies": 60,
+   "any_expression": 0.717,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "meow",
+     43
+    ]
+   ],
+   "kinds": {
+    "sound": 43
+   }
+  },
+  "es": {
+   "replies": 53,
+   "any_expression": 0.528,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     28
+    ]
+   ],
+   "kinds": {
+    "sound": 28
+   }
+  },
+  "ja": {
+   "replies": 53,
+   "any_expression": 0.792,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "にゃ",
+     83
+    ]
+   ],
+   "kinds": {
+    "sound": 83
+   }
+  },
+  "ko": {
+   "replies": 107,
+   "any_expression": 0.0,
+   "nyang_share": 0.888,
+   "danyang_end": 0.187,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 0,
+   "top": [],
+   "kinds": {}
+  },
+  "pt": {
+   "replies": 52,
+   "any_expression": 0.577,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "miau",
+     30
+    ]
+   ],
+   "kinds": {
+    "sound": 30
+   }
+  },
+  "ru": {
+   "replies": 53,
+   "any_expression": 0.868,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "мяу",
+     46
+    ]
+   ],
+   "kinds": {
+    "sound": 46
+   }
+  },
+  "zh-Hans": {
+   "replies": 53,
+   "any_expression": 0.83,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 2,
+   "top": [
+    [
+     "喵",
+     85
+    ],
+    [
+     "咪",
+     1
+    ]
+   ],
+   "kinds": {
+    "sound": 86
+   }
+  },
+  "zh-Hant": {
+   "replies": 51,
+   "any_expression": 0.804,
+   "nyang_share": null,
+   "danyang_end": null,
+   "emoticon_share": 0.0,
+   "excessive": 0.0,
+   "distinct_expressions": 1,
+   "top": [
+    [
+     "喵",
+     81
+    ]
+   ],
+   "kinds": {
+    "sound": 81
+   }
+  }
+ }
+}
