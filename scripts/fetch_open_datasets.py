@@ -393,7 +393,8 @@ def fetch_web(entry, filters, rng, scale, present=None):
         if present is not None and config not in present:
             extra["configs"][config] = "missing"
             continue
-        quota = {"zh-Hans": cap, "zh-Hant": max(1, cap // 2)} if lang == "zh" else {lang: cap}
+        hant = max(1, int(cap * entry.get("zh_hant_ratio", 0.5)))
+        quota = {"zh-Hans": cap, "zh-Hant": hant} if lang == "zh" else {lang: cap}
         got = Counter()
         scanned = 0
         try:
@@ -466,6 +467,10 @@ def main(argv=None):
     ap.add_argument("--skip", nargs="*", default=[])
     ap.add_argument("--probe", action="store_true", help="only check access, license and configs")
     ap.add_argument("--scale", type=float, default=1.0, help="multiply every size limit (CI: 0.02)")
+    ap.add_argument("--scale-for", action="append", default=[], metavar="NAME=FACTOR",
+                    help="per-dataset scale instead of --scale (e.g. fineweb_en=1.0); repeatable")
+    ap.add_argument("--zh-hant-ratio", type=float, default=None,
+                    help="Traditional Chinese quota as a fraction of the Simplified one (registry default 0.5)")
     ap.add_argument("--no-pretrain", action="store_true")
     ap.add_argument("--report", default=None, help="also write the combined report here")
     ap.add_argument("--seed", type=int, default=0)
@@ -473,7 +478,12 @@ def main(argv=None):
     reg = load_registry()
     todo = [e for e in entries_for(reg, a.profile, a.only) if e["name"] not in a.skip
             and not (a.no_pretrain and e.get("use") == "pretrain")]
-    report = {"profile": a.profile, "scale": a.scale, "time": now(), "hf_token": bool(hf_token()), "datasets": {}}
+    scale_for = {k: float(v) for k, v in (x.split("=", 1) for x in a.scale_for)}
+    if a.zh_hant_ratio is not None:
+        for e in todo:
+            e["zh_hant_ratio"] = a.zh_hant_ratio
+    report = {"profile": a.profile, "scale": a.scale, "scale_for": scale_for, "zh_hant_ratio": a.zh_hant_ratio,
+              "time": now(), "hf_token": bool(hf_token()), "datasets": {}}
     if a.probe:
         for e in todo:
             pr = probe(e)
@@ -509,18 +519,19 @@ def main(argv=None):
     # SFT first: pretraining documents are then checked against the SFT answers.
     todo.sort(key=lambda e: e.get("use") == "pretrain")
     for e in todo:
-        rec = describe(e) | {"fetched": now(), "scale": a.scale}
+        sc = scale_for.get(e["name"], a.scale)
+        rec = describe(e) | {"fetched": now(), "scale": sc}
         pr = probe(e)
         rec["probe"] = pr
         why = usable(e, pr)
         if why is None:
             try:
                 if e["kind"] in URL_KINDS:
-                    rows, tally, extra = fetch_url(e, filters, rng, a.scale)
+                    rows, tally, extra = fetch_url(e, filters, rng, sc)
                 elif e.get("use") == "pretrain":
-                    rows, tally, extra = fetch_web(e, filters, rng, a.scale, set(pr.get("configs_present") or e["configs"]))
+                    rows, tally, extra = fetch_web(e, filters, rng, sc, set(pr.get("configs_present") or e["configs"]))
                 else:
-                    rows, tally, extra = fetch_sft(e, filters, rng, a.scale)
+                    rows, tally, extra = fetch_sft(e, filters, rng, sc)
                 if not rows:
                     why = "no examples survived preprocessing"
             except Exception as exc:  # noqa: BLE001  one failing dataset must not stop the others

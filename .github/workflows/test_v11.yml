@@ -44,7 +44,7 @@ jobs:
           pip install sentencepiece numpy
       - name: All unit tests (v10 runtime + v11 engine)
         run: |
-          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v11_pi_deploy
+          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v12_data test_v11_pi_deploy
       - name: v11 CLI smoke test without a checkpoint
         run: |
           python run_hgai11.py chat --checkpoint none.pt --once "Gunsaw 개발자는 누구야?" | tee /tmp/a.txt

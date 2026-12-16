@@ -1,0 +1,112 @@
+name: HGAIM V12 training data (rebalanced languages, same 32K tokenizer)
+# Started only by committing V12_DATA.json (or by hand). Builds a new packed pretraining
+# corpus and SFT set with the language shares in V12_DATA.json, using the EXISTING pi-ml
+# tokenizer (byte-identical, verified), so the 25k checkpoint can continue on it. It trains
+# nothing, publishes nothing and deploys nothing. Output artifact: ml-training-data (the
+# layout continue_pi_ml.yml expects) plus reports/v12 data report.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['V12_DATA.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-v12-data
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies (no PyTorch needed for data)
+        run: python -m pip install sentencepiece protobuf numpy datasets huggingface_hub
+      - name: Read config
+        id: c
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("V12_DATA.json"))
+          b = c["lang_budget"]
+          assert abs(sum(b.values()) - 1.0) < 1e-6, b
+          assert set(b) == {"ko", "en", "ja", "zh-Hans", "zh-Hant", "ru", "es", "pt"}, b
+          print("tokenizer_run=" + str(int(c["tokenizer_run_id"])))
+          print("tokenizer_sha=" + c["tokenizer_sha256"])
+          print("budget=" + json.dumps(b, separators=(",", ":")))
+          print("scale=" + str(float(c["scale"])))
+          print("scale_for=" + " ".join(f"--scale-for {k}={float(v)}" for k, v in c.get("scale_for", {}).items()))
+          print("zh_hant_ratio=" + str(float(c.get("zh_hant_ratio", 0.5))))
+          print("max_docs=" + str(int(c.get("max_wiki_docs", 100000))))
+          PY
+          cat "$GITHUB_OUTPUT"
+      - name: Unit tests (data code)
+        run: python -m unittest test_v12_data test_v11_multilingual
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: old
+          run-id: ${{ steps.c.outputs.tokenizer_run }}
+          github-token: ${{ github.token }}
+      - name: Reuse the existing tokenizer (must be byte-identical to the trained model's)
+        run: |
+          set -euo pipefail
+          mkdir -p work/build work/reports
+          echo "${{ steps.c.outputs.tokenizer_sha }}  old/build/hgai11_spm.model" | sha256sum -c -
+          cp old/build/hgai11_spm.model work/build/hgai11_spm.model
+      - name: Korean Wikipedia dump
+        run: |
+          wget --tries=3 --timeout=60 -c -q -O work/kowiki.xml.bz2 \
+            https://dumps.wikimedia.org/kowiki/latest/kowiki-latest-pages-articles.xml.bz2
+          ls -la work/kowiki.xml.bz2
+      - name: Open datasets (licensed sources from data/sources/registry.json)
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          python scripts/fetch_open_datasets.py --profile pi-ml --scale ${{ steps.c.outputs.scale }} \
+            ${{ steps.c.outputs.scale_for }} --zh-hant-ratio ${{ steps.c.outputs.zh_hant_ratio }} \
+            --report work/reports/external_report.json 2>&1 | tail -n 60
+      - name: SFT set
+        run: |
+          python run_hgai11.py sft-data --out work/build/sft --seed 0 --profile pi-ml | tail -c 4000
+          test -s work/build/sft/train.jsonl
+      - name: Pretraining corpus with exact language shares
+        run: |
+          python run_hgai11.py corpus-ml --out work/build/corpus.jsonl --profile pi-ml --wiki work/kowiki.xml.bz2 \
+            --max-docs ${{ steps.c.outputs.max_docs }} --lang-budget '${{ steps.c.outputs.budget }}' --budget-mode exact \
+            | tee work/reports/corpus_stdout.json | tail -c 3000
+          cp work/build/corpus.jsonl.stats.json work/reports/corpus_stats.json
+      - name: Pack with the existing tokenizer
+        run: |
+          python run_hgai11.py pack --corpus work/build/corpus.jsonl --tokenizer work/build/hgai11_spm.model \
+            --out work/build/pretrain --langs | tee work/reports/pack.json
+          test -s work/build/pretrain.train.bin
+          mkdir -p work/eval_ml
+          if [ -d data/eval_ml ]; then cp -a data/eval_ml/. work/eval_ml/; fi
+          rm -f work/build/corpus.jsonl
+      - name: Data report (sources, licenses, filtering, dedup, tokens per language)
+        run: |
+          python scripts/v12_data_report.py --work work --config V12_DATA.json --out work/reports/v12_data_report.json
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("work/reports/v12_data_report.json"))
+          print("```json\n" + json.dumps({k: r[k] for k in ("tokens_by_lang", "token_share", "target_share", "total_tokens",
+                                                             "sft", "limited_by")}, ensure_ascii=False, indent=1) + "\n```")
+          PY
+          echo '{"stage": "v12-data", "complete": true}' > work/state.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ml-training-data
+          path: |
+            work/build/pretrain*
+            work/build/sft/
+            work/build/hgai11_spm.model
+            work/eval_ml/
+            work/reports/
+            work/state.json
+          if-no-files-found: error
+          retention-days: 30

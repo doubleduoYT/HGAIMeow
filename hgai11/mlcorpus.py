@@ -61,7 +61,11 @@ def sft_answer_index(sft_dirs) -> OverlapIndex:
 
 def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("data/external_pretrain",),
                     sft_dirs=("data/external", "data/external_ml", "data/ml"), budget=None, max_chars=0,
-                    local_repeat=1, seed=0):
+                    local_repeat=1, seed=0, budget_mode="cap"):
+    """budget_mode "cap": a language keeps at most its share of all available text (a
+    language with little text stays small). "exact": the corpus is sized so every
+    language reaches its share; the largest corpus for which that holds (the scarcest
+    language, relative to its share, decides the total)."""
     out_path = Path(out_path)
     tmp = out_path.with_suffix(".pool")
     tmp.mkdir(parents=True, exist_ok=True)
@@ -120,6 +124,11 @@ def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("
         present = sum(budget.get(l, 0.0) for l in avail_chars) or 1.0
         budget = {l: budget.get(l, 0.0) / present for l in avail_chars}
     total = max_chars or sum(avail_chars.values())
+    limited_by = None
+    if budget and budget_mode == "exact":
+        fits = {l: avail_chars[l] / budget[l] for l in budget if budget[l] > 0 and avail_chars[l]}
+        limited_by = min(fits, key=fits.get)
+        total = min(total, int(fits[limited_by]))
     rng = random.Random(seed)
     kept_chars, kept_docs, kept_by_source = Counter(), Counter(), Counter()
     order = []
@@ -146,6 +155,7 @@ def build_ml_corpus(out_path, *, wiki=None, max_wiki_docs=None, pretrain_dirs=("
     tmp.rmdir()
     total_kept = sum(kept_chars.values()) or 1
     stats = {"path": str(out_path), "documents": len(order), "characters": sum(kept_chars.values()),
+             "budget_mode": budget_mode, "limited_by": limited_by,
              "by_lang": {l: {"available_docs": avail_docs[l], "available_chars": avail_chars[l],
                              "kept_docs": kept_docs[l], "kept_chars": kept_chars[l],
                              "share": round(kept_chars[l] / total_kept, 4),

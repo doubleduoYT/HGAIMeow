@@ -1,0 +1,41 @@
+{
+  "note": "V12 data: same 32K pi-ml tokenizer, language shares rebalanced. lang_budget is in characters, derived from token_share_target with the characters-per-token measured on the previous corpus; the data report checks the resulting token shares.",
+  "tokenizer_run_id": 49260992753,
+  "tokenizer_sha256": "1692a103a6ee53e62645577d9e5c9cc2ff5f587e5ab83c088eb1cf11bea18436",
+  "token_share_target": {
+    "ko": 0.22,
+    "en": 0.2,
+    "ja": 0.1,
+    "zh-Hans": 0.12,
+    "zh-Hant": 0.1,
+    "ru": 0.1,
+    "es": 0.08,
+    "pt": 0.08
+  },
+  "chars_per_token_previous": {
+    "ko": 1.843,
+    "en": 3.143,
+    "ja": 1.534,
+    "zh-Hans": 1.295,
+    "zh-Hant": 1.262,
+    "ru": 2.974,
+    "es": 3.539,
+    "pt": 3.433
+  },
+  "lang_budget": {
+    "ko": 0.1744,
+    "en": 0.2705,
+    "ja": 0.066,
+    "zh-Hans": 0.0668,
+    "zh-Hant": 0.0543,
+    "ru": 0.128,
+    "es": 0.1218,
+    "pt": 0.1182
+  },
+  "scale": 0.5,
+  "scale_for": {
+    "fineweb_en": 2.0
+  },
+  "zh_hant_ratio": 1.0,
+  "max_wiki_docs": 100000
+}

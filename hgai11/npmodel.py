@@ -244,7 +244,7 @@ class NumpyLM:
         # Prompt KV prefixes of recent requests (system prompt, earlier turns): a new prompt
         # that starts with the same tokens skips their prefill. Bounded by token count.
         self.prefix_cache: list[tuple[tuple, list, list]] = []
-        self.prefix_cache_tokens = 640
+        self.prefix_cache_tokens = 384  # ~24.6 KB per token: about 9.4 MB
         self.prefill_kernel = "blas"
         self.prefill_calibration = None
         if self.kernel is not None and getattr(self.layers[0]["attn.qkv"], "q", None) is not None:

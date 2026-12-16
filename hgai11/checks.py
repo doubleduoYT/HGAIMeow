@@ -107,11 +107,18 @@ def _dominant_unit(text: str) -> bool:
     """One word (or, in CJK text, one character) makes up most of the reply:
     "猫は猫の猫で猫が猫を…", "the cat the cat cat"."""
     cjk = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]", text)
-    if len(cjk) >= 12:
+    if len(cjk) >= 8:
         from collections import Counter
         ch, n = Counter(cjk).most_common(1)[0]
         if n / len(cjk) > 0.25 and ch not in "のはがをにでと的了是은는이가을를에다":
             return True
+        # the same two-character word over and over ("答案:答案:答案…")
+        runs = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]+", text)
+        bigrams = Counter(r[i:i + 2] for r in runs for i in range(len(r) - 1))
+        if bigrams:
+            bg, m = bigrams.most_common(1)[0]
+            if m >= 4 and 2 * m / len(cjk) > 0.2:
+                return True
     words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿА-Яа-яЁё]{2,}", text)]
     if len(words) >= 6:
         from collections import Counter

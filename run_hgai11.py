@@ -56,8 +56,10 @@ def cmd_corpus_ml(a):
     from hgai11.mlcorpus import build_ml_corpus
     from hgai11.profiles import profile
     prof = profile(a.profile)
+    budget = json.loads(a.lang_budget) if getattr(a, "lang_budget", None) else prof.get("lang_budget")
     stats = build_ml_corpus(a.out, wiki=a.wiki, max_wiki_docs=a.max_docs, pretrain_dirs=prof["pretrain_dirs"],
-                            budget=prof.get("lang_budget"), max_chars=a.max_chars, seed=a.seed)
+                            budget=budget, max_chars=a.max_chars, seed=a.seed,
+                            budget_mode=getattr(a, "budget_mode", "cap"))
     print(json.dumps({k: v for k, v in stats.items() if k != "filter_by_source"}, ensure_ascii=False))
 
 
@@ -398,6 +400,10 @@ def main():
     p.add_argument("--profile", default="pi-ml")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default="data/build_ml/corpus.jsonl")
+    p.add_argument("--lang-budget", default=None,
+                   help='JSON shares, e.g. {"ko":0.22,"en":0.20,...} (default: the profile\'s)')
+    p.add_argument("--budget-mode", default="cap", choices=["cap", "exact"],
+                   help="cap: shares are upper limits; exact: size the corpus so every language reaches its share")
     p.set_defaults(fn=cmd_corpus_ml)
 
     p = sub.add_parser("tokaudit", help="tokenizer coverage / compression / byte fallback per language")

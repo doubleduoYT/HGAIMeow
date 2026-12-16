@@ -146,6 +146,12 @@ class Checks(unittest.TestCase):
         self.assertNotIn("incomplete_sentence",
                          check_reply("Tell me about cats", "Cats are small animals.", finish_reason="length").reasons)
         self.assertIn("empty", check_reply("hi there", "  ").reasons)
+        self.assertIn("repeated_word", check_reply("该怎么开始学编程？", "答案: 1. 答案:答案:答案是研究的,它可以通过学编程和学习的,"
+                                                   "例如: 2. 答案是研究和学习的。 3. 答案包括:答案、答案、答案等方面喵。").reasons)
+        self.assertIn("repeated_word", check_reply("猫はなぜよく寝るの？", "猫は猫の猫を話するにゃ").reasons)
+        for ok in ("猫はたくさん寝て、エネルギーを節約するにゃ。", "猫每天睡十二到十六个小时，用来保存体力喵。",
+                   "고양이는 하루에 열두 시간 넘게 잔다냥. 사냥할 힘을 아끼는 거다냥."):
+            self.assertNotIn("repeated_word", check_reply("q", ok).reasons, ok)
 
 
 class FakeStreamBackend:
