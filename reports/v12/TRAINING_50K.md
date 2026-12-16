@@ -1,0 +1,36 @@
+# V12 milestone 1 — 25k → 50k continuation
+
+Status on 2026-12-16: **running** (nothing below is a result yet, except the data build).
+
+## Data build (completed)
+
+- Run 49777148926 (commit 8a28b7c), job 153350617026, success, 10:39–14:53 UTC.
+- Artifact `ml-training-data` id 17013058263 (320.5 MB, expires 2027-01-15).
+- Same 32K SentencePiece tokenizer as the 25k model.
+- Pretraining corpus: 237,235 documents, 220,814,530 tokens (unique corpus tokens, not processed tokens).
+  Share is limited by zh-Hant (all available zh-Hant documents are used).
+
+| lang | token share | target |
+|---|---|---|
+| ko | 0.2184 | 0.22 |
+| en | 0.1993 | 0.20 |
+| ja | 0.1006 | 0.10 |
+| zh-Hans | 0.1207 | 0.12 |
+| zh-Hant | 0.1005 | 0.10 |
+| ru | 0.1002 | 0.10 |
+| es | 0.0801 | 0.08 |
+| pt | 0.0801 | 0.08 |
+
+- 25k → 50k processes 25,000 × 8 × 512 ≈ 102.4M tokens, about 0.46 passes over this corpus.
+- SFT: default 49,999 train / 2,364 val; control 34,377 train / 1,632 val; 330 eval-overlapping rows removed in the build.
+- Leak audits in the build: SFT 0 (exact, span, near-duplicate, answer); corpus sample (every 20th, 11,862 docs) 0 hits.
+- The personality set (3,324 train rows) is merged into the default variant only, just before SFT,
+  so it is about 6% of the default training set; the merged set is leak-audited again and SFT stops on any leak.
+
+## Continuation run
+
+- Started by commit 5205a95 (CONTINUE_PI_ML.json), run 49825746619.
+- From run 49477336808, artifact `ml-continue-pretrain-4` (25k), to step 50,000; lr 3e-4, warmup 500.
+- SFT 5,000 steps per variant (default, control), best validation loss kept, capped at 220 minutes.
+- Evaluation: Raw, Guarded and Hybrid for default, control and the 25k model, including the personality benchmark.
+- Candidates are unapproved. Nothing is released or deployed by this run.
