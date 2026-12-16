@@ -1,10 +1,16 @@
 {
   "mode": "pretrain+sft",
-  "source_run_id": 49260992753,
-  "pretrain_artifact": "ml-pretrain-3",
-  "target_step": 25000,
+  "source_run_id": 49477336808,
+  "data_run_id": 49777148926,
+  "pretrain_run_id": 49477336808,
+  "pretrain_artifact": "ml-continue-pretrain-4",
+  "target_step": 50000,
   "lr": 0.0003,
-  "warmup": 300,
-  "sft_steps": 3000,
-  "note": "Continue the finished 10,000-step pi-ml pretraining (same tokenizer and packed data) in a new LR segment up to step 25,000, then fresh SFT and full evaluation. Unapproved; nothing is published or deployed."
+  "warmup": 500,
+  "sft_steps": 5000,
+  "sft_variants": [
+    "default",
+    "control"
+  ],
+  "note": "V12 milestone 1: continue the owner-authorized 25k pi-ml pretraining (run 49477336808, last checkpoint of session 4, archived in release ckpt-archive-pi-ml-pretrain-25k-49477336808) on the rebalanced V12 corpus (data run 49777148926, same 32K tokenizer) to step 50,000, then SFT twice from the same checkpoint: default = V12 validated skills + previous recipe + the versioned personality set data/sft_v12/persona_20261216.jsonl (merged just before SFT, after dropping eval-overlapping rows, then re-audited for leaks), control = previous recipe only (same overlap filter, no personality set). The SFT checkpoint kept is the one with the lowest validation loss. Both candidates are evaluated against the 25k model (Raw, Guarded, Hybrid). Unapproved; nothing is published or deployed."
 }
