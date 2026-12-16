@@ -109,8 +109,12 @@ def _dominant_unit(text: str) -> bool:
     cjk = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]", text)
     if len(cjk) >= 8:
         from collections import Counter
-        ch, n = Counter(cjk).most_common(1)[0]
-        if n / len(cjk) > 0.25 and ch not in "のはがをにでと的了是은는이가을를에다":
+        content = Counter(c for c in cjk if c not in _CJK_FUNCTION)
+        top = content.most_common(2)
+        if top and top[0][1] / len(cjk) > 0.25:
+            return True
+        # two words taking turns ("猫は猫の猫を話して、猫に話すように話す")
+        if len(cjk) >= 12 and len(top) == 2 and top[1][1] >= 3 and (top[0][1] + top[1][1]) / len(cjk) > 0.3:
             return True
         # the same two-character word over and over ("答案:答案:答案…")
         runs = re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]+", text)
@@ -127,6 +131,8 @@ def _dominant_unit(text: str) -> bool:
             return True
     return False
 
+
+_CJK_FUNCTION = set("のはがをにでとてもしたするいうな的了是在有和这那我你他也不就都은는이가을를에다고서도의")
 
 _STOPWORDS = {"the", "a", "is", "of", "and", "to", "de", "la", "el", "que", "y", "e", "o", "do", "da", "в", "и", "не",
               "на", "meow", "miau", "мяу"}

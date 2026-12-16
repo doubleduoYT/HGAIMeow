@@ -4,7 +4,11 @@ Releases: `…-rt3` (commit `84f5e29`, release id 484483679) has the runtime, st
 sessions and installer described below. `…-rt4` adds the stricter Hybrid checks of
 `8068be7`/`09354d9` (repeated CJK words, foreign-script contamination) and the 384-token
 prefix cache; it is built by the same workflow from `deploy/pi/EXPERIMENTAL_RELEASE.json`.
-For the Pi, install the newest of the two that exists (replace `rt3` with `rt4` below).
+`…-rt4` was published by release workflow run 49757227266 (commit `c477a9d`, release id
+484502852): 52 tests OK on the real checkpoint, x86 RSS 143 MB / peak 145 MB, 0 overruns,
+0 empty replies, deltas = reply 13/13 per mode. For the Pi, install rt4 (replace `rt3` with
+`rt4` in the commands below). A later check (`猫は猫の猫を話して…`: two words taking turns)
+is on the branch but in no release yet.
 
 Model in every runtime release here: the owner-authorized experimental pi-ml model
 (run 49477336808, artifact 16899812724, `hgai11_int8.npz` sha256
@@ -153,7 +157,7 @@ prompt tokens):
 | Raw Neural | 0.074 | 0.936 | 0 |
 
 * INT8 vs FP32 teacher-forced top-1 agreement: **0.9931** (1,872 positions).
-* Only 12 of the 78 Hybrid answers came from the model, and 1 of them was correct.
+* Only 11 of the 78 Hybrid answers came from the model (12 before the latest repetition check), and 1 of them was correct.
 * The rest came from rules, knowledge cards and honest fallbacks. The model itself is far
   from the ≥80 % neural-correctness target.
 * The calculator and knowledge cards were **not** tuned to this set.
