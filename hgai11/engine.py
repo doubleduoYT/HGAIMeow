@@ -277,6 +277,9 @@ class HGAIEngineV11:
         if checkpoint and Path(checkpoint).exists():
             self.backend = load_backend(checkpoint, backend, device, int8, threads, kernel)
             self.model, self.tok, self.meta = self.backend.model, self.backend.tok, self.backend.meta
+            n_vocab = getattr(getattr(self.model, "cfg", None), "vocab_size", None)
+            if n_vocab is not None and n_vocab != self.tok.vocab_size:
+                raise ValueError(f"model vocabulary {n_vocab} != tokenizer {self.tok.vocab_size}: wrong tokenizer/checkpoint pair")
             self.neural_enabled = neural == "on" or (neural == "auto" and is_approved(self.meta))
             if (self.meta.get("approved") or {}).get("min_logprob") is not None and neural == "auto":
                 self.min_logprob = float(self.meta["approved"]["min_logprob"])

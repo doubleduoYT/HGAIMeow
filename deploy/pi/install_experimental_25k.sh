@@ -35,7 +35,7 @@ rollback() {
 }
 trap rollback EXIT
 mode="$(stat -c %a "$socket")"
-[ "$mode" = 660 ] || [ "$mode" = 666 ] || [ "$mode" = 770 ] || { echo "Unexpected socket mode: $mode"; exit 1; }
+case "$mode" in 600|660|666|700|770) ;; *) echo "Unexpected socket mode: $mode"; exit 1 ;; esac
 # Stop old process before starting candidate to avoid two models in Pi RAM.
 switched=1
 cat > "$drop" <<EOF
