@@ -34,3 +34,13 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
 - SFT 5,000 steps per variant (default, control), best validation loss kept, capped at 220 minutes.
 - Evaluation: Raw, Guarded and Hybrid for default, control and the 25k model, including the personality benchmark.
 - Candidates are unapproved. Nothing is released or deployed by this run.
+
+## Progress (checked 2026-12-16 23:31 UTC)
+
+- Session 1 (job 153520170844, 14:55–19:42 UTC): steps 25,000 → 30,007 in 285 minutes, about 17.6 steps/min.
+  The runner (Xeon Platinum 8573C, 4 CPUs) has no native bf16, so it trains in fp32; the 25k run's sessions were about twice as fast.
+- Validation loss on the new V12 corpus: 4.5526 at step 25,250, then 4.63–4.70, 4.6445 at step 30,007.
+  It is measured on the rebalanced corpus, so it is not comparable with the 25k run's validation loss.
+- Session 2 (job 153739634804) started 19:42 UTC.
+- At this speed the four sessions end near step 45,000, not 50,000. SFT and evaluation still run from the last pretraining checkpoint.
+  Reaching 50,000 would need a further continuation after this run finishes (no second run is started while this one is active).
