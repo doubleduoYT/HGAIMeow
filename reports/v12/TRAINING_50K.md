@@ -151,3 +151,46 @@ Reading:
 - Control is better than 25k in Raw (all strict .028 → .051, skills, website regression strict 1 → 4 of 30) and better than the default 50k candidate in Raw; it is mixed elsewhere: answers_78 and web_robustness fell in Raw/Guarded/Hybrid (robustness has only 16 items).
 - Without personality data the personality numbers barely move, as expected; feeling fit stays near zero.
 - Not a release candidate: Hybrid is flat overall and robustness regressed. No approval record is written.
+
+## SFT retry with 32 validation batches — run 50054285322, completed
+
+- Mode sft-only, both variants from ml-continue-pretrain-4 of run 49825746619 (step 50,000), same data as before; peak LR 2e-4 (unchanged, see the correction above), only `--eval-batches` 4 → 32. The run's CONTINUE_PI_ML.json note still says the first run used 6e-4; that note is wrong and was left untouched so as not to start a new run.
+- Jobs: evaluate (default) 154483448917, evaluate (control) 154483448939, both success. Artifacts (unapproved, not released, not deployed): `ml-continue-candidate-unapproved` id 17157509988, `ml-continue-candidate-unapproved-control` id 17163296984. Reports printed by show_reports run 50156186613.
+- Default SFT: validation loss 3.5496 (step 200) → 3.4938 (2,000) → 3.3860 (3,200) → 3.3022 (5,000, best, kept). All 5,000 steps ran. So the step-200 checkpoint of the first run came from noisy 4-batch validation, not from the personality merge. INT8 top-1 agreement 0.9696.
+
+Answer-level evaluation, all 635 items, strict / partial:
+
+| mode | 25k | 50k default (1st, step 200) | 50k control (1st) | 50k control (retry) | **50k default (retry)** |
+|---|---|---|---|---|---|
+| Raw | .028/.172 | .031/.107 | .051/.193 | .054/.189 | **.093/.302** |
+| Guarded | .061/.143 | .057/.133 | .061/.152 | .062/.144 | **.097/.180** |
+| Hybrid | .179/.308 | .184/.326 | .172/.311 | .175/.315 | **.192/.325** |
+
+Default retry by set, 25k → 50k (strict/partial):
+
+| set | Raw | Guarded | Hybrid |
+|---|---|---|---|
+| answers_78 | .056/.074 → .093/.185 | .037/.037 → .074/.074 | .537/.556 → .537/.556 |
+| web_regression_30 | .033/.233 → .167/.233 | .067/.100 → .133/.167 | .233/.367 → .267/.433 |
+| web_robustness (16) | .000/.062 → .750/.812 | .500/.500 → .750/.750 | .750/.812 → .750/.812 |
+| heldout_skills | .003/.115 → .042/.224 | .028/.123 → .053/.140 | .132/.258 → .137/.263 |
+| heldout_persona | .078/.340 → .131/.484 | .098/.196 → .131/.255 | .092/.275 → .124/.314 |
+
+Raw by language (strict/partial), 25k → default retry: ko .032/.264 → .240/.432; en .026/.171 → .039/.171; ja .014/.145 → .072/.362; zh-Hans .014/.145 → .043/.275; zh-Hant .045/.194 → .090/.328; ru .043/.087 → .087/.188; es .015/.162 → .015/.265; pt .030/.134 → .045/.299. Guarded es strict/partial fell (.029/.132 → .015/.103); Hybrid ja partial fell slightly (.217 → .203); no other language fell in any mode.
+
+Personality benchmark (153 held-out items), 25k → default retry:
+
+| mode | warm expression | suits feeling | none-compliance | identity |
+|---|---|---|---|---|
+| Raw | .113 → .348 | .000 → .035 | .917 → .500 | .333 → 1.000 |
+| Guarded | .609 → .626 | .026 → .026 | .583 → .250 | .333 → .667 |
+| Hybrid | .843 → .870 | .043 → .052 | .000 → .000 | .667 → .667 |
+
+Raw expressions used: 14 distinct (25k: 8); repeated-expression rate .007, excessive rate .007.
+
+Reading:
+- The default retry is the best 50k candidate and better than 25k in every mode overall, with the largest gains in Raw (Korean in particular) and on the website regression and robustness sets.
+- Personality: warmer and identity right more often in Raw, little repetition; but expressions still rarely suit the feeling (3.5%) and "no expression wanted" cases are obeyed only half the time in Raw and a quarter in Guarded. That is the next thing to improve.
+- Control retry ≈ control first run, so the gain over control comes from the personality/v12 data in the default set, not from the validation change alone.
+- Absolute quality is still low (Raw strict 9.3%). Quality gate: `automated_screen_passed` false (`raw_skill_keyword_screen` failed); `human_approved` false; `deploy_allowed` false. Not released, not deployed, no approval record. Not validated on a Raspberry Pi.
+- This default retry checkpoint is the starting point proposed for the next SFT round and for comparison at the 100k pretraining milestone.
