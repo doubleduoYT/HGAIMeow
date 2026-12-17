@@ -89,7 +89,7 @@ Artifact `ml-continue-candidate-unapproved` id 17114409443 (unapproved). Reports
 
 - Personality merge: +3,172 train / +152 val personality rows (5.97% of train); 4 overlapping rows dropped;
   leak audit after the merge 0 (train 53,143, val 2,516).
-- SFT: stopped by the 220-minute cap at step 4,752 of 5,000. Peak LR 6e-4 (default), 4 validation batches.
+- SFT: stopped by the 220-minute cap at step 4,752 of 5,000. Peak LR 2e-4 (the `run_hgai11.py sft` default; an earlier version of this report said 6e-4, which was wrong: the log shows lr 1.998e-4 at step 200), 4 validation batches.
   Validation loss: 3.6733 at step 200 (lowest), 3.89–3.97 at 400–1,600, 3.74 at 4,000.
   **The kept checkpoint (lowest validation loss) is therefore the step-200 one**: about 70k SFT tokens of 1.65M.
   The step-4,752 checkpoint (`hgai11_sft.last.pt`) is in the same artifact and has not been evaluated.
@@ -120,3 +120,34 @@ barely trained (step-200 checkpoint), so this run does not measure its effect ye
 Next (planned): after the queued control run (50016620742, same settings, for a like-for-like comparison) has
 started — a new CONTINUE_PI_ML.json commit while it is still pending would cancel it — run `sft-only` for both
 variants with a lower SFT peak LR and more validation batches (now configurable: `sft_lr`, `sft_eval_batches`).
+
+
+## Control candidate (no personality set) — run 50016620742, completed
+
+- Mode sft-only from ml-continue-pretrain-4 of run 49825746619 (step 50,000); SFT data control set from run 50010274852 (34,377 train rows); evaluate job 154305162890, success.
+- Artifact `ml-continue-candidate-unapproved-control` id 17140091730 (unapproved; not released or deployed). Reports printed by show_reports run 50104505385.
+- SFT: all 5,000 steps in 205 min, peak LR 2e-4, 4 validation batches. Validation loss fell almost steadily (3.078 at step 200, 2.8632 at 3,000, best 2.7643 at 5,000), so the kept checkpoint is the final one. INT8 top-1 agreement 0.9674.
+- The default variant, same LR and pretrain checkpoint, had its best validation loss at step 200 (3.6733) and stayed at 3.72–3.97 after it. The two validation sets differ (default adds 152 personality rows to a different SFT build), so the losses are not directly comparable; the point is the shape of the curve. The cause is not yet established; candidates are the personality merge and the noisy 4-batch validation. Run 50054285322 (both variants, 32 validation batches) tests the second.
+
+Answer-level evaluation, strict / partial (25k → 50k control; default 50k for reference):
+
+| mode | all | answers_78 | web_regression_30 | web_robustness | heldout_skills | heldout_persona |
+|---|---|---|---|---|---|---|
+| Raw | .028/.172 → .051/.193 | .056/.074 → .019/.111 | .033/.233 → .133/.167 | .000/.062 → .062/.125 | .003/.115 → .025/.140 | .078/.340 → .105/.359 |
+| Guarded | .061/.143 → .061/.152 | .037/.037 → .019/.019 | .067/.100 → .133/.233 | .500/.500 → .125/.125 | .028/.123 → .042/.146 | .098/.196 → .098/.203 |
+| Hybrid | .179/.308 → .172/.311 | .537/.556 → .537/.556 | .233/.367 → .267/.433 | .750/.812 → .438/.500 | .132/.258 → .126/.258 | .092/.275 → .105/.307 |
+
+Default 50k (all items): Raw .031/.107, Guarded .057/.133, Hybrid .184/.326.
+
+Personality benchmark (153 held-out items), 25k → control:
+
+| mode | warm expression | suits feeling | none-compliance | identity |
+|---|---|---|---|---|
+| Raw | .113 → .174 | .000 → .017 | .917 → 1.000 | .333 → .333 |
+| Guarded | .609 → .530 | .026 → .026 | .583 → .500 | .333 → .333 |
+| Hybrid | .843 → .852 | .043 → .043 | .000 → .000 | .667 → .667 |
+
+Reading:
+- Control is better than 25k in Raw (all strict .028 → .051, skills, website regression strict 1 → 4 of 30) and better than the default 50k candidate in Raw; it is mixed elsewhere: answers_78 and web_robustness fell in Raw/Guarded/Hybrid (robustness has only 16 items).
+- Without personality data the personality numbers barely move, as expected; feeling fit stays near zero.
+- Not a release candidate: Hybrid is flat overall and robustness regressed. No approval record is written.

@@ -52,8 +52,8 @@ jobs:
           print("lr=" + str(float(c.get("lr", 4e-4))))
           print("warmup=" + str(int(c.get("warmup", 200))))
           print("sft_steps=" + str(int(c.get("sft_steps", 3000))))
-          # SFT peak learning rate and validation batches (defaults = earlier runs: 6e-4, 4)
-          print("sft_lr=" + str(float(c.get("sft_lr", 6e-4))))
+          # SFT peak learning rate and validation batches (defaults = earlier runs: run_hgai11 sft default 2e-4, 4)
+          print("sft_lr=" + str(float(c.get("sft_lr", 2e-4))))
           print("sft_eval_batches=" + str(int(c.get("sft_eval_batches", 4))))
           # SFT variants trained from the same pretrained checkpoint: "default" uses work/build/sft,
           # "control" work/build/sft_control (data built by build_v12_data.yml)
