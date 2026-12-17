@@ -1,16 +1,14 @@
 {
-  "mode": "pretrain+sft",
-  "source_run_id": 49477336808,
+  "mode": "sft-only",
+  "source_run_id": 49825746619,
   "data_run_id": 49777148926,
-  "pretrain_run_id": 49477336808,
+  "sft_data_run_id": 50010274852,
+  "pretrain_run_id": 49825746619,
   "pretrain_artifact": "ml-continue-pretrain-4",
   "target_step": 50000,
-  "lr": 0.0003,
-  "warmup": 500,
   "sft_steps": 5000,
   "sft_variants": [
-    "default",
     "control"
   ],
-  "note": "V12 milestone 1: continue the owner-authorized 25k pi-ml pretraining (run 49477336808, last checkpoint of session 4, archived in release ckpt-archive-pi-ml-pretrain-25k-49477336808) on the rebalanced V12 corpus (data run 49777148926, same 32K tokenizer) to step 50,000, then SFT twice from the same checkpoint: default = V12 validated skills + previous recipe + the versioned personality set data/sft_v12/persona_20261216.jsonl (merged just before SFT, after dropping eval-overlapping rows, then re-audited for leaks), control = previous recipe only (same overlap filter, no personality set). The SFT checkpoint kept is the one with the lowest validation loss. Both candidates are evaluated against the 25k model (Raw, Guarded, Hybrid). Unapproved; nothing is published or deployed."
+  "note": "V12 milestone 1, control variant: run 49825746619 pretrained to step 50,000 and trained the default SFT, but its control job (154136864819) failed because data run 49777148926 did not upload work/build/sft_control. This run trains only the control SFT from the same step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619), with the control set rebuilt by run 50010274852 using the data build's own code (8a28b7c); the rebuilt default set there is byte-identical to data run 49777148926. Same SFT settings, same overlap filter, no personality set. Unapproved; nothing is published or deployed."
 }

@@ -66,3 +66,12 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
   (run 50005116011) and requires the default set to be byte-identical to data run 49777148926;
   continue_pi_ml.yml gained mode `sft-only`, which trains the control SFT from `ml-continue-pretrain-4` of this run
   without repeating pretraining. That control run is started only after the SFT build passes.
+
+## Control SFT set rebuilt (2026-12-17)
+
+- Run 50005116011 (current code): default set did not match (48,048 vs 49,999 train rows); nothing uploaded.
+- Run 50010274852 (data code pinned to 8a28b7c, the data build's): default set byte-identical to data run 49777148926
+  (train sha256 5f07b8db…0c0e3, val 807fdc10…0be). Control train sha256 6c7c40bf…9b19. Artifact `ml-sft-data` id 17097737116.
+  Leak audit with the build's protection: 0. With the current protection (personality held-out set etc.): 55 rows,
+  which the merge step removes before SFT; the audit after the merge is fatal.
+- The control-only run (mode `sft-only`, CONTINUE_PI_ML.json) is queued behind run 49825746619 (same concurrency group).
