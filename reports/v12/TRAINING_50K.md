@@ -44,3 +44,10 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
 - Session 2 (job 153739634804) started 19:42 UTC.
 - At this speed the four sessions end near step 45,000, not 50,000. SFT and evaluation still run from the last pretraining checkpoint.
   Reaching 50,000 would need a further continuation after this run finishes (no second run is started while this one is active).
+
+## Progress (checked 2026-12-17 04:24 UTC)
+
+- Session 2 (job 153739634804, 19:42–00:28 UTC): steps 30,007 → 35,023, same fp32 runner type.
+  Validation loss 4.5974 (31k) → 4.5629 (32k) → 4.5478 (34k) → 4.5353 (35k); best 4.5273.
+- Artifacts: `ml-continue-pretrain-1` id 17041327968, `ml-continue-pretrain-2` id 17065590450.
+- Session 3 (job 153930796820) started 00:28 UTC.
