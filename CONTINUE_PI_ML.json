@@ -7,8 +7,11 @@
   "pretrain_artifact": "ml-continue-pretrain-4",
   "target_step": 50000,
   "sft_steps": 5000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
   "sft_variants": [
+    "default",
     "control"
   ],
-  "note": "V12 milestone 1, control variant: run 49825746619 pretrained to step 50,000 and trained the default SFT, but its control job (154136864819) failed because data run 49777148926 did not upload work/build/sft_control. This run trains only the control SFT from the same step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619), with the control set rebuilt by run 50010274852 using the data build's own code (8a28b7c); the rebuilt default set there is byte-identical to data run 49777148926. Same SFT settings, same overlap filter, no personality set. Unapproved; nothing is published or deployed."
+  "note": "V12 milestone 1, SFT retry: the first 50k SFT (run 49825746619, peak LR 6e-4, 4 validation batches) kept its step-200 checkpoint because validation loss rose after it, so the personality and skill data were barely trained and the candidate was not better than 25k. This run repeats SFT for both variants from the same step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619) with peak LR 2e-4 and 32 validation batches; data as before (data run 49777148926, SFT sets from run 50010274852, personality set in default only). Unapproved; nothing is published or deployed."
 }
