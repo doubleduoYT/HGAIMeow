@@ -1,0 +1,454 @@
+{
+ "host": {
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "cpus": 4,
+  "model": "Intel(R) Xeon(R) Processor",
+  "avx512_bf16": true
+ },
+ "python": "3.13.18",
+ "torch": "2.15.0+cu132",
+ "settings": {
+  "out": "reports/v12/arch_study_x86_container.json",
+  "only": null,
+  "prompt_tokens": 192,
+  "new_tokens": 64,
+  "threads": 1,
+  "kernel": "native",
+  "train_steps": 3,
+  "train_batch": 2,
+  "train_seq": 1024,
+  "amp": "auto"
+ },
+ "note": "Measured on this host only (not a Raspberry Pi). Random weights: memory and speed only, no quality.",
+ "results": [
+  {
+   "name": "A-mha-768x12",
+   "config": {
+    "n_embd": 768,
+    "n_layer": 12,
+    "n_head": 12,
+    "n_kv_head": 12,
+    "ffn_hidden": 2048,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": true
+   },
+   "params": 109529856,
+   "non_embedding": 84953856,
+   "embedding_share": 0.224,
+   "weights_mb": {
+    "fp32": 417.8,
+    "fp16": 208.9,
+    "int8": 105.0,
+    "int4": 52.8
+   },
+   "kv_cache_mb": {
+    "fp32@512": 36.0,
+    "fp32@1024": 72.0,
+    "fp16@1024": 36.0,
+    "fp16@2048": 72.0
+   },
+   "buffers_mb": 8.2,
+   "forward_gflop_per_token@512": 0.238,
+   "training_pflop": 1427.6,
+   "decode_bytes_read_per_token_int8_mb": 141.0,
+   "params_measured": 109529856,
+   "npz_int8_mb": 105.34,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.12,
+    "rss_start_mb": 31.6,
+    "rss_after_load_mb": 152.6,
+    "rss_peak_mb": 173.1,
+    "rss_end_mb": 170.8,
+    "runtime_bytes_mb": {
+     "weights": 104.9,
+     "scratch": 6.8,
+     "kv_cache": 72.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.7381,
+    "prefill_tokens_per_s": 260.1,
+    "first_token_s": 0.7397,
+    "decode_tokens_per_s": 25.57,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.765,
+    "tokens_per_s": 1160.4,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 19.9
+  },
+  {
+   "name": "B-gqa3-768x12",
+   "config": {
+    "n_embd": 768,
+    "n_layer": 12,
+    "n_head": 12,
+    "n_kv_head": 4,
+    "ffn_hidden": 2048,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": true
+   },
+   "params": 100092672,
+   "non_embedding": 75516672,
+   "embedding_share": 0.246,
+   "weights_mb": {
+    "fp32": 381.8,
+    "fp16": 190.9,
+    "int8": 95.9,
+    "int4": 48.2
+   },
+   "kv_cache_mb": {
+    "fp32@512": 12.0,
+    "fp32@1024": 24.0,
+    "fp16@1024": 12.0,
+    "fp16@2048": 24.0
+   },
+   "buffers_mb": 7.4,
+   "forward_gflop_per_token@512": 0.219,
+   "training_pflop": 1314.4,
+   "decode_bytes_read_per_token_int8_mb": 107.9,
+   "params_measured": 100092672,
+   "npz_int8_mb": 96.29,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.12,
+    "rss_start_mb": 31.4,
+    "rss_after_load_mb": 140.3,
+    "rss_peak_mb": 151.6,
+    "rss_end_mb": 151.6,
+    "runtime_bytes_mb": {
+     "weights": 95.9,
+     "scratch": 6.0,
+     "kv_cache": 24.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.7128,
+    "prefill_tokens_per_s": 269.4,
+    "first_token_s": 0.7141,
+    "decode_tokens_per_s": 28.44,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.48,
+    "tokens_per_s": 1383.6,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 16.7
+  },
+  {
+   "name": "C-gqa5-640x16",
+   "config": {
+    "n_embd": 640,
+    "n_layer": 16,
+    "n_head": 10,
+    "n_kv_head": 2,
+    "ffn_hidden": 2048,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": true
+   },
+   "params": 99144320,
+   "non_embedding": 78664320,
+   "embedding_share": 0.207,
+   "weights_mb": {
+    "fp32": 378.2,
+    "fp16": 189.1,
+    "int8": 95.1,
+    "int4": 47.9
+   },
+   "kv_cache_mb": {
+    "fp32@512": 8.0,
+    "fp32@1024": 16.0,
+    "fp16@1024": 8.0,
+    "fp16@2048": 16.0
+   },
+   "buffers_mb": 6.3,
+   "forward_gflop_per_token@512": 0.219,
+   "training_pflop": 1315.6,
+   "decode_bytes_read_per_token_int8_mb": 103.1,
+   "params_measured": 99144320,
+   "npz_int8_mb": 95.47,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.12,
+    "rss_start_mb": 31.5,
+    "rss_after_load_mb": 137.1,
+    "rss_peak_mb": 147.5,
+    "rss_end_mb": 147.5,
+    "runtime_bytes_mb": {
+     "weights": 95.0,
+     "scratch": 5.0,
+     "kv_cache": 16.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.7584,
+    "prefill_tokens_per_s": 253.2,
+    "first_token_s": 0.7598,
+    "decode_tokens_per_s": 28.29,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.484,
+    "tokens_per_s": 1379.9,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 16.8
+  },
+  {
+   "name": "D-gqa4-512x24",
+   "config": {
+    "n_embd": 512,
+    "n_layer": 24,
+    "n_head": 8,
+    "n_kv_head": 2,
+    "ffn_hidden": 1792,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": true
+   },
+   "params": 98198016,
+   "non_embedding": 81814016,
+   "embedding_share": 0.167,
+   "weights_mb": {
+    "fp32": 374.6,
+    "fp16": 187.3,
+    "int8": 94.3,
+    "int4": 47.5
+   },
+   "kv_cache_mb": {
+    "fp32@512": 12.0,
+    "fp32@1024": 24.0,
+    "fp16@1024": 12.0,
+    "fp16@2048": 24.0
+   },
+   "buffers_mb": 5.1,
+   "forward_gflop_per_token@512": 0.222,
+   "training_pflop": 1329.4,
+   "decode_bytes_read_per_token_int8_mb": 106.3,
+   "params_measured": 98198016,
+   "npz_int8_mb": 94.72,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.12,
+    "rss_start_mb": 31.6,
+    "rss_after_load_mb": 135.6,
+    "rss_peak_mb": 148.0,
+    "rss_end_mb": 148.0,
+    "runtime_bytes_mb": {
+     "weights": 94.2,
+     "scratch": 3.5,
+     "kv_cache": 24.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.798,
+    "prefill_tokens_per_s": 240.6,
+    "first_token_s": 0.7993,
+    "decode_tokens_per_s": 27.46,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.623,
+    "tokens_per_s": 1261.5,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 18.3
+  },
+  {
+   "name": "E-gqa7-896x10",
+   "config": {
+    "n_embd": 896,
+    "n_layer": 10,
+    "n_head": 14,
+    "n_kv_head": 2,
+    "ffn_hidden": 2176,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": true
+   },
+   "params": 105531776,
+   "non_embedding": 76859776,
+   "embedding_share": 0.272,
+   "weights_mb": {
+    "fp32": 402.6,
+    "fp16": 201.3,
+    "int8": 101.1,
+    "int4": 50.8
+   },
+   "kv_cache_mb": {
+    "fp32@512": 5.0,
+    "fp32@1024": 10.0,
+    "fp16@1024": 5.0,
+    "fp16@2048": 10.0
+   },
+   "buffers_mb": 9.0,
+   "forward_gflop_per_token@512": 0.229,
+   "training_pflop": 1376.5,
+   "decode_bytes_read_per_token_int8_mb": 106.1,
+   "params_measured": 105531776,
+   "npz_int8_mb": 101.43,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.1,
+    "rss_start_mb": 31.5,
+    "rss_after_load_mb": 145.7,
+    "rss_peak_mb": 155.0,
+    "rss_end_mb": 155.0,
+    "runtime_bytes_mb": {
+     "weights": 101.0,
+     "scratch": 7.4,
+     "kv_cache": 10.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.6429,
+    "prefill_tokens_per_s": 298.6,
+    "first_token_s": 0.6444,
+    "decode_tokens_per_s": 28.76,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.447,
+    "tokens_per_s": 1415.3,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 16.4
+  },
+  {
+   "name": "F-untied-640x14",
+   "config": {
+    "n_embd": 640,
+    "n_layer": 14,
+    "n_head": 10,
+    "n_kv_head": 2,
+    "ffn_hidden": 2048,
+    "vocab_size": 32000,
+    "block_size": 1024,
+    "tie_embeddings": false
+   },
+   "params": 109791360,
+   "non_embedding": 68831360,
+   "embedding_share": 0.187,
+   "weights_mb": {
+    "fp32": 418.8,
+    "fp16": 209.4,
+    "int8": 105.3,
+    "int4": 53.0
+   },
+   "kv_cache_mb": {
+    "fp32@512": 7.0,
+    "fp32@1024": 14.0,
+    "fp16@1024": 7.0,
+    "fp16@2048": 14.0
+   },
+   "buffers_mb": 6.3,
+   "forward_gflop_per_token@512": 0.197,
+   "training_pflop": 1181.8,
+   "decode_bytes_read_per_token_int8_mb": 112.3,
+   "params_measured": 109791360,
+   "runtime_measured": null,
+   "runtime_note": "untied head: numpy runtime not implemented; size from arithmetic only",
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 1024,
+    "median_step_s": 1.437,
+    "tokens_per_s": 1425.3,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 16.2
+  },
+  {
+   "name": "v11-pi-26M",
+   "config": {
+    "n_embd": 384,
+    "n_layer": 8,
+    "n_head": 6,
+    "n_kv_head": 6,
+    "ffn_hidden": 1024,
+    "vocab_size": 32000,
+    "block_size": 512,
+    "tie_embeddings": true
+   },
+   "params": 26450304,
+   "non_embedding": 14162304,
+   "embedding_share": 0.465,
+   "weights_mb": {
+    "fp32": 100.9,
+    "fp16": 50.5,
+    "int8": 25.5,
+    "int4": 12.9
+   },
+   "kv_cache_mb": {
+    "fp32@512": 12.0,
+    "fp32@1024": 24.0,
+    "fp16@1024": 12.0,
+    "fp16@2048": 24.0
+   },
+   "buffers_mb": 3.6,
+   "forward_gflop_per_token@512": 0.059,
+   "training_pflop": 336.3,
+   "decode_bytes_read_per_token_int8_mb": 37.5,
+   "params_measured": 26450304,
+   "npz_int8_mb": 25.82,
+   "runtime_measured": {
+    "kernel": "native",
+    "load_s": 0.05,
+    "rss_start_mb": 31.4,
+    "rss_after_load_mb": 67.2,
+    "rss_peak_mb": 76.3,
+    "rss_end_mb": 74.9,
+    "runtime_bytes_mb": {
+     "weights": 25.5,
+     "scratch": 1.7,
+     "kv_cache": 12.0,
+     "prefix_cache": 0.0,
+     "logits": 0.1
+    },
+    "prompt_tokens": 192,
+    "prefill_s": 0.1903,
+    "prefill_tokens_per_s": 1008.9,
+    "first_token_s": 0.1917,
+    "decode_tokens_per_s": 96.44,
+    "new_tokens": 64
+   },
+   "train_measured": {
+    "amp": "bf16",
+    "batch": 2,
+    "seq": 512,
+    "median_step_s": 0.285,
+    "tokens_per_s": 3597.2,
+    "threads": 4
+   },
+   "train_days_for_2B_tokens_one_runner": 6.4
+  }
+ ]
+}
