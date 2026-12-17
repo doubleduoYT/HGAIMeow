@@ -115,9 +115,62 @@ jobs:
       lr: ${{ needs.config.outputs.lr }}
       warmup: ${{ needs.config.outputs.warmup }}
 
-  evaluate:
+  pretrain5:
     needs: [config, pretrain4]
-    if: always() && needs.config.result == 'success' && (needs.pretrain4.result == 'success' || needs.pretrain4.result == 'skipped')
+    if: needs.config.outputs.mode == 'pretrain+sft'
+    uses: ./.github/workflows/pi_ml_pretrain_session.yml
+    with:
+      session: 5
+      data_run: ${{ needs.config.outputs.data_run }}
+      pretrain_run: ${{ needs.config.outputs.pretrain_run }}
+      pretrain_artifact: ${{ needs.config.outputs.pretrain_artifact }}
+      target_step: ${{ needs.config.outputs.target_step }}
+      lr: ${{ needs.config.outputs.lr }}
+      warmup: ${{ needs.config.outputs.warmup }}
+
+  pretrain6:
+    needs: [config, pretrain5]
+    if: needs.config.outputs.mode == 'pretrain+sft'
+    uses: ./.github/workflows/pi_ml_pretrain_session.yml
+    with:
+      session: 6
+      data_run: ${{ needs.config.outputs.data_run }}
+      pretrain_run: ${{ needs.config.outputs.pretrain_run }}
+      pretrain_artifact: ${{ needs.config.outputs.pretrain_artifact }}
+      target_step: ${{ needs.config.outputs.target_step }}
+      lr: ${{ needs.config.outputs.lr }}
+      warmup: ${{ needs.config.outputs.warmup }}
+
+  pretrain7:
+    needs: [config, pretrain6]
+    if: needs.config.outputs.mode == 'pretrain+sft'
+    uses: ./.github/workflows/pi_ml_pretrain_session.yml
+    with:
+      session: 7
+      data_run: ${{ needs.config.outputs.data_run }}
+      pretrain_run: ${{ needs.config.outputs.pretrain_run }}
+      pretrain_artifact: ${{ needs.config.outputs.pretrain_artifact }}
+      target_step: ${{ needs.config.outputs.target_step }}
+      lr: ${{ needs.config.outputs.lr }}
+      warmup: ${{ needs.config.outputs.warmup }}
+
+  pretrain8:
+    needs: [config, pretrain7]
+    if: needs.config.outputs.mode == 'pretrain+sft'
+    uses: ./.github/workflows/pi_ml_pretrain_session.yml
+    with:
+      session: 8
+      data_run: ${{ needs.config.outputs.data_run }}
+      pretrain_run: ${{ needs.config.outputs.pretrain_run }}
+      pretrain_artifact: ${{ needs.config.outputs.pretrain_artifact }}
+      target_step: ${{ needs.config.outputs.target_step }}
+      lr: ${{ needs.config.outputs.lr }}
+      warmup: ${{ needs.config.outputs.warmup }}
+
+
+  evaluate:
+    needs: [config, pretrain8]
+    if: always() && needs.config.result == 'success' && (needs.pretrain8.result == 'success' || needs.pretrain8.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -178,7 +231,7 @@ jobs:
             cp got/checkpoints/hgai11_sft*.pt work/checkpoints/
             cp got/reports/pretrain_progress.json got/reports/sft_progress.json work/reports/ 2>/dev/null || true
           else
-            gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n ml-continue-pretrain-4 -D got
+            gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n ml-continue-pretrain-8 -D got
             cp -a got/. work/
           fi
           ls -la work/checkpoints work/reports

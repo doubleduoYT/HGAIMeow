@@ -1,17 +1,16 @@
 {
-  "mode": "sft-only",
+  "mode": "pretrain+sft",
   "source_run_id": 49825746619,
   "data_run_id": 49777148926,
   "sft_data_run_id": 50010274852,
   "pretrain_run_id": 49825746619,
   "pretrain_artifact": "ml-continue-pretrain-4",
-  "target_step": 50000,
+  "target_step": 100000,
+  "lr": 0.0003,
+  "warmup": 500,
   "sft_steps": 5000,
   "sft_lr": 0.0002,
   "sft_eval_batches": 32,
-  "sft_variants": [
-    "default",
-    "control"
-  ],
-  "note": "V12 milestone 1, SFT retry: the first 50k SFT (run 49825746619, peak LR 6e-4, 4 validation batches) kept its step-200 checkpoint because validation loss rose after it, so the personality and skill data were barely trained and the candidate was not better than 25k. This run repeats SFT for both variants from the same step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619) with peak LR 2e-4 and 32 validation batches; data as before (data run 49777148926, SFT sets from run 50010274852, personality set in default only). Unapproved; nothing is published or deployed."
+  "sft_variants": ["default"],
+  "note": "V12 milestone 2: continue pretraining 50k -> 100k from the step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619) in up to 8 sessions, then SFT the default set (personality included) with the settings of the best 50k candidate (run 50054285322: LR 2e-4, 32 validation batches) and evaluate Raw, Guarded and Hybrid against 25k. The earlier note's '6e-4' for the first 50k SFT was wrong; it used 2e-4. Unapproved; nothing is published or deployed."
 }

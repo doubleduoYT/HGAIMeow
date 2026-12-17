@@ -1,5 +1,5 @@
 {
-  "note": "Actions artifacts expire (2027-01-13/14 for the pi-ml runs). These copies keep the 25k continuation inputs, optimizer state included, as release assets. New ckpt-archive-* tags only; existing releases are never changed.",
+  "note": "Actions artifacts expire (2027-01-13/14 for the pi-ml runs). These copies keep the 25k continuation inputs, optimizer state included, as release assets. New ckpt-archive-* tags only; existing releases are never changed. Entries already archived are skipped by the workflow.",
   "archives": [
     {
       "tag": "ckpt-archive-pi-ml-pretrain-25k-49477336808",
@@ -18,6 +18,30 @@
       "run_id": 49260992753,
       "artifact": "ml-training-data",
       "note": "Packed pi-ml training data of the 25k model (tokenizer sha256 1692a103a6ee53e62645577d9e5c9cc2ff5f587e5ab83c088eb1cf11bea18436), needed to reproduce or compare against the 25k baseline."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-pretrain-50k-49825746619",
+      "run_id": 49825746619,
+      "artifact": "ml-continue-pretrain-4",
+      "note": "pi-ml pretraining at step 50,000 (V12 milestone 1, corpus of data run 49777148926): hgai11_pretrain.pt (best), hgai11_pretrain.last.pt (with optimizer and RNG state), pretrain logs. Starting point of the 50k->100k continuation."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-50k-sft-retry-50054285322",
+      "run_id": 50054285322,
+      "artifact": "ml-continue-candidate-unapproved",
+      "note": "Best 50k candidate so far (default SFT set with personality, LR 2e-4, 32 validation batches, best val 3.3022 at step 5,000) with its evaluation reports. Unapproved: not production-approved, not deployed, automated screen not passed."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-data-v12-49777148926",
+      "run_id": 49777148926,
+      "artifact": "ml-training-data",
+      "note": "Packed V12 pi-ml training data (220,814,530 unique tokens, 237,235 documents, same 32K tokenizer) used for the 25k->50k->100k continuation."
+    },
+    {
+      "tag": "ckpt-archive-pi-ml-sft-data-v12-50010274852",
+      "run_id": 50010274852,
+      "artifact": "ml-sft-data",
+      "note": "V12 SFT sets rebuilt at code 8a28b7c (default 49,999/2,364 rows, byte-identical to data run 49777148926; control 34,377/1,632)."
     }
   ]
 }
