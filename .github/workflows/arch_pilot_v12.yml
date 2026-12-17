@@ -22,6 +22,7 @@ jobs:
       names: ${{ steps.c.outputs.names }}
       data_run: ${{ steps.c.outputs.data_run }}
       args: ${{ steps.c.outputs.args }}
+      run_pilot: ${{ steps.c.outputs.run_pilot }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -29,8 +30,9 @@ jobs:
           python - >> "$GITHUB_OUTPUT" <<'PY'
           import json, shlex
           c = json.load(open("ARCH_PILOT.json"))
-          print("names=" + json.dumps(c["candidates"]))
+          print("names=" + json.dumps(c["candidates"] or ["none"]))
           print("data_run=" + str(int(c["data_run_id"])))
+          print("run_pilot=" + ("true" if c.get("run_pilot", True) and c["candidates"] else "false"))
           p = c.get("pilot", {})
           args = [f"--steps {int(p.get('steps', 1200))}", f"--batch {int(p.get('batch', 4))}",
                   f"--block {int(p.get('block', 1024))}", f"--lr {float(p.get('lr', 6e-4))}",
@@ -68,6 +70,7 @@ jobs:
 
   pilot:
     needs: config
+    if: needs.config.outputs.run_pilot == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
