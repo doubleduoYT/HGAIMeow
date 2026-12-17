@@ -75,3 +75,10 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
   Leak audit with the build's protection: 0. With the current protection (personality held-out set etc.): 55 rows,
   which the merge step removes before SFT; the audit after the merge is fatal.
 - The control-only run (mode `sft-only`, CONTINUE_PI_ML.json) is queued behind run 49825746619 (same concurrency group).
+
+## Progress (checked 2026-12-17 11:05 UTC)
+
+- evaluate (default) job 154136864846: merge + leak audit passed (07:49–08:00); SFT running since 08:00
+  (cap 220 minutes, so it ends by about 11:40); diagnostics and the answer-level evaluation follow.
+  The candidate artifact upload runs even if a later step fails.
+- Control-only run 50016620742 is queued behind this run.
