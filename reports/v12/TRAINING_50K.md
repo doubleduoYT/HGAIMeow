@@ -194,3 +194,9 @@ Reading:
 - Control retry ≈ control first run, so the gain over control comes from the personality/v12 data in the default set, not from the validation change alone.
 - Absolute quality is still low (Raw strict 9.3%). Quality gate: `automated_screen_passed` false (`raw_skill_keyword_screen` failed); `human_approved` false; `deploy_allowed` false. Not released, not deployed, no approval record. Not validated on a Raspberry Pi.
 - This default retry checkpoint is the starting point proposed for the next SFT round and for comparison at the 100k pretraining milestone.
+
+## Next: 50k → 100k (V12 milestone 2) — started
+
+- Run 50157104882 (commit f34eaab), mode pretrain+sft, target step 100,000 from ml-continue-pretrain-4 of run 49825746619 (step 50,000), pretrain LR 3e-4, warmup 500, same V12 data (run 49777148926). continue_pi_ml now has up to 8 pretraining sessions (285 min each); sessions after the target is reached only pass the checkpoint on.
+- Then SFT of the default set (personality included) with LR 2e-4 and 32 validation batches, and Raw/Guarded/Hybrid evaluation against 25k. Unapproved; nothing is published or deployed.
+- Archived before the artifacts expire (run 50157104916, new prereleases only; no existing release touched): ckpt-archive-pi-ml-pretrain-50k-49825746619 (release 487025076), ckpt-archive-pi-ml-50k-sft-retry-50054285322 (487025778), ckpt-archive-pi-ml-data-v12-49777148926 (487026348), ckpt-archive-pi-ml-sft-data-v12-50010274852 (487026869).
