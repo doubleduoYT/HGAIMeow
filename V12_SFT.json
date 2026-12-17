@@ -1,0 +1,4 @@
+{
+  "note": "Rebuild the V12 SFT sets only. Data run 49777148926 built work/build/sft_control but did not upload it, so the control variant of continuation run 49825746619 could not run. Same recipe, seed and open-dataset settings (V12_DATA.json); the rebuilt default set must match data run 49777148926 byte for byte.",
+  "reference_data_run_id": 49777148926
+}

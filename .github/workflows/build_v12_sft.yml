@@ -1,0 +1,84 @@
+name: HGAIM V12 SFT sets only (default and control; no corpus, no tokenizer)
+# Started only by committing V12_SFT.json (or by hand). Rebuilds the SFT sets with the same
+# recipe, seed and open-dataset settings as build_v12_data.yml, without the pretraining corpus.
+# If reference_data_run_id is given, the rebuilt default set must be byte-identical to that
+# build's work/build/sft, which shows the rebuilt control set is the one that build would have
+# produced. It trains nothing, publishes nothing and deploys nothing. Output artifact: ml-sft-data.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['V12_SFT.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-v12-sft-data
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies (no PyTorch needed for data)
+        run: python -m pip install sentencepiece protobuf numpy datasets huggingface_hub
+      - name: Read config
+        id: c
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("V12_DATA.json"))
+          s = json.load(open("V12_SFT.json"))
+          print("scale=" + str(float(c["scale"])))
+          print("scale_for=" + " ".join(f"--scale-for {k}={float(v)}" for k, v in c.get("scale_for", {}).items()))
+          print("zh_hant_ratio=" + str(float(c.get("zh_hant_ratio", 0.5))))
+          print("ref_run=" + str(int(s.get("reference_data_run_id", 0))))
+          PY
+          cat "$GITHUB_OUTPUT"
+      - name: Unit tests (data code)
+        run: python -m unittest test_v12_data test_v12_sft test_v11_multilingual
+      - name: Open datasets used by SFT (pretraining-only sources skipped)
+        run: |
+          set -euo pipefail
+          mkdir -p work/build work/reports
+          # shellcheck disable=SC2086
+          python scripts/fetch_open_datasets.py --profile pi-ml --scale ${{ steps.c.outputs.scale }} \
+            ${{ steps.c.outputs.scale_for }} --zh-hant-ratio ${{ steps.c.outputs.zh_hant_ratio }} --no-pretrain \
+            --report work/reports/external_report.json 2>&1 | tail -n 60
+      - name: SFT sets and leakage audit
+        run: |
+          set -euo pipefail
+          python run_hgai11.py sft-data --out work/build/sft --seed 0 --profile pi-ml --v12 | tee work/reports/sft_v12.json | tail -c 3000
+          python run_hgai11.py sft-data --out work/build/sft_control --seed 0 --profile pi-ml | tee work/reports/sft_control.json | tail -c 1500
+          test -s work/build/sft/train.jsonl && test -s work/build/sft_control/train.jsonl
+          python scripts/leak_audit.py --sft work/build/sft work/build/sft_control --out work/reports/leak_audit_sft.json
+          sha256sum work/build/sft/*.jsonl work/build/sft_control/*.jsonl | tee work/reports/sft_sha256.txt
+      - uses: actions/download-artifact@v4
+        if: steps.c.outputs.ref_run != '0'
+        with:
+          name: ml-training-data
+          path: ref
+          run-id: ${{ steps.c.outputs.ref_run }}
+          github-token: ${{ github.token }}
+      - name: Reproducibility check against the reference data build
+        if: steps.c.outputs.ref_run != '0'
+        run: |
+          set -euo pipefail
+          sha256sum ref/build/sft/train.jsonl ref/build/sft/val.jsonl work/build/sft/train.jsonl work/build/sft/val.jsonl
+          cmp ref/build/sft/train.jsonl work/build/sft/train.jsonl
+          cmp ref/build/sft/val.jsonl work/build/sft/val.jsonl
+          echo "rebuilt default SFT set is byte-identical to data run ${{ steps.c.outputs.ref_run }}" | tee work/reports/sft_reproducible.txt
+          rm -rf ref
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ml-sft-data
+          path: |
+            work/build/sft/
+            work/build/sft_control/
+            work/reports/
+          if-no-files-found: error
+          retention-days: 30

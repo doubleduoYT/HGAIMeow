@@ -23,6 +23,7 @@ jobs:
       pretrain_run: ${{ steps.c.outputs.pretrain_run }}
       pretrain_artifact: ${{ steps.c.outputs.pretrain_artifact }}
       candidate_run: ${{ steps.c.outputs.candidate_run }}
+      sft_data_run: ${{ steps.c.outputs.sft_data_run }}
       mode: ${{ steps.c.outputs.mode }}
       target_step: ${{ steps.c.outputs.target_step }}
       lr: ${{ steps.c.outputs.lr }}
@@ -36,12 +37,14 @@ jobs:
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           c = json.load(open("CONTINUE_PI_ML.json"))
-          assert c["mode"] in ("eval-only", "sft-resume", "pretrain+sft"), c["mode"]
+          assert c["mode"] in ("eval-only", "sft-resume", "pretrain+sft", "sft-only"), c["mode"]
           src = str(int(c["source_run_id"]))
           print("data_run=" + str(int(c.get("data_run_id", src))))
           print("pretrain_run=" + str(int(c.get("pretrain_run_id", src))))
           print("pretrain_artifact=" + c.get("pretrain_artifact", "ml-pretrain-3"))
           print("candidate_run=" + str(int(c.get("candidate_run_id", src))))
+          # optional: SFT sets from a separate SFT-only data build (build_v12_sft.yml), laid over the data artifact
+          print("sft_data_run=" + str(int(c.get("sft_data_run_id", 0))))
           print("mode=" + c["mode"])
           print("target_step=" + str(int(c.get("target_step", 40000))))
           print("lr=" + str(float(c.get("lr", 4e-4))))
@@ -135,6 +138,23 @@ jobs:
           path: work
           run-id: ${{ needs.config.outputs.data_run }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: needs.config.outputs.sft_data_run != '0'
+        with:
+          name: ml-sft-data
+          path: sftdata
+          run-id: ${{ needs.config.outputs.sft_data_run }}
+          github-token: ${{ github.token }}
+      - name: SFT sets from the SFT-only data build (when configured)
+        if: needs.config.outputs.sft_data_run != '0'
+        run: |
+          set -euo pipefail
+          for d in sft sft_control; do
+            if [ -s "sftdata/build/$d/train.jsonl" ]; then
+              rm -rf "work/build/$d"; mkdir -p "work/build/$d"; cp -a "sftdata/build/$d/." "work/build/$d/"
+            fi
+          done
+          ls -la work/build/sft* || true
       - name: Fetch checkpoints and baseline
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,7 +162,11 @@ jobs:
           mkdir -p work/checkpoints work/reports baseline got
           if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
           gh release download v11.0.0-github-run2 -R "$GITHUB_REPOSITORY" -D baseline -p hgai11_fp16.pt
-          if [ "${{ needs.config.outputs.mode }}" != "pretrain+sft" ]; then
+          if [ "${{ needs.config.outputs.mode }}" = "sft-only" ]; then
+            # SFT only, from an already finished pretraining checkpoint of an earlier run
+            gh run download ${{ needs.config.outputs.pretrain_run }} -R "$GITHUB_REPOSITORY" -n ${{ needs.config.outputs.pretrain_artifact }} -D got
+            cp -a got/. work/
+          elif [ "${{ needs.config.outputs.mode }}" != "pretrain+sft" ]; then
             gh run download ${{ needs.config.outputs.candidate_run }} -R "$GITHUB_REPOSITORY" -n ml-candidate-unapproved -D got
             mkdir -p work/reports/original
             cp -a got/reports/. work/reports/original/ 2>/dev/null || true
@@ -154,7 +178,7 @@ jobs:
           fi
           ls -la work/checkpoints work/reports
       - name: Personality SFT set (improved variant) and evaluation-overlap filter (both variants)
-        if: needs.config.outputs.mode == 'pretrain+sft'
+        if: needs.config.outputs.mode == 'pretrain+sft' || needs.config.outputs.mode == 'sft-only'
         run: |
           set -euo pipefail
           # The data artifact predates the personality set and its held-out benchmark: drop rows

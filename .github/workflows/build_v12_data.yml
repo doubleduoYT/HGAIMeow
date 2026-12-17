@@ -110,6 +110,7 @@ jobs:
           path: |
             work/build/pretrain*
             work/build/sft/
+            work/build/sft_control/
             work/build/hgai11_spm.model
             work/eval_ml/
             work/reports/

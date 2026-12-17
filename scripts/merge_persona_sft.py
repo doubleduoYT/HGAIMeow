@@ -47,6 +47,8 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     d = Path(a.sft_dir)
+    if not (d / "train.jsonl").is_file():
+        raise SystemExit(f"no SFT set at {d}/train.jsonl: the data artifact does not contain this variant")
     guard = EvalGuard()
     report = {"sft_dir": str(d), "persona": a.persona, "dropped": {}, "before": {}, "after": {}}
     data = {}
