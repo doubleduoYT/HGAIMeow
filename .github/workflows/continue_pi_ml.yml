@@ -294,6 +294,28 @@ jobs:
           python scripts/eval_v12.py --checkpoint work/checkpoints/hgai11_int8.npz --fp32-pt work/checkpoints/hgai11_sft.pt \
             --label "candidate ${{ matrix.variant }}" --out "$R/eval_v12_candidate.json"
           python scripts/compare_v12.py "$R/eval_v12_base25k.json" "$R/eval_v12_candidate.json" --out "$R/eval_v12_compare.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Answer-level evaluation of the final SFT checkpoint too (the kept one is chosen by validation loss)
+        if: needs.config.outputs.mode != 'eval-only'
+        run: |
+          set -euo pipefail
+          R=work/reports
+          L=work/checkpoints/hgai11_sft.last.pt
+          test -s "$L" || { echo "no final SFT checkpoint"; exit 0; }
+          SAME=$(python - <<'PY'
+          import torch
+          a = torch.load("work/checkpoints/hgai11_sft.pt", map_location="cpu", weights_only=False, mmap=True)
+          b = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          print("yes" if int(a["step"]) == int(b["step"]) else "no")
+          PY
+          )
+          if [ "$SAME" = yes ]; then
+            echo "the kept checkpoint is the final one: evaluated above" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python run_hgai11.py export-npz --checkpoint "$L" --out work/checkpoints/hgai11_int8.last.npz
+          python scripts/eval_v12.py --checkpoint work/checkpoints/hgai11_int8.last.npz --fp32-pt "$L" \
+            --label "candidate ${{ matrix.variant }} (final step)" --out "$R/eval_v12_candidate_last.json"
+          python scripts/compare_v12.py "$R/eval_v12_base25k.json" "$R/eval_v12_candidate_last.json" --out "$R/eval_v12_compare_last.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -301,6 +323,7 @@ jobs:
           path: |
             work/checkpoints/hgai11_sft*.pt
             work/checkpoints/hgai11_int8.npz
+            work/checkpoints/hgai11_int8.last.npz
             work/checkpoints/hgai11_fp16.pt
             work/build/hgai11_spm.model
             work/reports/
