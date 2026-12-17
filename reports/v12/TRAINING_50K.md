@@ -51,3 +51,18 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
   Validation loss 4.5974 (31k) → 4.5629 (32k) → 4.5478 (34k) → 4.5353 (35k); best 4.5273.
 - Artifacts: `ml-continue-pretrain-1` id 17041327968, `ml-continue-pretrain-2` id 17065590450.
 - Session 3 (job 153930796820) started 00:28 UTC.
+
+## Progress (checked 2026-12-17 07:56 UTC)
+
+- Session 3 (job 153930796820, 00:28–05:14): fp32 runner. Session 4 (job 154065181007, 05:14–07:48): a bf16 runner
+  (avx512_bf16, autocast on), so it reached the target: **step 50,000**, validation loss 4.2876 (best 4.2863),
+  204.8M tokens processed since the start of training (not unique tokens).
+- Pretraining artifacts: `ml-continue-pretrain-3` id 17082074034, `ml-continue-pretrain-4` id 17091464263 (step 50,000).
+- **evaluate (control) failed** (job 154136864819) after one minute: `work/build/sft_control/train.jsonl` did not exist.
+  Cause: build_v12_data.yml built the control set but did not upload it (its upload list had only `work/build/sft/`).
+  The SFT step would have failed the same way; the merge step only failed first. No SFT ran for control.
+- evaluate (default) (job 154136864846) is running: merge + leak audit, then SFT.
+- Fix (commit 37c30b4): the data build now uploads the control set; build_v12_sft.yml rebuilds both SFT sets
+  (run 50005116011) and requires the default set to be byte-identical to data run 49777148926;
+  continue_pi_ml.yml gained mode `sft-only`, which trains the control SFT from `ml-continue-pretrain-4` of this run
+  without repeating pretraining. That control run is started only after the SFT build passes.
