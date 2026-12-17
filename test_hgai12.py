@@ -80,7 +80,7 @@ class TestNumpy(unittest.TestCase):
     def test_numpy_matches_torch(self):
         from hgai12.npmodel import NumpyLM12
         m = tiny()
-        tok = Path("data/build/hgai11_spm.model").read_bytes()
+        tok = b"placeholder: generate() takes token ids, no tokenizer needed"
         with tempfile.TemporaryDirectory() as d:
             ck = Path(d) / "c.pt"
             torch.save({"model": m.state_dict(), "config": m.cfg.to_dict(), "tokenizer": tok, "version": "hgai12"}, ck)
