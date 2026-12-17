@@ -82,3 +82,41 @@ Status on 2026-12-16: **running** (nothing below is a result yet, except the dat
   (cap 220 minutes, so it ends by about 11:40); diagnostics and the answer-level evaluation follow.
   The candidate artifact upload runs even if a later step fails.
 - Control-only run 50016620742 is queued behind this run.
+
+## Default candidate result (run 49825746619, job 154136864846; x86 CI, not Pi)
+
+Artifact `ml-continue-candidate-unapproved` id 17114409443 (unapproved). Reports read through show_reports run 50053907657.
+
+- Personality merge: +3,172 train / +152 val personality rows (5.97% of train); 4 overlapping rows dropped;
+  leak audit after the merge 0 (train 53,143, val 2,516).
+- SFT: stopped by the 220-minute cap at step 4,752 of 5,000. Peak LR 6e-4 (default), 4 validation batches.
+  Validation loss: 3.6733 at step 200 (lowest), 3.89–3.97 at 400–1,600, 3.74 at 4,000.
+  **The kept checkpoint (lowest validation loss) is therefore the step-200 one**: about 70k SFT tokens of 1.65M.
+  The step-4,752 checkpoint (`hgai11_sft.last.pt`) is in the same artifact and has not been evaluated.
+- INT8 vs fp32 top-1 agreement 0.9924.
+
+Answer-level evaluation, same runner, 635 items (strict / partial):
+
+| mode | 25k | 50k default | note |
+|---|---|---|---|
+| Raw | 0.028 / 0.172 | 0.031 / 0.107 | website 30: strict 1→0, partial 7→2 |
+| Guarded | 0.061 / 0.143 | 0.057 / 0.133 | robustness 0.5→0.81 |
+| Hybrid | 0.179 / 0.308 | 0.184 / 0.326 | answers_78 unchanged 0.537 |
+
+Personality benchmark (153 held-out items):
+
+| | Raw 25k | Raw 50k | Guarded 25k | Guarded 50k | Hybrid 25k | Hybrid 50k |
+|---|---|---|---|---|---|---|
+| strict | 0.078 | 0.118 | 0.098 | 0.092 | 0.092 | 0.105 |
+| warm: any expression | 0.113 | 0.096 | 0.609 | 0.600 | 0.843 | 0.870 |
+| warm: fits the feeling | 0 | 0.009 | 0.026 | 0.026 | 0.043 | 0.052 |
+| none-style compliance | 0.917 | 0.917 | 0.583 | 0.083 | 0 | 0 |
+| identity | 0.333 | 0.333 | 0.333 | 0 | 0.667 | 0.667 |
+| ko ends in 다냥 | 0.395 | 0.031 | 0.209 | 0.008 | 0.705 | 0.674 |
+
+Verdict: **not an improvement**; Raw website answers got worse. Not a release candidate. The personality set was
+barely trained (step-200 checkpoint), so this run does not measure its effect yet.
+
+Next (planned): after the queued control run (50016620742, same settings, for a like-for-like comparison) has
+started — a new CONTINUE_PI_ML.json commit while it is still pending would cancel it — run `sft-only` for both
+variants with a lower SFT peak LR and more validation batches (now configurable: `sft_lr`, `sft_eval_batches`).
