@@ -43,8 +43,15 @@ jobs:
                   print(f"=== {p} (skipped, {p.stat().st_size} bytes)")
                   continue
               d = json.loads(p.read_text(encoding="utf-8"))
-              if isinstance(d, dict) and "items" in d and isinstance(d["items"], list):
-                  d = {k: v for k, v in d.items() if k != "items"} | {"items_count": len(d["items"])}
+
+              def slim(x):
+                  # drop per-item rows (long lists of records), keep every summary
+                  if isinstance(x, dict):
+                      return {k: slim(v) for k, v in x.items()}
+                  if isinstance(x, list) and len(x) > 40 and all(isinstance(e, dict) for e in x):
+                      return f"<{len(x)} rows>"
+                  return [slim(e) for e in x] if isinstance(x, list) else x
+              d = slim(d)
               print(f"=== {p}")
               print(json.dumps(d, ensure_ascii=False, separators=(",", ":"))[:200000])
           PY

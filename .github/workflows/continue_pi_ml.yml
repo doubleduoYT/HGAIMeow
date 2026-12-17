@@ -29,6 +29,8 @@ jobs:
       lr: ${{ steps.c.outputs.lr }}
       warmup: ${{ steps.c.outputs.warmup }}
       sft_steps: ${{ steps.c.outputs.sft_steps }}
+      sft_lr: ${{ steps.c.outputs.sft_lr }}
+      sft_eval_batches: ${{ steps.c.outputs.sft_eval_batches }}
       variants: ${{ steps.c.outputs.variants }}
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +52,9 @@ jobs:
           print("lr=" + str(float(c.get("lr", 4e-4))))
           print("warmup=" + str(int(c.get("warmup", 200))))
           print("sft_steps=" + str(int(c.get("sft_steps", 3000))))
+          # SFT peak learning rate and validation batches (defaults = earlier runs: 6e-4, 4)
+          print("sft_lr=" + str(float(c.get("sft_lr", 6e-4))))
+          print("sft_eval_batches=" + str(int(c.get("sft_eval_batches", 4))))
           # SFT variants trained from the same pretrained checkpoint: "default" uses work/build/sft,
           # "control" work/build/sft_control (data built by build_v12_data.yml)
           v = c.get("sft_variants", ["default"])
@@ -193,7 +198,7 @@ jobs:
         if: needs.config.outputs.mode != 'eval-only'
         run: |
           test -s "$SFT_DIR/train.jsonl" || { echo "no SFT set $SFT_DIR in the data artifact"; exit 1; }
-          python run_hgai11.py sft --profile pi-ml --data "$SFT_DIR" --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches 4 --max-epochs 6 --max-minutes 220 --save-every-minutes 5 --cpu-amp auto
+          python run_hgai11.py sft --profile pi-ml --data "$SFT_DIR" --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps ${{ needs.config.outputs.sft_steps }} --lr ${{ needs.config.outputs.sft_lr }} --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches ${{ needs.config.outputs.sft_eval_batches }} --max-epochs 6 --max-minutes 220 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY'
           import json, torch
           c = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)

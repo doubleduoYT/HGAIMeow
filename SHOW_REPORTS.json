@@ -1,4 +1,5 @@
 {
+  "note": "2: per-item rows dropped so every summary fits in the log",
   "runs": [
     {"run_id": 49825746619, "artifact": "ml-continue-candidate-unapproved"}
   ]
