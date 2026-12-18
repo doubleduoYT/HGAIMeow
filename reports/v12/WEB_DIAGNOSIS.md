@@ -70,7 +70,23 @@ after generation. The same question asked again is exempt (a legitimate repeat s
 replies already excluded from the prompt are not passed. Measured effect: see the table below; it is
 **not** turned on by this work, and Raw results with it on must be labelled as such.
 
-<!-- COPYBLOCK_RESULTS -->
+Measured on the deployed 25k INT8 (x86, `scripts/repro_session_v12.py`, a 10-turn conversation
+— the probe questions plus four more — 8 seeds, temperature 0.7; 72 turn changes per mode):
+
+| Raw | rule off | `HGAI_HISTORY_COPY_BLOCK=4` |
+|---|---|---|
+| reply identical to the previous reply (different question) | 8 | **0** |
+| reply sharing ≥ 60 % of its words with the previous reply | 15 | 5 |
+| Guarded: same abstention sentence twice in a row (expected, not a copy) | 7 | 7 |
+
+What replaced the copies is not better: for "너는 누구야?" after the box question the model now writes
+another sentence about boxes ("고양이는 상자를 좋아해냥?"), and in some seeds it copies the reply from
+**two** turns back instead (only the last reply is passed). The rule removes the visible symptom, not
+the cause: with history in the prompt this model attends to its earlier answers more than to the new
+question. **Recommendation: leave it off.** The real fixes are on the model side (training with
+conversation-state data and more varied short replies, see the ablation in `INPUT_DATA.md`) and, for
+the website, making sure every visitor and every new chat has its own session key, so one bad turn
+never sits in another visitor's prompt.
 
 ## 5. Applying changes on the Pi
 
