@@ -11,9 +11,11 @@ its own in the `ablation-generated-sft` artifact (`work/reports/sha256.txt`).
 | `data/sft_v12/inputs_20261218.jsonl` | 40,635 | `9fafd276…993428a` |
 | `data/sft_v12/halluc_20261218.jsonl` | 13,060 | `a047890e…2e21986` |
 | `data/sft_v12/state_20261218.jsonl` | 12,000 dialogues | `0767b9cd…dc4346` |
-| `data/sft_v12/persona_20261216.jsonl` (committed) | 3,200 (ablation run) → 3,215 after the es/pt language-detection fix | `0df8a6c0…2a95fb4` → `3c06c0cc…a6ac5203` |
+| `data/sft_v12/persona_20261216.jsonl` (committed) | 3,200 (ablation run) → 3,215 (es/pt detection fix) → 3,216 (language-less messages rule) | `0df8a6c0…2a95fb4` → `3c06c0cc…a6ac5203` → `542b771c…79f14119` |
 
-Total new rows: 65,695 (inputs + halluc + state), inside the requested 50k–100k range.
+After the language-detection changes of 2026-12-18 the same generator gives inputs 40,588 / halluc 13,100 /
+state 12,000 locally (the language validator accepts and rejects a few different rows, which shifts the
+random stream); the ablation run used the files above. Total new rows: 65,695 (inputs + halluc + state), inside the requested 50k–100k range.
 
 ## Validation applied to every row
 

@@ -151,8 +151,10 @@ class Checks(unittest.TestCase):
         self.assertIn("repeated_word", check_reply("猫はなぜよく寝るの？", "猫は猫の猫を話するにゃ").reasons)
         self.assertIn("repeated_word", check_reply("猫はなぜよく寝るの？", "猫は猫の猫を話して、猫に話すように話すにゃ").reasons)
         for ok in ("猫はたくさん寝て、エネルギーを節約するにゃ。", "猫每天睡十二到十六个小时，用来保存体力喵。",
-                   "고양이는 하루에 열두 시간 넘게 잔다냥. 사냥할 힘을 아끼는 거다냥."):
+                   "고양이는 하루에 열두 시간 넘게 잔다냥. 사냥할 힘을 아끼는 거다냥.",
+                   "HGAI는 HGSoft의 AI 서비스 이름이다냥. 나 HGAIM은 그 서비스의 고양이 AI고, 이름은 HGAI Meow에서 왔어냥."):
             self.assertNotIn("repeated_word", check_reply("q", ok).reasons, ok)
+        self.assertIn("repeated_word", check_reply("q", "the cat the cat cat sat").reasons)
 
 
 class FakeStreamBackend:

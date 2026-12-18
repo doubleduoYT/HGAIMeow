@@ -137,7 +137,9 @@ def _dominant_unit(text: str) -> bool:
     if len(words) >= 6:
         from collections import Counter
         w, n = Counter(words).most_common(1)[0]
-        if n / len(words) > 0.3 and w not in _STOPWORDS:
+        # n >= 3: a name said twice in a short mixed-script reply ("HGAI ... HGAIM ... HGAI Meow")
+        # is not a loop.
+        if n >= 3 and n / len(words) > 0.3 and w not in _STOPWORDS:
             return True
     return False
 

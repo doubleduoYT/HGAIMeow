@@ -83,7 +83,8 @@ ES_WORDS = {"el", "la", "los", "las", "es", "un", "una", "y", "que", "de", "en",
             "mañana", "ahora", "nada", "algo", "mucho", "poco", "amigo", "amiga", "gatito", "cuánto", "cuántos", "cuál",
             "cuando", "porque", "pues", "vamos", "ayuda", "ayúdame", "dime", "sabes", "eres", "somos", "ellos", "nosotros",
             "hambre", "sueño", "cansado", "cansada", "triste", "feliz", "contento", "contenta", "aburrido", "aburrida",
-            "menos", "igual", "dame", "oye", "vale", "claro", "perdón", "lo", "siento", "genial", "chido", "guay"}
+            "menos", "igual", "dame", "oye", "vale", "claro", "perdón", "lo", "siento", "genial", "chido", "guay",
+            "no", "sé", "gusta", "gustan", "hace", "frío", "calor", "aquí", "allí"}
 PT_WORDS = {"o", "a", "os", "as", "é", "um", "uma", "e", "que", "de", "em", "por", "como", "olá", "oi",
             "obrigado", "obrigada", "está", "estou", "sou", "você", "eu", "não", "muito", "mas", "com", "para",
             "do", "da", "dos", "das", "no", "na", "me", "te", "se", "seu", "sua", "sim", "também", "hoje",
@@ -94,7 +95,8 @@ PT_WORDS = {"o", "a", "os", "as", "é", "um", "uma", "e", "que", "de", "em", "po
             "amigo", "amiga", "gatinho", "gatinha", "quanto", "quantos", "qual", "quando", "porque", "vamos", "ajuda",
             "me ajuda", "sabe", "demais", "valeu", "obrigado", "obrigada", "fome", "sono", "cansado", "cansada", "feliz",
             "chateado", "chateada", "triste", "mais", "menos", "dá", "beleza", "legal", "tudo", "né", "vocês", "nós",
-            "eles", "isso", "isto", "aqui", "ali", "então", "também", "desculpa", "saudade", "mesmo"}
+            "eles", "isso", "isto", "aqui", "ali", "então", "também", "desculpa", "saudade", "mesmo",
+            "faz", "frio", "calor", "gosto", "gosta"}
 ES_MARK = re.compile(r"ñ|¿|¡|ción\b|\busted\b", re.I)
 PT_MARK = re.compile(r"ã|õ|ç|â|ê|ô|ções\b|ção\b|\bnão\b|\bvocê|-(se|me|lo|la|nos)\b", re.I)
 ES_ACCENT = re.compile(r"[áéíóúñ¿¡]", re.I)
@@ -130,8 +132,15 @@ def zh_marked(text: str) -> str | None:
     return None if s == t else ("zh-Hant" if t > s else "zh-Hans")
 
 
+_NEUTRAL = {"no", "ok", "okay", "yes", "lol", "hmm", "wow"}
+
+
 def latin_scores(text: str) -> dict:
+    # In a short message "no", "ok", "yes" are chat words of every language and count for none;
+    # in a sentence "no" is a real Spanish/Portuguese word ("No Brasil faz calor").
     words = [w.lower() for w in _WORDS.findall(text)]
+    if len(words) <= 3:
+        words = [w for w in words if w not in _NEUTRAL]
     score = {"en": sum(w in EN_WORDS for w in words), "es": sum(w in ES_WORDS for w in words),
              "pt": sum(w in PT_WORDS for w in words)}
     score["es"] += 2 * len(ES_MARK.findall(text))
@@ -203,6 +212,34 @@ SHORT_WORDS = {"hola": "es", "gracias": "es", "adiós": "es", "adios": "es", "va
                "tudo": "pt", "hello": "en", "hi": "en", "thanks": "en", "bye": "en", "ok": None, "okay": None,
                "lol": None, "yes": None, "no": None, "hmm": None, "wow": None}
 _HANGUL_WORD = re.compile(r"[가-힣]+")
+# Messages of Latin letters that carry no natural language: a program name or a code fragment
+# ("python3", "C++?", "const x =") or one unknown token (a name, a typo, keyboard noise). They
+# say nothing about the language the user reads, so in a ko/ja/zh/ru conversation the reply
+# stays in that language (in any conversation). General programming vocabulary, not taken from any evaluation set.
+CODE_WORDS = {"python", "java", "javascript", "typescript", "js", "ts", "sql", "mysql", "bash", "sh", "shell", "script",
+              "html", "css", "c", "cpp", "rust", "go", "golang", "kotlin", "swift", "php", "ruby", "perl", "lua", "json",
+              "yaml", "xml", "regex", "git", "linux", "docker", "react", "vue", "node", "npm", "pip", "api", "if",
+              "else", "elif", "for", "while", "def", "return", "const", "let", "var", "function", "class", "import",
+              "from", "print", "println", "printf", "system", "out", "console", "log", "int", "str", "string", "bool",
+              "true", "false", "null", "none", "void", "main", "public", "static", "x", "y", "i", "n", "self", "this"}
+_CODE_MARK = re.compile(r"[(){}\[\];=<>]|\+\+|#|\w\.\w|[a-z]\d|^\s*[A-Za-z]+[#+]", re.I)
+_QUOTED = re.compile(r"\"[^\"]*\"?|'[^']*'?")
+
+
+def no_language(text: str) -> bool:
+    """1-3 Latin tokens shaped like code, or one token no lexicon knows (see CODE_WORDS)."""
+    t = normalize(text)
+    if re.search(r"[^\x00-\x7f]", re.sub(r"[\W\d_]", "", t, flags=re.U)):
+        return False  # accented or non-Latin letters: a language is present
+    words = [w.lower() for w in _WORDS.findall(_QUOTED.sub(" ", t))]
+    if not words or len(words) > 3:
+        return False
+    known = EN_WORDS | ES_WORDS | PT_WORDS | set(SHORT_WORDS)
+    if len(words) == 1 and words[0] not in known:
+        return True
+    if all(w in CODE_WORDS for w in words):
+        return True
+    return bool(_CODE_MARK.search(t)) and all(w in CODE_WORDS or w not in known for w in words)
 
 
 def query_lang(text: str, prev: str | None = None) -> str:
@@ -231,6 +268,8 @@ def query_lang(text: str, prev: str | None = None) -> str:
                 and len(words) >= 2 * len(_HANGUL_WORD.findall(t)):
             return "en"
         return "ko"
+    if prev in LANGS and no_language(t):
+        return prev
     r = route_lang(t)
     if r:
         return r
@@ -256,7 +295,9 @@ def query_lang(text: str, prev: str | None = None) -> str:
         return prev
     if len(words) <= 2 and prev in ("es", "pt", "en"):
         sc = latin_scores(t)
-        if sc["en"] == 0 and (sc["es"] or sc["pt"]):
+        # "no way", "ok gato": words any language uses (ok/yes/no) do not make a message Spanish/Portuguese
+        neutral = all(SHORT_WORDS.get(w, "") is None or w not in (ES_WORDS | PT_WORDS) for w in words)
+        if sc["en"] == 0 and (sc["es"] or sc["pt"]) and not neutral:
             return "es" if sc["es"] > sc["pt"] else "pt"
     return "en"
 

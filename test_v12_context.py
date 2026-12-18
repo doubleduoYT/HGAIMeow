@@ -258,6 +258,22 @@ class LanguageSwitch(unittest.TestCase):
                         ("List 3 animals as a numbered list.", "en"), ("as casas", "en")):
             self.assertEqual(query_lang(q), want, q)
 
+    def test_code_names_and_unknown_tokens_keep_the_conversation_language(self):
+        from hgai11.langs import query_lang
+        # a program name, a code fragment or one unknown token says nothing about the reader's language
+        for q in ("python3", "C++?", "const y =", "System.out.println(", "rust golang", "qzvbn"):
+            for prev in ("ko", "ja", "zh-Hant", "ru"):
+                self.assertEqual(query_lang(q, prev), prev, (q, prev))
+            self.assertEqual(query_lang(q, "en"), "en", q)
+        # English sentences and known English words stay English in any conversation
+        for q in ("tell me about Python", "hello", "thanks", "help me", "I like pizza", "React hooks?"):
+            self.assertEqual(query_lang(q, "ko"), "en", q)
+        # chat words of every language do not switch an English conversation to Portuguese
+        for q in ("no way", "no no no", "ok"):
+            self.assertEqual(query_lang(q, "en"), "en", q)
+        self.assertEqual(query_lang("No Brasil faz calor hoje"), "pt")
+        self.assertEqual(query_lang("No me gusta nada"), "es")
+
     def test_interface_language_decides_only_language_less_messages(self):
         from hgai11.server import HGAIServer, lang_hint_of
         self.assertEqual(lang_hint_of({"locale": "pt-BR"}), "pt")
