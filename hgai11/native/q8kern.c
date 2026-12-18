@@ -208,3 +208,123 @@ void q4_dequant(const uint8_t *W, const float *g, float *out, int rows, int in, 
 }
 
 int q4_version(void) { return 2; }
+
+/* ---------------------------------------------------------------- multi-threaded decode
+ * Output rows are split across a small persistent worker pool (created once, reused for
+ * every matmul: no thread creation per token). Each thread computes whole rows, so the
+ * result is bit-identical to the single-threaded kernels. Used for decode (T small), where
+ * one Cortex-A53 core cannot use the memory bandwidth on its own. */
+#include <pthread.h>
+
+typedef struct {
+    int kind;                 /* 8: int8 rows, 4: int4 rows */
+    const void *W; const float *s; const float *x; float *y;
+    int T, out, in, gs;
+} mm_job;
+
+static struct {
+    pthread_mutex_t mu; pthread_cond_t go, done;
+    pthread_t th[16];
+    int n;                    /* workers (excluding the caller) */
+    long gen;                 /* job generation */
+    int pending;
+    mm_job job;
+    int quit;
+} pool = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER};
+
+static void mm_rows(const mm_job *j, int o0, int o1) {
+    if (j->kind == 8) {
+        const int8_t *W = (const int8_t *)j->W;
+        for (int o = o0; o < o1; o++) {
+            const int8_t *w = W + (long)o * j->in;
+            for (int t = 0; t < j->T; t++) j->y[(long)t * j->out + o] = j->s[o] * dot_q8(w, j->x + (long)t * j->in, j->in);
+        }
+    } else {
+        const uint8_t *W = (const uint8_t *)j->W;
+        int ng = j->in / j->gs;
+        for (int o = o0; o < o1; o++)
+            for (int t = 0; t < j->T; t++)
+                j->y[(long)t * j->out + o] = dot_q4(W + (long)o * (j->in / 2), j->s + (long)o * ng, j->x + (long)t * j->in, j->in, j->gs);
+    }
+}
+
+static void share(const mm_job *j, int part, int parts, int *o0, int *o1) {
+    long per = (j->out + parts - 1) / parts;
+    *o0 = (int)(part * per); *o1 = (int)((part + 1) * per);
+    if (*o0 > j->out) *o0 = j->out;
+    if (*o1 > j->out) *o1 = j->out;
+}
+
+/* Workers spin briefly on the generation counter before sleeping: a decode step runs
+ * ~40 matmuls back to back, and a condition-variable wake-up for each would cost more
+ * than the work on a small model. While idle (between requests) they sleep. */
+#define SPIN 200000
+static void *worker(void *arg) {
+    int id = (int)(long)arg;
+    long seen = 0;
+    for (;;) {
+        int spins = 0;
+        while (__atomic_load_n(&pool.gen, __ATOMIC_ACQUIRE) == seen && !__atomic_load_n(&pool.quit, __ATOMIC_ACQUIRE)
+               && spins < SPIN) spins++;
+        pthread_mutex_lock(&pool.mu);
+        while (pool.gen == seen && !pool.quit) pthread_cond_wait(&pool.go, &pool.mu);
+        if (pool.quit) { pthread_mutex_unlock(&pool.mu); return NULL; }
+        seen = pool.gen;
+        mm_job j = pool.job;
+        pthread_mutex_unlock(&pool.mu);
+        int o0, o1;
+        share(&j, id + 1, pool.n + 1, &o0, &o1);
+        mm_rows(&j, o0, o1);
+        if (__atomic_sub_fetch(&pool.pending, 1, __ATOMIC_ACQ_REL) == 0) {
+            pthread_mutex_lock(&pool.mu);
+            pthread_cond_signal(&pool.done);
+            pthread_mutex_unlock(&pool.mu);
+        }
+    }
+}
+
+/* threads = total threads including the caller; returns the pool size in use. */
+int mt_init(int threads) {
+    if (threads < 1) threads = 1;
+    if (threads > 17) threads = 17;
+    pthread_mutex_lock(&pool.mu);
+    int have = pool.n;
+    pthread_mutex_unlock(&pool.mu);
+    if (have > 0) return have + 1;
+    int want = threads - 1;
+    for (int i = 0; i < want; i++) {
+        if (pthread_create(&pool.th[i], NULL, worker, (void *)(long)i) != 0) break;
+        pool.n = i + 1;
+    }
+    return pool.n + 1;
+}
+
+static void mt_run(mm_job *j) {
+    if (pool.n == 0 || j->out < 64) { mm_rows(j, 0, j->out); return; }
+    pthread_mutex_lock(&pool.mu);
+    pool.job = *j;
+    __atomic_store_n(&pool.pending, pool.n, __ATOMIC_RELEASE);
+    __atomic_add_fetch(&pool.gen, 1, __ATOMIC_ACQ_REL);
+    pthread_cond_broadcast(&pool.go);
+    pthread_mutex_unlock(&pool.mu);
+    int o0, o1;
+    share(j, 0, pool.n + 1, &o0, &o1);
+    mm_rows(j, o0, o1);
+    int spins = 0;
+    while (__atomic_load_n(&pool.pending, __ATOMIC_ACQUIRE) > 0 && spins < SPIN) spins++;
+    pthread_mutex_lock(&pool.mu);
+    while (__atomic_load_n(&pool.pending, __ATOMIC_ACQUIRE) > 0) pthread_cond_wait(&pool.done, &pool.mu);
+    pthread_mutex_unlock(&pool.mu);
+}
+
+void q8_matmul_mt(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in) {
+    mm_job j = {8, W, s, x, y, T, out, in, 0};
+    mt_run(&j);
+}
+
+void q4_matmul_mt(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs) {
+    mm_job j = {4, W, g, x, y, T, out, in, gs};
+    mt_run(&j);
+}
+
+int mt_version(void) { return 1; }

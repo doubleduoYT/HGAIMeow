@@ -21,6 +21,7 @@ slower). The forward pass, KV cache and sampling mirror model.py/generate.py.
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -255,6 +256,12 @@ class NumpyLM:
             if self.kernel is None and kernel == "native":
                 raise RuntimeError("native int8 kernel not built: run_hgai11.py build-kernel")
         self.kernel_name = "native" if self.kernel is not None else "numpy"
+        # Decode on several threads only when asked (HGAI_DECODE_THREADS): it changes nothing in
+        # the results (each output row is computed by one thread) but whether it is faster
+        # depends on the board, so the Pi default stays single-threaded until measured there.
+        dt = int(os.environ.get("HGAI_DECODE_THREADS", "1") or 1)
+        if self.kernel is not None and dt > 1:
+            self.kernel.set_threads(dt)
         self.scratch = _Scratch()
         with np.load(path, allow_pickle=False) as z:
             self.cfg = NpConfig(**{k: v for k, v in json.loads(bytes(z["config.json"]).decode()).items()

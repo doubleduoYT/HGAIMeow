@@ -77,6 +77,24 @@ class Kernel(unittest.TestCase):
             np.testing.assert_allclose(k.q4_dequant(q4, g, np.empty((O, I), np.float32)), dequant_q4(q4, g))
 
 
+class Threads(unittest.TestCase):
+    def test_multithreaded_decode_is_bit_identical(self):
+        from hgai11.npmodel import quant_q4
+        from hgai11.q8native import load
+        one, many = load(), load()
+        if one is None or not many.has_mt:
+            self.skipTest("native kernel not built")
+        many.set_threads(3)
+        rng = np.random.default_rng(5)
+        for O, I in ((300, 64), (1000, 384), (65, 96)):
+            q = rng.integers(-127, 128, (O, I), dtype=np.int8)
+            s = rng.random(O, dtype=np.float32)
+            x = rng.standard_normal((1, I)).astype(np.float32)
+            self.assertTrue(np.array_equal(one.matmul(q, s, x), many.matmul(q, s, x)))
+            q4, g = quant_q4(rng.standard_normal((O, I)).astype(np.float32))
+            self.assertTrue(np.array_equal(one.q4_matmul(q4, g, x), many.q4_matmul(q4, g, x)))
+
+
 class Runtime(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

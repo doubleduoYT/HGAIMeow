@@ -44,8 +44,11 @@ for f in "$@"; do
   fi
   name=$(basename "$f" .npz)
   rm -rf "$OUT/.one"; mkdir -p "$OUT/.one"; ln -s "$(readlink -f "$f")" "$OUT/.one/$name.npz"
-  python3 "$ROOT/scripts/arch_study_v12.py" --measure-dir "$OUT/.one" --prompt-tokens 128 --new-tokens 32 --threads 1 \
-    --out "$OUT/runtime_$name.json" | tail -1
+  # decode on 1 core (the current service setting) and on 3 cores (HGAI_DECODE_THREADS=3)
+  for dt in 1 3; do
+    HGAI_DECODE_THREADS=$dt python3 "$ROOT/scripts/arch_study_v12.py" --measure-dir "$OUT/.one" --prompt-tokens 128 \
+      --new-tokens 32 --threads "$dt" --out "$OUT/runtime_${name}_decode${dt}.json" | tail -1
+  done
 done
 if [ -n "${REF:-}" ]; then
   avail_kb=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
@@ -57,3 +60,4 @@ if [ -n "${REF:-}" ]; then
   fi
 fi
 echo "results in $OUT (send device.json, runtime_*.json and quant.json)"
+echo "Add HGAI_DECODE_THREADS=3 to /etc/hgaim-v11.conf (read by the service as EnvironmentFile) only if runtime_*_decode3 is faster here."

@@ -43,7 +43,7 @@ def build(out_dir: str | Path | None = None, cc: str | None = None) -> dict:
     err = ""
     for flags in tries:
         tmp = out.with_suffix(".tmp.so")
-        r = subprocess.run([cc, *flags, "-shared", "-fPIC", "-o", str(tmp), str(SRC)], capture_output=True, text=True)
+        r = subprocess.run([cc, *flags, "-shared", "-fPIC", "-pthread", "-o", str(tmp), str(SRC)], capture_output=True, text=True)
         if r.returncode == 0:
             os.replace(tmp, out)
             lib = load(out_dir)
@@ -65,6 +65,15 @@ class Q8Kernel:
         lib.q8_matmul_rows4.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
         self._rowbuf = np.empty(4 * 4096, dtype=np.float32)
+        self.threads = 1
+        self.has_mt = hasattr(lib, "mt_init")
+        if self.has_mt:
+            lib.mt_init.argtypes = [ctypes.c_int]
+            lib.mt_init.restype = ctypes.c_int
+            lib.q8_matmul_mt.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                         ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            lib.q4_matmul_mt.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
         self.has_q4 = hasattr(lib, "q4_matmul")
         if self.has_q4:
             lib.q4_matmul.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
@@ -79,6 +88,13 @@ class Q8Kernel:
         self.lib.q4_dequant(q4.ctypes.data, g.ctypes.data, out.ctypes.data, O, I, I // g.shape[1])
         return out
 
+    def set_threads(self, n: int) -> int:
+        """Decode matmuls on n threads (a persistent pool inside the library; the result is
+        bit-identical to one thread: every output row is computed by exactly one thread)."""
+        if self.has_mt and n and n > 1:
+            self.threads = int(self.lib.mt_init(int(n)))
+        return self.threads
+
     def q4_matmul(self, q4: np.ndarray, g: np.ndarray, x: np.ndarray, rows4: bool = False) -> np.ndarray:
         """q4: uint8 [O, I/2] packed nibbles, g: float32 [O, I/gs] group scales, x: [T, I] -> [T, O]."""
         x = np.ascontiguousarray(x, dtype=np.float32)
@@ -91,6 +107,8 @@ class Q8Kernel:
                 self._rowbuf = np.empty(4 * I, dtype=np.float32)
             self.lib.q4_matmul_rows4(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs,
                                      self._rowbuf.ctypes.data)
+        elif self.threads > 1:
+            self.lib.q4_matmul_mt(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs)
         else:
             self.lib.q4_matmul(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs)
         return out
@@ -102,7 +120,10 @@ class Q8Kernel:
         O = q.shape[0]
         if out is None:
             out = np.empty((T, O), dtype=np.float32)
-        self.lib.q8_matmul(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
+        if self.threads > 1:
+            self.lib.q8_matmul_mt(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
+        else:
+            self.lib.q8_matmul(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
         return out
 
     def matmul_rows4(self, q: np.ndarray, s: np.ndarray, x: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
