@@ -1,7 +1,9 @@
 """One leakage rule for every training-data path (SFT build, V12 generator, audit).
 
 A training row is rejected when a user turn
-  * equals an evaluation prompt (whitespace and case ignored; also catches "ㄴ", "???"),
+  * equals an evaluation prompt (whitespace and case ignored; also catches "ㄴ", "???");
+    the short input-understanding prompts (evalsets.protected_short) are protected this
+    way and by near-duplicate only,
   * contains one, or shares a 24-character span with one (dataprep.OverlapIndex), or
   * is a near-duplicate of one: character 3-gram Jaccard >= 0.7,
 or when an assistant turn contains a website reference answer.
@@ -33,9 +35,13 @@ class EvalGuard:
         self.ans = OverlapIndex(stride=1)
         for t in (answers if answers is not None else protected_answers()):
             self.ans.add(t)
-        self.exact = {_exact_key(t) for t in self.texts}
+        short = []
+        if texts is None:
+            from .evalsets import protected_short
+            short = [t for t in protected_short() if t]
+        self.exact = {_exact_key(t) for t in self.texts + short}
         self.buckets = {}
-        for t in self.texts:
+        for t in self.texts + [t for t in short if len(t) >= 8]:
             if 4 <= len(t) <= 200:
                 g = grams(t)
                 for x in g:

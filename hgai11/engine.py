@@ -291,6 +291,13 @@ class HGAIEngineV11:
         self.last_perf = None
         self._deadline = None
         self.history: list[tuple[str, str]] = []
+        # Assistant replies kept out of later prompts (they stay in history and in what the
+        # user saw): replies with form or conversation-state defects. A small model copies
+        # its own earlier text, so one broken reply otherwise fixes every later reply.
+        self.context_excluded: list[str] = []
+        self._no_history = False
+        self.raw_context_hygiene = True
+        self.diagnostics: list[dict] = []   # recent fixation events (bounded), engine.info()
         self.last_lang: str | None = None
         self.stats = AnswerStats(stats_path)
         self.user_name: str | None = None
@@ -375,7 +382,7 @@ class HGAIEngineV11:
     # ------------------------------------------------------------ main
     def _prompt(self, q, cards, max_new_tokens, system=None):
         msgs = []
-        for u, a in self.history[-4:]:
+        for u, a in ([] if self._no_history else self.prompt_history()):
             msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
         msgs.append({"role": "user", "content": q})
         ctx = "\n".join(cards) if cards else None
@@ -384,6 +391,24 @@ class HGAIEngineV11:
             limit = min(limit, self.max_prompt_tokens)
         toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system, block_size=limit, add_generation_prompt=True)
         return toks
+
+    def prompt_history(self) -> list[tuple[str, str]]:
+        """The earlier turns the model sees: the last four exchanges whose reply was not excluded."""
+        bad = set(self.context_excluded)
+        return [(u, a) for u, a in self.history if a not in bad][-4:]
+
+    def _exclude(self, reply: str, reasons: list[str], q: str, mode: str, trace: dict):
+        """Keep `reply` out of later prompts; record a diagnostic event when it is a
+        conversation-state defect (identical replies to unrelated prompts and the like)."""
+        self.context_excluded = (self.context_excluded + [reply])[-16:]
+        trace["context_excluded"] = True
+        from .checks import CONTEXT_DEFECTS
+        ctx = sorted(set(reasons) & CONTEXT_DEFECTS)
+        if ctx:
+            ev = {"time": round(time.time(), 1), "mode": mode, "reasons": ctx, "prompt_chars": len(q),
+                  "history_turns": len(self.history)}
+            self.diagnostics = (self.diagnostics + [ev])[-32:]
+            trace["diagnostics"] = ctx
 
     def _budget(self, max_new_tokens: int, prompt_tokens: int) -> int:
         """New-token budget inside the context window (512): the prompt is never cut for it."""
@@ -460,14 +485,20 @@ class HGAIEngineV11:
         `max_seconds` after the start, and never later than the request deadline
         minus `fallback_reserve` (the fallback must still answer in time).
         Returns the accepted reply or None."""
-        hist = " ".join(u + " " + a for u, a in self.history[-4:])
+        from .checks import CONTEXT_DEFECTS, context_reasons
+        hist = " ".join(u + " " + a for u, a in self.prompt_history())
         attempts = []
         end = time.monotonic() + self.max_seconds if self.max_seconds > 0 else None
         if deadline is not None:
             cap = deadline - self.fallback_reserve
             end = cap if end is None else min(end, cap)
         for attempt in range(2):
+            # A first attempt rejected for a conversation-state defect is retried without
+            # the earlier turns (a context reset for this one attempt).
+            attempt_reset = bool(attempts and set(attempts[-1].get("reasons", [])) & CONTEXT_DEFECTS)
+            self._no_history = attempt_reset
             toks = self._prompt(q, cards, max_new_tokens, system)
+            self._no_history = False
             if end is not None:
                 left = end - time.monotonic()
                 if left <= 0 or self._estimate(len(toks)) > left:
@@ -494,9 +525,10 @@ class HGAIEngineV11:
             res = check_reply(q, g, cards=cards, history_text=hist, kind=kind, logprob=logp,
                               min_logprob=self.min_logprob, min_ko_overlap=min_ko_overlap, lang=check_lang or lang,
                               finish_reason=finish)
-            if any(_same_reply(g, a) for _, a in self.history[-4:]):
-                # The model copied one of its earlier replies instead of answering this question.
-                res = type(res)(False, res.reasons + ["copied_history"])
+            ctx = context_reasons(q, g, self.history[-8:], saw_history=not attempt_reset)
+            if ctx:
+                # The model copied an earlier reply or carried an earlier word into this one.
+                res = type(res)(False, res.reasons + [r for r in ctx if r not in res.reasons])
             attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons, "finish_reason": finish})
             if res:
                 trace["attempts"] = attempts
@@ -725,10 +757,17 @@ class HGAIEngineV11:
             text = dec.sent  # exactly what was streamed (newlines kept), so deltas add up to it
         res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
                           finish_reason=finish)
-        trace["checks"] = res.reasons  # reported, not enforced: Raw mode is for diagnosis
+        from .checks import GUARD_REJECT, context_reasons
+        ctx = context_reasons(q, text, self.history[-8:], saw_history=bool(self.prompt_history()))
+        trace["checks"] = res.reasons + [r for r in ctx if r not in res.reasons]  # reported, not enforced
         if not text.strip():
             trace["route"] = "raw-empty"
             text = FALLBACK.get(lang, FALLBACK["en"]) if lang in FALLBACK else LIMITED.get(lang, FALLBACK["en"])
+        elif self.raw_context_hygiene and (ctx or set(res.reasons) & GUARD_REJECT):
+            # The reply is returned exactly as generated; a reply the Guarded checks would
+            # reject is only kept out of the prompts of later turns
+            # (raw_context_hygiene=False keeps every reply, for pure model evaluation).
+            self._exclude(text, trace["checks"], q, "raw", trace)
         if on_delta is not None:
             rest = dec.flush(text)
             if rest:
@@ -753,7 +792,8 @@ class HGAIEngineV11:
                          fallback_reason="empty_input" if not q else "model_unavailable")
             return abstain
         system = self._system_koen(lang) if lang in ("ko", "en") else system_prompt(lang, self.profile)
-        hist = " ".join(u + " " + a for u, a in self.history[-4:])
+        from .checks import CONTEXT_DEFECTS, context_reasons
+        hist = " ".join(u + " " + a for u, a in self.prompt_history())
         temps = [temperature, min(temperature, self.GUARD_RETRY_TEMPERATURE)]
         for i, temp in enumerate(temps):
             if i and self._deadline is not None:
@@ -766,15 +806,26 @@ class HGAIEngineV11:
                 trace["fallback_reason"] = "cancelled"
                 break
             t0 = time.monotonic()
-            text, logp = self._generate(q, [], temp, max_new_tokens, self._deadline, system=system, min_new_tokens=2)
+            # After a conversation-state defect the retry runs without the earlier turns.
+            reset = bool(i and set(trace["attempts"][-1]["rejected"]) & CONTEXT_DEFECTS)
+            self._no_history = reset
+            try:
+                text, logp = self._generate(q, [], temp, max_new_tokens, self._deadline, system=system, min_new_tokens=2)
+            finally:
+                self._no_history = False
             finish = (self.last_perf or {}).get("finish_reason", "stop")
             res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
                               history_text=hist, finish_reason=finish)
+            ctx = context_reasons(q, text, self.history[-8:], saw_history=not reset)
+            res = type(res)(res.ok and not ctx, res.reasons + [r for r in ctx if r not in res.reasons])
             rejected = [r for r in res.reasons if r in GUARD_REJECT]
             if "fragment" in rejected and set(re.findall(r"\d+", text)) - set(re.findall(r"\d+", q)):
                 rejected.remove("fragment")  # a short numeric answer ("12 + 30 = 42.") is not a fragment
             trace["attempts"].append({"temperature": temp, "finish_reason": finish, "reasons": res.reasons,
-                                      "rejected": rejected, "seconds": round(time.monotonic() - t0, 3)})
+                                      "rejected": rejected, "seconds": round(time.monotonic() - t0, 3),
+                                      "context_reset": reset})
+            if set(rejected) & CONTEXT_DEFECTS:
+                self._exclude(text, rejected, q, "guarded", {})
             if text.strip() and not rejected:
                 trace.update(route="neural-guarded", validated=True, finish_reason="stop", checks=res.reasons,
                              retried=i > 0)
@@ -841,6 +892,7 @@ class HGAIEngineV11:
 
     def reset(self):
         self.history.clear()
+        self.context_excluded = []
         self.last_lang = None
         self.v10.history.clear()
         self.user_name = None
@@ -860,6 +912,8 @@ class HGAIEngineV11:
                 "max_seconds": self.max_seconds, "max_new_tokens": self.max_new_tokens,
                 "speed": {k: (round(v, 4) if v is not None else None) for k, v in self.speed.items()},
                 "card_direct": self.card_direct, "max_prompt_tokens": self.max_prompt_tokens,
+                "context_diagnostics": {"events": len(self.diagnostics), "recent": self.diagnostics[-5:],
+                                        "raw_context_hygiene": self.raw_context_hygiene},
                 "continue_tokens": self.continue_tokens,
                 "prefill": getattr(self.model, "prefill_calibration", None),
                 "modes": ["hybrid", "raw", "guarded"], "streaming": True}

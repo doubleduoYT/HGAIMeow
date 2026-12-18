@@ -124,7 +124,8 @@ class SessionStore:
         e = self.engine
         self.states[self.active] = {"history": list(e.history), "user_name": e.user_name,
                                     "v10_history": list(e.v10.history), "v10_user": getattr(e.v10, "user_name", None),
-                                    "last_lang": e.last_lang, "seen": time.monotonic()}
+                                    "last_lang": e.last_lang, "context_excluded": list(e.context_excluded),
+                                    "seen": time.monotonic()}
         self.states.move_to_end(self.active)
         while len(self.states) > self.max:
             self.states.popitem(last=False)
@@ -153,6 +154,7 @@ class SessionStore:
         elif hasattr(e.v10, "user_name"):
             del e.v10.user_name
         e.last_lang = st.get("last_lang") if st else None
+        e.context_excluded = list(st.get("context_excluded", [])) if st else []
         self.active = key
 
     def done(self):

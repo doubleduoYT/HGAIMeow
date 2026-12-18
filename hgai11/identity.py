@@ -75,6 +75,48 @@ ANSWERS = {
     },
 }
 
+
+# HGSoft projects. Sources: the project's own README (HigraOSe, CUNeural, read 2026-12-18)
+# or the owner's list of HGSoft projects (UniBlocks, ArenaSaw: name only; the ArenaSaw
+# repository is empty and no UniBlocks documentation was available). Nothing beyond these
+# sentences is claimed; data/identity/identity.json lists the sources.
+_NODOC = {
+    "ko": "{p}는 덥듀(DoubDu)가 만든 HGSoft 프로젝트야. 하지만 무엇을 하는 프로젝트인지 확인된 자료가 없어서 추측하지 않을게.",
+    "en": "{p} is an HGSoft project by DoubDu, but I don't have verified documentation about what it does, so I won't guess.",
+    "ja": "{p}はDoubDu（덥듀）のHGSoftプロジェクトです。ただ、内容について確認された資料がないので推測はしません。",
+    "zh-Hans": "{p}是DoubDu（덥듀）的HGSoft项目，但我没有关于它具体做什么的确认资料，所以不乱猜。",
+    "zh-Hant": "{p}是DoubDu（덥듀）的HGSoft專案，但我沒有關於它具體做什麼的確認資料，所以不亂猜。",
+    "ru": "{p} — проект HGSoft от DoubDu, но у меня нет проверенных сведений о том, что он делает, поэтому гадать не буду.",
+    "es": "{p} es un proyecto de HGSoft de DoubDu, pero no tengo documentación verificada sobre lo que hace, así que no voy a adivinar.",
+    "pt": "{p} é um projeto da HGSoft feito por DoubDu, mas não tenho documentação verificada sobre o que ele faz, então não vou adivinhar.",
+}
+PROJECTS = {
+    "higraos": (r"higra\s*os", {
+        "ko": ["HigraOSe는 엔트리(Entry) 위에서 만든 운영체제 시뮬레이터야. HGSoft 덥듀(DoubDu)의 오픈소스 HigraOS 프로젝트의 첫 단계이고, 실제로 부팅되는 OS가 아니라 시뮬레이션이야."],
+        "en": ["HigraOSe is an operating-system simulator built on Entry. It is the first stage of HigraOS, HGSoft's open-source project led by DoubDu, and it is a simulation, not a bootable OS."],
+        "ja": ["HigraOSeはEntry上で作られたOSシミュレーターです。DoubDu（덥듀）が率いるHGSoftのオープンソースプロジェクトHigraOSの第一段階で、起動できるOSではなくシミュレーションです。"],
+        "zh-Hans": ["HigraOSe是基于Entry制作的操作系统模拟器，是DoubDu（덥듀）主导的HGSoft开源项目HigraOS的第一阶段。它是模拟器，不是可以启动的系统。"],
+        "zh-Hant": ["HigraOSe是以Entry製作的作業系統模擬器，是DoubDu（덥듀）主導的HGSoft開源專案HigraOS的第一階段。它是模擬器，不是可以開機的系統。"],
+        "ru": ["HigraOSe — симулятор операционной системы на платформе Entry, первый этап открытого проекта HigraOS от HGSoft под руководством DoubDu. Это симуляция, а не загружаемая ОС."],
+        "es": ["HigraOSe es un simulador de sistema operativo hecho en Entry. Es la primera etapa de HigraOS, el proyecto de código abierto de HGSoft dirigido por DoubDu, y es una simulación, no un sistema que arranque."],
+        "pt": ["HigraOSe é um simulador de sistema operacional feito no Entry. É a primeira etapa do HigraOS, o projeto de código aberto da HGSoft liderado por DoubDu, e é uma simulação, não um sistema que dá boot."],
+    }),
+    "cuneural": (r"cu\s*neural", {
+        "ko": ["CUNeural은 덥듀(DoubDu)의 강화학습 연구 프로젝트야. PPO로 게임 Casualties: Unknown에서 살아남는 법을 배우는 걸 목표로 하고, 지금까지는 실제 게임이 아니라 모의 환경에서만 검증됐어."],
+        "en": ["CUNeural is DoubDu's reinforcement-learning research project. It aims to learn to survive in the game Casualties: Unknown with PPO; so far it has only been tested in a mock environment, not in the real game."],
+        "ja": ["CUNeuralはDoubDu（덥듀）の強化学習の研究プロジェクトです。PPOでゲーム「Casualties: Unknown」を生き延びることを目指していて、今のところ実際のゲームではなく模擬環境でのみ検証されています。"],
+        "zh-Hans": ["CUNeural是DoubDu（덥듀）的强化学习研究项目，目标是用PPO学会在游戏Casualties: Unknown中生存。目前只在模拟环境中测试过，还没有在真实游戏中验证。"],
+        "zh-Hant": ["CUNeural是DoubDu（덥듀）的強化學習研究專案，目標是用PPO學會在遊戲Casualties: Unknown中生存。目前只在模擬環境中測試過，還沒有在真實遊戲中驗證。"],
+        "ru": ["CUNeural — исследовательский проект DoubDu по обучению с подкреплением: агент с помощью PPO учится выживать в игре Casualties: Unknown. Пока его проверяли только в макетной среде, а не в настоящей игре."],
+        "es": ["CUNeural es el proyecto de investigación de aprendizaje por refuerzo de DoubDu. Busca aprender a sobrevivir en el juego Casualties: Unknown con PPO; por ahora solo se ha probado en un entorno simulado, no en el juego real."],
+        "pt": ["CUNeural é o projeto de pesquisa de aprendizado por reforço de DoubDu. O objetivo é aprender a sobreviver no jogo Casualties: Unknown com PPO; até agora só foi testado em um ambiente simulado, não no jogo real."],
+    }),
+    "uniblocks": (r"uni\s*blocks?", {k: [v.format(p="UniBlocks")] for k, v in _NODOC.items()}),
+    "arenasaw": (r"arena\s*saw", {k: [v.format(p="ArenaSaw")] for k, v in _NODOC.items()}),
+}
+for _name, (_pat, _answers) in PROJECTS.items():
+    ANSWERS["project_" + _name] = _answers
+
 _ORG = r"(HG\s*Soft|HGSoft|에이치지\s*소프트|HG\s*소프트|HG\s*Company|HG\s*컴퍼니|HG\s*사(?![가-힣])|HG사)"
 _HGAI = r"HGAI(?!M)(?![A-Za-z])"
 PATTERNS = {
@@ -105,8 +147,8 @@ PATTERNS = {
         "pt": r"quem (te |o |a )?(criou|fez|desenvolveu)|seu (criador|desenvolvedor)",
     },
     "who_are_you": {
-        "ko": r"(너|넌|너는|당신|당신은)\s*(누구|뭐야|뭐니|정체)|(네|너의|니)\s*이름|^\s*이름이\s*뭐(야|니|예요|에요)?\s*\??$|자기\s*소개|무슨\s*(프로그램|AI|에이아이)|어떤\s*AI",
-        "en": r"who are you|what('?s| is) your name|introduce yourself|what are you\b|tell me about yourself",
+        "ko": r"(너|넌|너는|당신|당신은)\s*(누구|뭐야|뭐니|정체)|(네|너의|니)\s*이름|^\s*이름이\s*뭐(야|니|예요|에요)?\s*\??$|자기\s*소개|무슨\s*(프로그램|AI|에이아이|모델)|어떤\s*(AI|모델)",
+        "en": r"who are you|what('?s| is) your name|introduce yourself|what are you\b|tell me about yourself|(what|which) (kind of )?(ai )?model are you|what model is this",
         "ja": r"(あなた|君|きみ)は(誰|だれ|何)|名前は|自己紹介", "zh-Hans": r"你是谁|你叫什么|你的名字|自我介绍",
         "zh-Hant": r"你是誰|你叫什麼|你的名字|自我介紹", "ru": r"кто ты|как тебя зовут|представься|расскажи о себе",
         "es": r"qui[eé]n eres|c[oó]mo te llamas|pres[eé]ntate|tu nombre", "pt": r"quem [eé] voc[eê]|como (voc[eê] )?se chama|seu nome|apresente",
@@ -120,6 +162,9 @@ def facts() -> dict:
 
 
 def intent(q: str, lang: str) -> str | None:
+    for name, (pat, _) in PROJECTS.items():
+        if re.search(pat, q, re.I):
+            return "project_" + name
     for name, by_lang in PATTERNS.items():
         pat = by_lang.get(lang)
         if pat and re.search(pat, q, re.I):

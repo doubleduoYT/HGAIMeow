@@ -456,7 +456,72 @@ FORM_DEFECTS = frozenset({"empty", "echo", "prompt_copy", "language_mismatch", "
 # question (off topic, a definition invented for a fragment, low confidence). The
 # grounding heuristics (ungrounded_info, invented_names_or_numbers, card coverage) are
 # reported but not enforced: with no knowledge cards they also flag correct answers.
-GUARD_REJECT = FORM_DEFECTS | {"off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
+def _norm_reply(t: str) -> str:
+    return re.sub(r"[\W_]+", "", t or "").lower()
+
+
+_SELF = {"i", "i'm", "im", "hgaim", "hgai", "it", "this", "that", "he", "she", "they", "doubdu", "덥듀", "나", "저", "나는", "저는"}
+_AI_CLAIM_LAT = re.compile(r"(?:^|[.!?]\s+|\n)([A-Za-z][\w-]{1,30})\s+(?:is|was)\s+an?\s+(?:[\w-]+\s+){0,3}AI\b", re.I)
+_AI_CLAIM_KO = re.compile(r"(?:^|[.!?]\s+)([가-힣A-Za-z0-9]{2,20}?)(?:은|는|이|가)\s+[^.!?\n]{0,25}(?:AI|인공지능)")
+
+
+def _grams(text: str, n: int = 3) -> set:
+    """Word n-grams (character n-grams for text without spaces: ja / zh)."""
+    w = re.findall(r"\w+", (text or "").lower())
+    if len(w) < n + 1 and len(text or "") > 12:
+        c = re.sub(r"\W+", "", text.lower())
+        return {c[i:i + 4] for i in range(len(c) - 3)}
+    return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def context_reasons(q: str, text: str, history: list, saw_history: bool = True) -> list[str]:
+    """Conversation-state defects of a reply, given the earlier (user, assistant) turns.
+
+    copied_history: the reply repeats an earlier assistant reply, or a third of its word
+        3-grams (at least two) come from one, although this question differs from the one that reply
+        answered (a repeated question may get a repeated answer: that is not flagged).
+        Not checked for a reply generated without the earlier turns (saw_history=False);
+    stale_subject: the reply is about a word the user typed alone in an EARLIER turn
+        ("Afgwv"), which this question does not mention;
+    identity_misattribution: the reply calls something other than HGAIM an AI made by
+        DoubDu / HGSoft ("Afgwv is a AI made by DoubDu")."""
+    out = []
+    t = _norm_reply(text)
+    nq = _norm_reply(q)
+    mine = _grams(text)
+    if len(t) >= 6 and saw_history:
+        for u, a in history:
+            na = _norm_reply(a)
+            if not na or _norm_reply(u) == nq:
+                continue
+            theirs = _grams(a)
+            if t == na or (min(len(t), len(na)) >= 8 and (t in na or na in t)) or \
+                    (len(mine) >= 3 and len(mine & theirs) >= 2 and len(mine & theirs) / len(mine) >= 0.34):
+                out.append("copied_history")
+                break
+    ql = q.lower()
+    for u, _ in history:
+        words = u.split()
+        if not (1 <= len(words) <= 2):
+            continue
+        for w in words:
+            w = w.strip("?!.,~").lower()
+            if len(w) >= 4 and w not in ql and w in text.lower() and w not in _SELF:
+                out.append("stale_subject")
+                break
+        if "stale_subject" in out:
+            break
+    if re.search(r"DoubDu|덥듀|Doubleduo|HGSoft|HG Company", text):
+        subjects = [m.group(1) for m in _AI_CLAIM_LAT.finditer(text)] + [m.group(1) for m in _AI_CLAIM_KO.finditer(text)]
+        if any(s.lower() not in _SELF and not s.lower().startswith(("hgaim", "hgai", "나는", "저는")) for s in subjects):
+            out.append("identity_misattribution")
+    return out
+
+
+CONTEXT_DEFECTS = frozenset({"copied_history", "stale_subject", "identity_misattribution"})
+
+
+GUARD_REJECT = FORM_DEFECTS | CONTEXT_DEFECTS | {"off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
                                "intent_mismatch", "non_answer", "fragment", "low_confidence", "bad_length"}
 
 

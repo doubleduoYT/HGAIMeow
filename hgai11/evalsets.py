@@ -60,6 +60,38 @@ def protected_texts(skills: bool = True) -> list[str]:
             + ([r["prompt"] for r in skills_eval_items()] + [r["prompt"] for r in persona_eval_items()] if skills else []))
 
 
+def protected_short() -> list[str]:
+    """Input-understanding prompts ("ㅠㅠ", "hi", "print(", ...). Most are one or two words that
+    ordinary training text contains everywhere, so they are protected by exact match (and,
+    from 8 characters, near-duplicate), never by containment or shared spans."""
+    return ([r["prompt"] for r in input_regression_eval()] + [r["prompt"] for r in input_eval_items()]
+            + [t for r in context_regression_eval() for t in r["turns"]])
+
+
+def context_regression_eval(path=None) -> list[dict]:
+    """Conversation-state failures reported on the website (2026-12-18), evaluation only."""
+    p = Path(path or BASE / "data" / "eval_v12" / "context_regression_20261218.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def input_regression_eval(path=None) -> list[dict]:
+    """Input-understanding failures of the deployed model (2026-12-18), evaluation only."""
+    p = Path(path or BASE / "data" / "eval_v12" / "input_regression_20261218.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def input_eval_items(path=None) -> list[dict]:
+    """Independent held-out input-understanding benchmark (hgai11/gen/inputs_eval.py), 8 languages."""
+    p = Path(path or BASE / "data" / "eval_v12" / "heldout_inputs.jsonl")
+    if not p.exists():
+        return []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
 def skills_eval_items(path=None) -> list[dict]:
     """Held-out V12 skill items (unseen templates and entities; hgai11/gen/v12.py)."""
     p = Path(path or BASE / "data" / "eval_v12" / "heldout_skills.jsonl")
