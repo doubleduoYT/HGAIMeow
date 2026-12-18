@@ -49,4 +49,30 @@ Reading:
 - INT4 quality for the 100M model cannot be measured until a 100M checkpoint is
   trained; the 25k result above is the only trained-weights evidence.
 
-ARM64 and ARMv7 results: filled in from the `arm_compat_v12.yml` run.
+## ARM64: GitHub native Arm runner (Neoverse-N2, Ubuntu 24.04 packages only; run 50251090258)
+
+Not a Raspberry Pi: Neoverse-N2 has far more memory bandwidth and cache than a Cortex-A53.
+It shows that the NEON INT8 and INT4 kernels build, pass their self-check and the unit tests
+(29 tests OK, 5 skipped that need a released file) with Debian/Ubuntu `python3-numpy`,
+`python3-sentencepiece` and `gcc`, without PyTorch.
+
+| file | MB | RSS after load | peak RSS | prefill tok/s | decode tok/s |
+|---|---|---|---|---|---|
+| B-gqa3-768x12 INT8 | 96.0 | 134.2 | 140.3 | 101.5 | 33.8 |
+| B-gqa3-768x12 INT4 | 68.7 | 106.9 | 113.0 | 102.0 | 24.0 |
+| C-gqa5-640x16 INT8 | 95.2 | 131.8 | 136.7 | 96.0 | 32.8 |
+| C-gqa5-640x16 INT4 | 66.7 | 103.2 | 108.2 | 98.3 | 23.4 |
+| E-gqa7-896x10 INT8 | 101.1 | 139.4 | 143.6 | 101.4 | 32.6 |
+| E-gqa7-896x10 INT4 | 73.4 | 111.7 | 116.0 | 100.3 | 23.4 |
+| v11 26M shape INT8 | 25.5 | 61.2 | 67.5 | 467.3 | 104.7 |
+| v11 26M shape INT4 | 20.3 | 56.0 | 62.2 | 459.6 | 84.0 |
+
+Deployed 25k model on ARM64 against its FP32 export: INT8 top-1 0.990 (KL 0.0006),
+123 tok/s; INT4 top-1 0.948 (KL 0.012), 96 tok/s. Same picture as x86.
+
+Conclusion so far: INT4 is the memory option (−27 to −28 MB for a 100M model, −20 %),
+not a speed option on these CPUs; the NEON INT4 kernel unpacks nibbles per 16 weights
+and the A53 lacks the dot-product instructions that would make that cheap. Whether the
+Pi 3B's low bandwidth turns this around is exactly what `measure_pi.sh` measures.
+
+ARMv7 (QEMU) results: see below when the job finishes.

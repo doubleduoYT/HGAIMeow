@@ -83,6 +83,10 @@ jobs:
           for dt in 1 3; do HGAI_DECODE_THREADS=$dt python3 scripts/arch_study_v12.py --measure-dir m25 --prompt-tokens 128 --new-tokens 48 --threads $dt --out reports_arm/arm64_25k_decode$dt.json; done
       - name: 25k model, int8 vs int4 against fp32
         run: python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --out reports_arm/quant_25k_arm64.json
+      - name: Integer decode (int8 activations, HGAI_ACT_Q8) - speed and agreement with fp32 on the decode path
+        run: |
+          python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --act-q8 --out reports_arm/quant_25k_arm64_actq8.json
+          HGAI_ACT_Q8=1 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 1 --out reports_arm/arm64_100m_actq8.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,6 +117,7 @@ jobs:
             python3 -m unittest test_v12_quant -v 2>&1 | tail -15
             mkdir -p reports_arm
             python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --new-tokens 8 --out reports_arm/quant_25k_armv7_qemu.json
+            python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --new-tokens 8 --act-q8 --out reports_arm/quant_25k_armv7_qemu_actq8.json
             mkdir -p one && cp npz100/C-gqa5-640x16.int*.npz one/ 2>/dev/null || cp npz100/*.int4.npz one/
             python3 scripts/arch_study_v12.py --measure-dir one --prompt-tokens 32 --new-tokens 8 --threads 1 --out reports_arm/armv7_qemu_100m.json
           '

@@ -247,7 +247,10 @@ def query_lang(text: str, prev: str | None = None) -> str:
         for cand, other in (("es", "pt"), ("pt", "es")):
             lex = ES_WORDS if cand == "es" else PT_WORDS
             strong = len({w for w in words if w in lex}) >= 2 or any(len(w) >= 4 and w in (ES_WORDS if cand == "es" else PT_WORDS) for w in words)
-            if only[cand] >= 1 and strong and sc[cand] > sc["en"] and (sc[cand] > sc[other] or only[other] == 0):
+            # Words outside every lexicon are mostly English ("List 3 animals as a numbered list"): the
+            # candidate's own words must cover at least half of the message.
+            covered = 2 * sum(w in lex for w in words) >= len(words)
+            if only[cand] >= 1 and strong and covered and sc[cand] > sc["en"] and (sc[cand] > sc[other] or only[other] == 0):
                 return cand
     if len(words) <= 2 and prev in ("es", "pt") and latin_scores(t)["en"] == 0:
         return prev

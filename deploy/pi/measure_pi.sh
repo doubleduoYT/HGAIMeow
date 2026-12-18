@@ -49,15 +49,20 @@ for f in "$@"; do
     HGAI_DECODE_THREADS=$dt python3 "$ROOT/scripts/arch_study_v12.py" --measure-dir "$OUT/.one" --prompt-tokens 128 \
       --new-tokens 32 --threads "$dt" --out "$OUT/runtime_${name}_decode${dt}.json" | tail -1
   done
+  # integer decode (int8 activations, HGAI_ACT_Q8=1), one core: speed here, agreement below
+  HGAI_ACT_Q8=1 python3 "$ROOT/scripts/arch_study_v12.py" --measure-dir "$OUT/.one" --prompt-tokens 128 \
+    --new-tokens 32 --threads 1 --out "$OUT/runtime_${name}_actq8.json" | tail -1
 done
 if [ -n "${REF:-}" ]; then
   avail_kb=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
   need_kb=$(( ($(stat -c %s "$REF") + $(stat -c %s "$1")) / 1024 + 200 * 1024 ))
   if [ "$avail_kb" -ge "$need_kb" ]; then
     python3 "$ROOT/scripts/quant_study.py" --ref "$REF" "$@" --new-tokens 16 --out "$OUT/quant.json" | tail -3
+    python3 "$ROOT/scripts/quant_study.py" --ref "$REF" "$@" --new-tokens 16 --act-q8 --out "$OUT/quant_actq8.json" | tail -3
   else
     echo "skip agreement: MemAvailable ${avail_kb} kB < ${need_kb} kB" | tee -a "$OUT/skipped.txt"
   fi
 fi
-echo "results in $OUT (send device.json, runtime_*.json and quant.json)"
+echo "results in $OUT (send device.json, runtime_*.json, quant.json and quant_actq8.json)"
 echo "Add HGAI_DECODE_THREADS=3 to /etc/hgaim-v11.conf (read by the service as EnvironmentFile) only if runtime_*_decode3 is faster here."
+echo "HGAI_ACT_Q8=1 changes the numbers slightly: use it only if runtime_*_actq8 is faster AND quant_actq8.json agreement stays close to quant.json."

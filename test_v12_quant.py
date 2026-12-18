@@ -95,6 +95,55 @@ class Threads(unittest.TestCase):
             self.assertTrue(np.array_equal(one.q4_matmul(q4, g, x), many.q4_matmul(q4, g, x)))
 
 
+class IntegerDecode(unittest.TestCase):
+    """HGAI_ACT_Q8: activations rounded to int8 per block of 32, integer dot products. Exact
+    against the rounded activations; close to the float kernel; bit-identical across threads."""
+
+    def test_matches_rounded_activations(self):
+        from hgai11.npmodel import dequant_q4, quant_q4
+        from hgai11.q8native import load
+        k, kt = load(), load()
+        if k is None or not k.has_act:
+            self.skipTest("native kernel not built")
+        k.set_act_q8(True)
+        kt.set_act_q8(True)
+        kt.set_threads(3)
+        rng = np.random.default_rng(9)
+        for O, I in ((7, 64), (300, 384), (70, 160)):
+            x = rng.standard_normal((1, I)).astype(np.float32) * 3
+            xq, xd = k._act(x)
+            xr = xq.astype(np.float32) * np.repeat(xd, 32, axis=1)
+            self.assertLessEqual(np.abs(xr - x).max(), np.abs(x).max() / 254 + 1e-6)
+            q = rng.integers(-127, 128, (O, I), dtype=np.int8)
+            s = rng.random(O, dtype=np.float32) / 50
+            w8 = q.astype(np.float32) * s[:, None]
+            np.testing.assert_allclose(k.matmul(q, s, x), xr @ w8.T, rtol=1e-4, atol=1e-3)
+            q4, g = quant_q4(rng.standard_normal((O, I)).astype(np.float32))
+            np.testing.assert_allclose(k.q4_matmul(q4, g, x), xr @ dequant_q4(q4, g).T, rtol=1e-4, atol=1e-3)
+            self.assertTrue(np.array_equal(k.matmul(q, s, x), kt.matmul(q, s, x)))
+            self.assertTrue(np.array_equal(k.q4_matmul(q4, g, x), kt.q4_matmul(q4, g, x)))
+            # close to the float kernel: relative error of the whole output vector
+            f = x @ w8.T
+            self.assertLess(np.linalg.norm(k.matmul(q, s, x) - f) / np.linalg.norm(f), 0.02)
+
+    def test_off_by_default_and_runtime_switch(self):
+        import os
+        from hgai11.npmodel import NumpyLM
+        npz = int4_npz(Path(tempfile.mkdtemp(prefix="hgai-a8-")) / "tiny4.npz")
+        a = NumpyLM(npz, weights="int8", threads=1, kernel="auto")
+        if a.kernel is None or not a.kernel.has_act:
+            self.skipTest("native kernel not built")
+        self.assertFalse(a.kernel.act_q8)
+        os.environ["HGAI_ACT_Q8"] = "1"
+        try:
+            b = NumpyLM(npz, weights="int8", threads=1, kernel="auto")
+        finally:
+            del os.environ["HGAI_ACT_Q8"]
+        self.assertTrue(b.kernel.act_q8)
+        out = b.generate(list(range(5, 25)), {1}, 8, temperature=0)
+        self.assertEqual(len(out), 8)
+
+
 class Runtime(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

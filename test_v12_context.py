@@ -254,7 +254,8 @@ class LanguageSwitch(unittest.TestCase):
         from hgai11.langs import query_lang
         for q, want in (("estoy agotada", "es"), ("buenas tardes", "es"), ("me siento triste", "es"), ("valeu demais", "pt"),
                         ("boa noite gatinho", "pt"), ("estou cansado", "pt"), ("no way", "en"), ("me too", "en"),
-                        ("tell me about Python", "en"), ("what is a gato", "en"), ("I like tacos", "en")):
+                        ("tell me about Python", "en"), ("what is a gato", "en"), ("I like tacos", "en"),
+                        ("List 3 animals as a numbered list.", "en"), ("as casas", "en")):
             self.assertEqual(query_lang(q), want, q)
 
     def test_interface_language_decides_only_language_less_messages(self):

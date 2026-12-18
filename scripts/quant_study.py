@@ -35,7 +35,7 @@ def _rss_mb() -> float:
     return round(r / 1024 / (1024 if sys.platform == "darwin" else 1), 1)
 
 
-def child(path: str, ref: str | None, new_tokens: int, kernel: str) -> dict:
+def child(path: str, ref: str | None, new_tokens: int, kernel: str, act_q8: bool = False, threads: int = 1) -> dict:
     sys.path.insert(0, str(ROOT))
     import numpy as np
 
@@ -46,6 +46,10 @@ def child(path: str, ref: str | None, new_tokens: int, kernel: str) -> dict:
     t0 = time.perf_counter()
     m = NumpyLM(path, weights="int8", threads=1, kernel=kernel)
     load_s = time.perf_counter() - t0
+    if m.kernel is not None and threads > 1:
+        m.kernel.set_threads(threads)
+    if act_q8 and (m.kernel is None or not m.kernel.set_act_q8(True)):
+        raise SystemExit("--act-q8 needs the native kernel with act_quant")
     rss_load = _rss_mb()
     tok = Tokenizer(model_proto=m.tokenizer_proto)
     seqs = []
@@ -68,7 +72,8 @@ def child(path: str, ref: str | None, new_tokens: int, kernel: str) -> dict:
     out = {"file": path, "mb_file": round(os.path.getsize(path) / 2**20, 2), "weights_mb": round(m.weight_bytes() / 2**20, 2),
            "kernel": m.kernel_name, "q4_layers": sum(L[n].q4 is not None for L in m.layers for n in L if hasattr(L[n], "q4")),
            "load_s": round(load_s, 2), "rss_after_load_mb": rss_load, "decode_tok_s": round(dec_tokens / dec_s, 2),
-           "prefill_s_mean": round(pre_s / len(seqs), 4), "prefill_kernel": m.prefill_kernel}
+           "prefill_s_mean": round(pre_s / len(seqs), 4), "prefill_kernel": m.prefill_kernel,
+           "act_q8": bool(act_q8), "decode_threads": threads}
     out["rss_after_generate_mb"] = _rss_mb()
     if ref:
         r = NumpyLM(ref, weights="fp32" if "fp32" in Path(ref).name else "int8", threads=1, kernel=kernel)
@@ -84,7 +89,15 @@ def child(path: str, ref: str | None, new_tokens: int, kernel: str) -> dict:
                 lg = r.forward([n], c)
             span = slice(len(ids) - 1, len(seq) - 1)
             a = np.asarray(r.forward(seq, r.new_cache(), all_positions=True))[span]
-            b = np.asarray(m.forward(seq, m.new_cache(), all_positions=True))[span]
+            if act_q8:
+                # int8 activations are a decode-path kernel: score the logits decode actually produces
+                c2 = m.new_cache()
+                steps = [np.asarray(m.forward(list(ids), c2)).reshape(-1)]
+                for n in seq[len(ids):-1]:
+                    steps.append(np.asarray(m.forward([n], c2)).reshape(-1))
+                b = np.stack(steps)
+            else:
+                b = np.asarray(m.forward(seq, m.new_cache(), all_positions=True))[span]
             agree += int((a.argmax(-1) == b.argmax(-1)).sum())
             total += a.shape[0]
             pa = np.exp(a - a.max(-1, keepdims=True)); pa /= pa.sum(-1, keepdims=True)
@@ -101,17 +114,23 @@ def main(argv=None):
     ap.add_argument("--ref", default=None, help="reference .npz (fp32 export of the same checkpoint)")
     ap.add_argument("--new-tokens", type=int, default=32)
     ap.add_argument("--kernel", default="auto", choices=["auto", "native", "numpy"])
+    ap.add_argument("--act-q8", action="store_true", help="decode with int8 activations (HGAI_ACT_Q8); agreement on the decode path")
+    ap.add_argument("--decode-threads", type=int, default=1)
     ap.add_argument("--out", required=True)
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if a.child:
-        print(json.dumps(child(a.files[0], a.ref, a.new_tokens, a.kernel)))
+        print(json.dumps(child(a.files[0], a.ref, a.new_tokens, a.kernel, a.act_q8, a.decode_threads)))
         return
     rows = []
     for f in a.files:
         cmd = [sys.executable, __file__, f, "--child", "--new-tokens", str(a.new_tokens), "--kernel", a.kernel, "--out", "-"]
         if a.ref:
             cmd += ["--ref", a.ref]
+        if a.act_q8:
+            cmd += ["--act-q8"]
+        if a.decode_threads > 1:
+            cmd += ["--decode-threads", str(a.decode_threads)]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
             rows.append({"file": f, "error": r.stderr[-800:]})

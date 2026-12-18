@@ -262,6 +262,10 @@ class NumpyLM:
         dt = int(os.environ.get("HGAI_DECODE_THREADS", "1") or 1)
         if self.kernel is not None and dt > 1:
             self.kernel.set_threads(dt)
+        # Integer decode (activations int8 per block of 32): off unless HGAI_ACT_Q8=1, because it
+        # changes the numbers; scripts/quant_study.py --act-q8 measures what it costs in agreement.
+        if self.kernel is not None and os.environ.get("HGAI_ACT_Q8", "") == "1":
+            self.kernel.set_act_q8(True)
         self.scratch = _Scratch()
         with np.load(path, allow_pickle=False) as z:
             self.cfg = NpConfig(**{k: v for k, v in json.loads(bytes(z["config.json"]).decode()).items()

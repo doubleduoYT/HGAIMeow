@@ -209,6 +209,106 @@ void q4_dequant(const uint8_t *W, const float *g, float *out, int rows, int in, 
 
 int q4_version(void) { return 2; }
 
+/* ---------------------------------------------------------------- int8 activations (optional)
+ * Decode with the activation vector quantized to int8 per block of 32 (one float scale per
+ * block, max|x|/127), so each weight is used in an integer multiply-accumulate instead of
+ * being converted to float: on a Cortex-A53 vmull_s8/vpadal do 16 products where the float
+ * path does 4. Not bit-identical to the float kernels (activation rounding); measured with
+ * scripts/quant_study.py against FP32 before anyone turns it on (HGAI_ACT_Q8=1).
+ * Weights are in -127..127 and activations in -127..127, so two int8 products fit int16. */
+#define QA 32
+void act_quant(const float *x, int8_t *q, float *d, int n) {
+    for (int k = 0; k * QA < n; k++) {
+        const float *xb = x + k * QA;
+        float m = 0.f;
+        for (int i = 0; i < QA; i++) { float a = xb[i] < 0 ? -xb[i] : xb[i]; if (a > m) m = a; }
+        float sc = m / 127.f, inv = m > 0.f ? 127.f / m : 0.f;
+        d[k] = sc;
+        for (int i = 0; i < QA; i++) {
+            float v = xb[i] * inv;
+            int r = (int)(v < 0 ? v - 0.5f : v + 0.5f);
+            q[k * QA + i] = (int8_t)(r > 127 ? 127 : (r < -127 ? -127 : r));
+        }
+    }
+}
+
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+static inline int32x4_t idot32(int8x16_t a0, int8x16_t a1, const int8_t *b) {
+    int8x16_t b0 = vld1q_s8(b), b1 = vld1q_s8(b + 16);
+    int16x8_t p = vmull_s8(vget_low_s8(a0), vget_low_s8(b0));
+    p = vmlal_s8(p, vget_high_s8(a0), vget_high_s8(b0));
+    int16x8_t q = vmull_s8(vget_low_s8(a1), vget_low_s8(b1));
+    q = vmlal_s8(q, vget_high_s8(a1), vget_high_s8(b1));
+    return vpadalq_s16(vpaddlq_s16(p), q);
+}
+static inline float hsum(float32x4_t a) {
+    return vgetq_lane_f32(a, 0) + vgetq_lane_f32(a, 1) + vgetq_lane_f32(a, 2) + vgetq_lane_f32(a, 3);
+}
+static float dot_q8a(const int8_t *w, const int8_t *xq, const float *xd, int n) {
+    float32x4_t acc0 = vdupq_n_f32(0.f), acc1 = vdupq_n_f32(0.f);
+    int k = 0;
+    for (; k + 2 <= n / QA; k += 2) {
+        const int8_t *a = w + k * QA;
+        acc0 = vmlaq_n_f32(acc0, vcvtq_f32_s32(idot32(vld1q_s8(a), vld1q_s8(a + 16), xq + k * QA)), xd[k]);
+        acc1 = vmlaq_n_f32(acc1, vcvtq_f32_s32(idot32(vld1q_s8(a + 32), vld1q_s8(a + 48), xq + k * QA + 32)), xd[k + 1]);
+    }
+    for (; k < n / QA; k++) {
+        const int8_t *a = w + k * QA;
+        acc0 = vmlaq_n_f32(acc0, vcvtq_f32_s32(idot32(vld1q_s8(a), vld1q_s8(a + 16), xq + k * QA)), xd[k]);
+    }
+    return hsum(vaddq_f32(acc0, acc1));
+}
+static float dot_q4a(const uint8_t *w, const float *g, const int8_t *xq, const float *xd, int n) {
+    float32x4_t acc = vdupq_n_f32(0.f);
+    const uint8x16_t mask = vdupq_n_u8(15);
+    const int8x16_t eight = vdupq_n_s8(8);
+    for (int k = 0; k < n / QA; k++) {
+        uint8x16_t b = vld1q_u8(w + k * (QA / 2));
+        int8x16_t lo = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(b, mask)), eight);
+        int8x16_t hi = vsubq_s8(vreinterpretq_s8_u8(vshrq_n_u8(b, 4)), eight);
+        int8x16x2_t z = vzipq_s8(lo, hi);
+        acc = vmlaq_n_f32(acc, vcvtq_f32_s32(idot32(z.val[0], z.val[1], xq + k * QA)), g[k] * xd[k]);
+    }
+    return hsum(acc);
+}
+#else
+static float dot_q8a(const int8_t *w, const int8_t *xq, const float *xd, int n) {
+    float r = 0.f;
+    for (int k = 0; k < n / QA; k++) {
+        int32_t a = 0;
+        for (int i = 0; i < QA; i++) a += (int32_t)w[k * QA + i] * xq[k * QA + i];
+        r += xd[k] * (float)a;
+    }
+    return r;
+}
+static float dot_q4a(const uint8_t *w, const float *g, const int8_t *xq, const float *xd, int n) {
+    float r = 0.f;
+    for (int k = 0; k < n / QA; k++) {
+        const uint8_t *wb = w + k * (QA / 2);
+        const int8_t *xb = xq + k * QA;
+        int32_t a = 0;
+        for (int j = 0; j < QA / 2; j++)
+            a += ((int32_t)(wb[j] & 15) - 8) * xb[2 * j] + ((int32_t)(wb[j] >> 4) - 8) * xb[2 * j + 1];
+        r += g[k] * xd[k] * (float)a;
+    }
+    return r;
+}
+#endif
+
+/* xq: [T, in] int8, xd: [T, in/32] from act_quant. in % 32 == 0; int4 needs gs == 32. */
+void q8a_matmul(const int8_t *W, const float *s, const int8_t *xq, const float *xd, float *y, int T, int out, int in) {
+    for (int o = 0; o < out; o++)
+        for (int t = 0; t < T; t++)
+            y[(long)t * out + o] = s[o] * dot_q8a(W + (long)o * in, xq + (long)t * in, xd + (long)t * (in / QA), in);
+}
+void q4a_matmul(const uint8_t *W, const float *g, const int8_t *xq, const float *xd, float *y, int T, int out, int in) {
+    for (int o = 0; o < out; o++)
+        for (int t = 0; t < T; t++)
+            y[(long)t * out + o] = dot_q4a(W + (long)o * (in / 2), g + (long)o * (in / QA), xq + (long)t * in,
+                                           xd + (long)t * (in / QA), in);
+}
+int act_version(void) { return 1; }
+
 /* ---------------------------------------------------------------- multi-threaded decode
  * Output rows are split across a small persistent worker pool (created once, reused for
  * every matmul: no thread creation per token). Each thread computes whole rows, so the
@@ -220,6 +320,7 @@ typedef struct {
     int kind;                 /* 8: int8 rows, 4: int4 rows */
     const void *W; const float *s; const float *x; float *y;
     int T, out, in, gs;
+    const int8_t *xq; const float *xd;   /* kinds 18/14: activations quantized per block of 32 */
 } mm_job;
 
 static struct {
@@ -233,6 +334,18 @@ static struct {
 } pool = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER};
 
 static void mm_rows(const mm_job *j, int o0, int o1) {
+    if (j->kind == 18 || j->kind == 14) {
+        int nb = j->in / QA;
+        for (int o = o0; o < o1; o++)
+            for (int t = 0; t < j->T; t++) {
+                const int8_t *xq = j->xq + (long)t * j->in;
+                const float *xd = j->xd + (long)t * nb;
+                j->y[(long)t * j->out + o] = j->kind == 18
+                    ? j->s[o] * dot_q8a((const int8_t *)j->W + (long)o * j->in, xq, xd, j->in)
+                    : dot_q4a((const uint8_t *)j->W + (long)o * (j->in / 2), j->s + (long)o * nb, xq, xd, j->in);
+            }
+        return;
+    }
     if (j->kind == 8) {
         const int8_t *W = (const int8_t *)j->W;
         for (int o = o0; o < o1; o++) {
@@ -324,6 +437,16 @@ void q8_matmul_mt(const int8_t *W, const float *s, const float *x, float *y, int
 
 void q4_matmul_mt(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs) {
     mm_job j = {4, W, g, x, y, T, out, in, gs};
+    mt_run(&j);
+}
+
+void q8a_matmul_mt(const int8_t *W, const float *s, const int8_t *xq, const float *xd, float *y, int T, int out, int in) {
+    mm_job j = {18, W, s, 0, y, T, out, in, QA, xq, xd};
+    mt_run(&j);
+}
+
+void q4a_matmul_mt(const uint8_t *W, const float *g, const int8_t *xq, const float *xd, float *y, int T, int out, int in) {
+    mm_job j = {14, W, g, 0, y, T, out, in, QA, xq, xd};
     mt_run(&j);
 }
 

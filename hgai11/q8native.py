@@ -74,6 +74,12 @@ class Q8Kernel:
                                          ctypes.c_int, ctypes.c_int, ctypes.c_int]
             lib.q4_matmul_mt.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                          ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+        self.act_q8 = False
+        self.has_act = hasattr(lib, "act_quant")
+        if self.has_act:
+            lib.act_quant.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+            for name in ("q8a_matmul", "q4a_matmul", "q8a_matmul_mt", "q4a_matmul_mt"):
+                getattr(lib, name).argtypes = [ctypes.c_void_p] * 5 + [ctypes.c_int] * 3
         self.has_q4 = hasattr(lib, "q4_matmul")
         if self.has_q4:
             lib.q4_matmul.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
@@ -87,6 +93,19 @@ class Q8Kernel:
         I = half * 2
         self.lib.q4_dequant(q4.ctypes.data, g.ctypes.data, out.ctypes.data, O, I, I // g.shape[1])
         return out
+
+    def set_act_q8(self, on: bool) -> bool:
+        """Decode with int8-quantized activations (per block of 32) and integer dot products.
+        Faster on the Pi's cores, not bit-identical: measure against FP32 before enabling."""
+        self.act_q8 = bool(on and self.has_act)
+        return self.act_q8
+
+    def _act(self, x: np.ndarray):
+        T, I = x.shape
+        xq = np.empty((T, I), dtype=np.int8)
+        xd = np.empty((T, I // 32), dtype=np.float32)
+        self.lib.act_quant(x.ctypes.data, xq.ctypes.data, xd.ctypes.data, T * I)
+        return xq, xd
 
     def set_threads(self, n: int) -> int:
         """Decode matmuls on n threads (a persistent pool inside the library; the result is
@@ -107,6 +126,10 @@ class Q8Kernel:
                 self._rowbuf = np.empty(4 * I, dtype=np.float32)
             self.lib.q4_matmul_rows4(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs,
                                      self._rowbuf.ctypes.data)
+        elif self.act_q8 and gs == 32:
+            xq, xd = self._act(x)
+            f = self.lib.q4a_matmul_mt if self.threads > 1 else self.lib.q4a_matmul
+            f(q4.ctypes.data, g.ctypes.data, xq.ctypes.data, xd.ctypes.data, out.ctypes.data, T, O, I)
         elif self.threads > 1:
             self.lib.q4_matmul_mt(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs)
         else:
@@ -120,7 +143,11 @@ class Q8Kernel:
         O = q.shape[0]
         if out is None:
             out = np.empty((T, O), dtype=np.float32)
-        if self.threads > 1:
+        if self.act_q8 and I % 32 == 0:
+            xq, xd = self._act(x)
+            f = self.lib.q8a_matmul_mt if self.threads > 1 else self.lib.q8a_matmul
+            f(q.ctypes.data, s.ctypes.data, xq.ctypes.data, xd.ctypes.data, out.ctypes.data, T, O, I)
+        elif self.threads > 1:
             self.lib.q8_matmul_mt(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
         else:
             self.lib.q8_matmul(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
@@ -166,6 +193,17 @@ def _self_check(k: Q8Kernel) -> bool:
         ok = bool(np.allclose(k.q4_matmul(q4, g, x2), ref4, rtol=1e-4, atol=1e-4)
                   and np.allclose(k.q4_matmul(q4, g, x2, rows4=True), ref4, rtol=1e-4, atol=1e-4)
                   and np.allclose(k.q4_dequant(q4, g, np.empty((37, 96), dtype=np.float32)), dequant_q4(q4, g)))
+    if ok and k.has_act:
+        x3 = rng.standard_normal((2, 64)).astype(np.float32)
+        q3 = rng.integers(-127, 128, size=(9, 64), dtype=np.int8)
+        s3 = rng.random(9, dtype=np.float32) / 100
+        xq, xd = k._act(x3)
+        xr = xq.astype(np.float32) * np.repeat(xd, 32, axis=1)
+        ref3 = xr @ (q3.astype(np.float32) * s3[:, None]).T
+        k.act_q8, saved = True, k.act_q8
+        got3 = k.matmul(q3, s3, x3)
+        k.act_q8 = saved
+        ok = bool(np.allclose(got3, ref3, rtol=1e-4, atol=1e-4) and np.abs(xr - x3).max() <= np.abs(x3).max() / 127 + 1e-6)
     return ok
 
 
