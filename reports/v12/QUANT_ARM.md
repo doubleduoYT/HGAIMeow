@@ -75,4 +75,26 @@ not a speed option on these CPUs; the NEON INT4 kernel unpacks nibbles per 16 we
 and the A53 lacks the dot-product instructions that would make that cheap. Whether the
 Pi 3B's low bandwidth turns this around is exactly what `measure_pi.sh` measures.
 
-ARMv7 (QEMU) results: see below when the job finishes.
+## ARMv7 (32-bit) under QEMU (Debian bookworm `linux/arm/v7`, numpy 1.24.2; same run)
+
+Correctness only: QEMU user emulation makes every speed number meaningless (2-3 tok/s here).
+
+- `armv7l`, 32-bit Python: the kernel builds with `-mcpu=native -mfpu=neon-fp-armv8`, passes its
+  self-check (int8, int4) and the 6 `test_v12_quant` tests of that commit.
+- 25k model against FP32 on 32-bit: INT8 top-1 0.9896 (KL 0.0006), INT4 top-1 0.9479 (KL 0.0121),
+  the same as on ARM64: the 32-bit NEON paths compute the same numbers.
+- 100M candidate C loads and generates as INT8 (RSS after load 164.6 MB) and INT4 (135.9 MB) in a
+  32-bit process; under QEMU the Python interpreter itself adds ~30 MB compared with ARM64.
+
+The Raspberry Pi 3B runs Raspberry Pi OS in either 32-bit (armv7l) or 64-bit (aarch64): both builds
+are now covered for correctness. Speed, temperature and memory on the board still come only from
+`deploy/pi/measure_pi.sh`.
+
+## Integer decode (HGAI_ACT_Q8, added after this run)
+
+Activations quantized to int8 per block of 32 and integer dot products (`vmull_s8`/`vpadal` on NEON)
+instead of converting every weight to float. Off by default; the next ARM run and `measure_pi.sh`
+measure it. x86 (this container, AVX float is already fast, so not the target): INT8 top-1 vs FP32
+0.990 (KL 0.0009) with integer decode against 0.995 without; INT4 0.958 vs 0.953. Results are
+exact against the rounded activations on x86 and on aarch64/armv7 builds under QEMU (C test), and
+multi-threaded integer decode is bit-identical to one thread.
