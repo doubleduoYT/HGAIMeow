@@ -84,6 +84,8 @@ const $ = id => document.getElementById(id);
 // Account token: the website opens /grow/#hga=<token>; the fragment never reaches a server log.
 const m = location.hash.match(/hga=([A-Za-z0-9._-]+)/);
 if (m) { sessionStorage.setItem("hga", m[1]); history.replaceState(null, "", location.pathname); }
+// opened again with a token while the page is already showing: only the fragment changed
+window.addEventListener("hashchange", () => { if (/hga=/.test(location.hash)) location.reload(); });
 const token = sessionStorage.getItem("hga");
 $("who-text").textContent = token ? t("signed") : t("anon");
 if (token) $("withdraw-box").classList.remove("hide");
