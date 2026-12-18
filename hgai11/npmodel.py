@@ -9,6 +9,8 @@ File format (`.npz`, written by `export_npz` on a machine that has torch):
   config.json, meta.json      model shape and checkpoint metadata
   tokenizer                   SentencePiece model proto (uint8)
   <name>.q  int8 weights + <name>.s  float32 per-output-row scales   (int8 export)
+  <name>.q4 uint8 packed int4 + <name>.g4 float32 group scales     (int4 export: linear layers;
+                              the embedding / tied output head stays int8)
   <name>                      float32 / float16 tensors (norm weights, or fp16 export)
 
 Weights are symmetric per-row int8 (~4x smaller than fp32). At load time
@@ -38,6 +40,32 @@ def _q8(w: np.ndarray):
     return q, scale.astype(np.float32).ravel()
 
 
+Q4_GROUP = 32
+
+
+def quant_q4(w: np.ndarray, group: int = Q4_GROUP):
+    """Symmetric group-wise int4: values -7..7 stored +8 in nibbles, two per byte
+    (even index in the low nibble), one float32 scale per `group` weights of a row."""
+    O, I = w.shape
+    assert I % group == 0 and group % 16 == 0, (I, group)
+    wg = w.reshape(O, I // group, group)
+    g = np.abs(wg).max(axis=2) / 7.0
+    g[g == 0] = 1.0
+    q = (np.clip(np.rint(wg / g[:, :, None]), -7, 7).astype(np.int16) + 8).reshape(O, I).astype(np.uint8)
+    packed = (q[:, 0::2] | (q[:, 1::2] << 4)).astype(np.uint8)
+    return np.ascontiguousarray(packed), np.ascontiguousarray(g.astype(np.float32))
+
+
+def dequant_q4(q4: np.ndarray, g: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
+    O, half = q4.shape
+    I = half * 2
+    w = out if out is not None else np.empty((O, I), dtype=np.float32)
+    w[:, 0::2] = (q4 & 15).astype(np.int8) - 8
+    w[:, 1::2] = (q4 >> 4).astype(np.int8) - 8
+    w.reshape(O, g.shape[1], -1)[...] *= g[:, :, None]
+    return w
+
+
 def export_npz(checkpoint, out, quant: str = "int8", extra_meta: dict | None = None) -> dict:
     """Convert a v11 torch checkpoint to the numpy runtime format."""
     import torch
@@ -49,7 +77,9 @@ def export_npz(checkpoint, out, quant: str = "int8", extra_meta: dict | None = N
         if name == "head.weight":
             continue  # tied with embed.weight
         two_d = w.ndim == 2
-        if quant == "int8" and two_d:
+        if quant == "int4" and two_d and name != "embed.weight" and w.shape[1] % Q4_GROUP == 0:
+            arrays[name + ".q4"], arrays[name + ".g4"] = quant_q4(w)
+        elif quant in ("int8", "int4") and two_d:
             arrays[name + ".q"], arrays[name + ".s"] = _q8(w)
         elif quant == "fp16" and two_d:
             arrays[name] = w.astype(np.float16)
@@ -110,10 +140,20 @@ class _Linear:
                    per call (no persistent fp32 copy, no per-call allocation).
     """
 
-    __slots__ = ("wt", "q", "s", "kernel", "scratch", "owner")
+    __slots__ = ("wt", "q", "s", "q4", "g4", "kernel", "scratch", "owner")
 
-    def __init__(self, w=None, q=None, s=None, keep_int8=False, kernel=None, scratch=None, owner=None):
+    def __init__(self, w=None, q=None, s=None, keep_int8=False, kernel=None, scratch=None, owner=None, q4=None, g4=None):
         self.kernel, self.scratch, self.owner = kernel, scratch, owner
+        self.q4 = self.g4 = None
+        if q4 is not None and keep_int8:
+            # int4 kept packed in memory (half the bytes of int8)
+            self.wt, self.q, self.s = None, None, None
+            self.q4, self.g4 = np.ascontiguousarray(q4, dtype=np.uint8), np.ascontiguousarray(g4, dtype=np.float32)
+            if kernel is not None and not getattr(kernel, "has_q4", False):
+                self.kernel = None
+            return
+        if q4 is not None:
+            w = dequant_q4(q4, g4)
         if keep_int8:
             self.wt, self.q, self.s = None, np.ascontiguousarray(q, dtype=np.int8), np.ascontiguousarray(s, dtype=np.float32)
         else:
@@ -124,6 +164,15 @@ class _Linear:
     def __call__(self, x):
         if self.wt is not None:
             return x @ self.wt
+        if self.q4 is not None:
+            if self.kernel is not None and x.shape[0] <= 2:
+                return self.kernel.q4_matmul(self.q4, self.g4, x)
+            if self.kernel is not None and getattr(self.owner, "prefill_kernel", "blas") == "native":
+                return self.kernel.q4_matmul(self.q4, self.g4, x, rows4=True)
+            O = self.q4.shape[0]
+            buf = self.scratch.get("w", O * self.q4.shape[1] * 2).reshape(O, -1)
+            w = self.kernel.q4_dequant(self.q4, self.g4, buf) if self.kernel is not None else dequant_q4(self.q4, self.g4, buf)
+            return x @ w.T
         if self.kernel is not None and x.shape[0] <= 2:
             # Decode (one token): memory bound, the int8 kernel reads 4x fewer bytes.
             # Prompt processing (many tokens) is compute bound: dequantize once into
@@ -141,6 +190,8 @@ class _Linear:
 
     @property
     def nbytes(self):
+        if self.q4 is not None:
+            return self.q4.nbytes + self.g4.nbytes
         return self.wt.nbytes if self.wt is not None else self.q.nbytes + self.s.nbytes
 
 
@@ -195,7 +246,7 @@ class NumpyLM:
         its self-check (int8 weights only), "native" requires it, "numpy" never uses it."""
         if threads:
             _limit_threads(threads)
-        keep = weights == "int8"
+        keep = weights in ("int8", "int4")  # int4 files load with either name: packed weights stay packed
         self.weights = weights
         self.kernel = None
         if keep and kernel != "numpy":
@@ -212,6 +263,8 @@ class NumpyLM:
             self.tokenizer_proto = bytes(z["tokenizer"])
 
             def get(name):
+                if name + ".q4" in z.files:
+                    return None, (z[name + ".q4"], z[name + ".g4"]), None
                 if name + ".q" in z.files:
                     return None, z[name + ".q"], z[name + ".s"]
                 return z[name].astype(np.float32), None, None
@@ -230,8 +283,11 @@ class NumpyLM:
                      "n2": z[f"blocks.{i}.n2.weight"].astype(np.float32)}
                 for lin in LINEAR:
                     w, q, s = get(f"blocks.{i}.{lin}.weight")
-                    L[lin] = _Linear(w, q, s, keep_int8=keep and q is not None, kernel=self.kernel, scratch=self.scratch,
-                                     owner=self)
+                    q4 = g4 = None
+                    if isinstance(q, tuple):
+                        (q4, g4), q = q, None
+                    L[lin] = _Linear(w, q, s, keep_int8=keep and (q is not None or q4 is not None), kernel=self.kernel,
+                                     scratch=self.scratch, owner=self, q4=q4, g4=g4)
                 self.layers.append(L)
             self.norm = z["norm.weight"].astype(np.float32)
         hd = self.cfg.n_embd // self.cfg.n_head
@@ -247,7 +303,8 @@ class NumpyLM:
         self.prefix_cache_tokens = 384  # ~24.6 KB per token: about 9.4 MB
         self.prefill_kernel = "blas"
         self.prefill_calibration = None
-        if self.kernel is not None and getattr(self.layers[0]["attn.qkv"], "q", None) is not None:
+        l0 = self.layers[0]["attn.qkv"]
+        if l0.kernel is not None and (l0.q is not None or l0.q4 is not None):
             self.prefill_calibration = self.calibrate_prefill()
         self._logits_buf = np.empty(self.cfg.vocab_size, dtype=np.float32)
 
@@ -256,7 +313,8 @@ class NumpyLM:
         the faster one. The answer differs by CPU and BLAS build (x86 + OpenBLAS: BLAS;
         a Pi with a slow or reference BLAS: the native kernel), so it is measured, not assumed."""
         lin = self.layers[0]["attn.qkv"]
-        x = np.random.default_rng(0).standard_normal((T, lin.q.shape[1])).astype(np.float32)
+        n_in = lin.q.shape[1] if lin.q is not None else lin.q4.shape[1] * 2
+        x = np.random.default_rng(0).standard_normal((T, n_in)).astype(np.float32)
         res = {}
         for mode in ("blas", "native"):
             self.prefill_kernel = mode

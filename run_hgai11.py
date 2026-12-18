@@ -523,7 +523,7 @@ def main():
     p = sub.add_parser("export-npz")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
     p.add_argument("--out", default="checkpoints/hgai11_int8.npz")
-    p.add_argument("--quant", default="int8", choices=["int8", "fp16", "fp32"])
+    p.add_argument("--quant", default="int8", choices=["int8", "int4", "fp16", "fp32"])
     p.set_defaults(fn=cmd_export_npz)
 
     p = sub.add_parser("bench")

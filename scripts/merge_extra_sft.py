@@ -58,6 +58,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-dir", required=True)
     ap.add_argument("--add", action="append", default=[], help="FILE[:N]")
+    ap.add_argument("--grow", default=None, help="HGAI Grow export directory (grow-v* versions, verified)")
     ap.add_argument("--math-share", type=float, default=None)
     ap.add_argument("--drop-foreign-identity", action="store_true")
     ap.add_argument("--val-frac", type=float, default=0.05)
@@ -93,6 +94,17 @@ def main(argv=None):
         sets["train"] += [r for r in rows if r["group"] not in val_groups]
         sets["val"] += [r for r in rows if r["group"] in val_groups]
         rep["added"][p.name] = {"rows": len(rows), "val_rows": sum(r["group"] in val_groups for r in rows)}
+    if a.grow:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from hgai_grow.dataset import load_sft
+        grow, grep = load_sft(a.grow)
+        rows = [r for r in grow if not g.messages_reason(r["messages"])]
+        rep["dropped"]["grow:eval_overlap"] += len(grow) - len(rows)
+        groups = sorted({r["group"] for r in rows})
+        val_groups = set(rng.sample(groups, max(1, int(len(groups) * a.val_frac)))) if groups else set()
+        sets["train"] += [r for r in rows if r["group"] not in val_groups]
+        sets["val"] += [r for r in rows if r["group"] in val_groups]
+        rep["added"]["grow"] = {"rows": len(rows), "val_rows": sum(r["group"] in val_groups for r in rows), **grep}
     if a.math_share is not None:
         train = sets["train"]
         math = [r for r in train if is_math(r)]

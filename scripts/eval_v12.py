@@ -55,11 +55,14 @@ def lang_ok(reply: str, lang: str) -> bool:
     return got[:2] == lang[:2]
 
 
-def run(engine, items, mode, seed):
+def run(engine, items, mode, seed, lang_hint=False):
     from hgai11.checks import check_reply
     rows = []
     for it in items:
         engine.reset()
+        if lang_hint:
+            # what the server does with the website's interface language (lang/locale field)
+            engine.last_lang = it["lang"]
         engine.rng.seed(seed)
         tr = {}
         t = time.monotonic()
@@ -160,6 +163,8 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--fp32-pt", default=None)
     ap.add_argument("--label", default=None)
+    ap.add_argument("--lang-hint", action="store_true",
+                    help="give the engine the item's language as the interface language (server lang/locale field)")
     ap.add_argument("--sets", default="answers,web,skills,persona",
                     help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases), "
                          "persona (held-out personality items, 8 languages), "
@@ -177,7 +182,7 @@ def main(argv=None):
     report = {"label": a.label, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
               "machine": os.uname().machine, "modes": {}}
     for mode in a.modes.split(","):
-        rows = run(eng, items, mode, a.seed)
+        rows = run(eng, items, mode, a.seed, lang_hint=a.lang_hint)
         from hgai11.persona import persona_summary
         report["modes"][mode] = {"summary": summarize(rows) | {"persona": persona_summary(rows, {it["id"]: it for it in items})},
                                  "rows": rows}

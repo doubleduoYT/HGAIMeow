@@ -8,6 +8,8 @@ on:
       - "hgai_grow/**"
       - test_hgai_grow.py
       - test_v12_context.py
+      - test_v12_quant.py
+      - test_v12_redact.py
       - test_hgai12.py
       - run_hgai11.py
       - test_v11.py
@@ -49,7 +51,7 @@ jobs:
           pip install sentencepiece numpy
       - name: All unit tests (v10 runtime + v11 engine)
         run: |
-          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v12_data test_v12_sft test_v12_persona test_v11_pi_deploy test_hgai12 test_hgai_grow test_v12_context
+          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v12_data test_v12_sft test_v12_persona test_v11_pi_deploy test_hgai12 test_hgai_grow test_v12_context test_v12_quant test_v12_redact
       - name: v11 CLI smoke test without a checkpoint
         run: |
           python run_hgai11.py chat --checkpoint none.pt --once "Gunsaw 개발자는 누구야?" | tee /tmp/a.txt

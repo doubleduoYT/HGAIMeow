@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS events (client_hash TEXT NOT NULL, ts REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS ev_client ON events(client_hash, ts);
 CREATE TABLE IF NOT EXISTS audit (ts REAL NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT);
 CREATE TABLE IF NOT EXISTS exports (version TEXT PRIMARY KEY, created REAL NOT NULL, manifest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS withdrawals (grow_id INTEGER PRIMARY KEY, exported_in TEXT NOT NULL, ts REAL NOT NULL);
 """
 
 
@@ -171,7 +172,12 @@ class Store:
 
     def delete_own(self, sid: int, receipt: str, now: float | None = None) -> dict:
         """Contributors can withdraw consent: the row is removed (and left out of later exports)."""
-        self.status_of(sid, receipt)
+        st = self.status_of(sid, receipt)
+        if st["exported_in"]:
+            # Already in a dataset version: remember the id (and nothing else) so every later
+            # export lists it as withdrawn and the training merge drops it from older versions.
+            self.db.execute("INSERT OR REPLACE INTO withdrawals VALUES (?,?,?)",
+                            (sid, st["exported_in"], time.time() if now is None else now))
         self.db.execute("DELETE FROM submissions WHERE id=?", (sid,))
         self._audit("contributor", "withdraw", {"id": sid}, now)
         return {"id": sid, "deleted": True}
@@ -236,7 +242,8 @@ class Store:
                     "reviewed_by": r["decided_by"], "attribution": r["attribution"]}
             msgs = p["context"] + [{"role": "user", "content": p["prompt"]}]
             if r["kind"] in ("example", "persona", "correction"):
-                sft.append({"messages": msgs + [{"role": "assistant", "content": p["answer"]}], "category": f"grow-{r['kind']}", **meta})
+                sft.append({"messages": msgs + [{"role": "assistant", "content": p["answer"]}], "category": f"grow-{r['kind']}",
+                            "group": f"grow-{r['id']}", **meta})
             if r["kind"] == "correction":
                 prefs.append({"prompt": msgs, "chosen": p["answer"], "rejected": p["model_answer"], **meta})
             elif r["kind"] == "comparison" and p["preferred"] != "tie":
@@ -253,6 +260,7 @@ class Store:
         prev = self.db.execute("SELECT version FROM exports ORDER BY created DESC LIMIT 1").fetchone()
         manifest = {"version": version, "created": now, "exported_by": moderator, "previous": prev[0] if prev else None,
                     "items": ids, "skipped": skipped, "files": files, "consent_version": CONSENT_VERSION,
+                    "withdrawn": [r[0] for r in self.db.execute("SELECT grow_id FROM withdrawals ORDER BY grow_id")],
                     "note": "Approved community submissions only. For periodic continued SFT on external infrastructure; "
                             "never for online weight updates. Re-checked against the evaluation sets at export time."}
         (out / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
@@ -269,5 +277,6 @@ class Store:
                 "approved_by_lang": q("SELECT lang, COUNT(*) FROM submissions WHERE status='approved' GROUP BY lang"),
                 "approved_by_kind": q("SELECT kind, COUNT(*) FROM submissions WHERE status='approved' GROUP BY kind"),
                 "dataset_versions": [r[0] for r in self.db.execute("SELECT version FROM exports ORDER BY created")],
+                "withdrawn_after_export": self.db.execute("SELECT COUNT(*) FROM withdrawals").fetchone()[0],
                 "contributors_credited": self.db.execute(
                     "SELECT COUNT(DISTINCT attribution) FROM submissions WHERE status='approved' AND attribution IS NOT NULL").fetchone()[0]}

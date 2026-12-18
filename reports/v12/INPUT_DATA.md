@@ -11,7 +11,7 @@ its own in the `ablation-generated-sft` artifact (`work/reports/sha256.txt`).
 | `data/sft_v12/inputs_20261218.jsonl` | 40,635 | `9fafd276…993428a` |
 | `data/sft_v12/halluc_20261218.jsonl` | 13,060 | `a047890e…2e21986` |
 | `data/sft_v12/state_20261218.jsonl` | 12,000 dialogues | `0767b9cd…dc4346` |
-| `data/sft_v12/persona_20261216.jsonl` (committed) | 3,200 | `0df8a6c0…2a95fb4` |
+| `data/sft_v12/persona_20261216.jsonl` (committed) | 3,200 (ablation run) → 3,215 after the es/pt language-detection fix | `0df8a6c0…2a95fb4` → `3c06c0cc…a6ac5203` |
 
 Total new rows: 65,695 (inputs + halluc + state), inside the requested 50k–100k range.
 

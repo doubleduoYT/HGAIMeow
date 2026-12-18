@@ -85,6 +85,23 @@ def parse_request(raw: bytes):
     return framing, "text", s, None, None, None
 
 
+_LOCALE = {"ko": "ko", "en": "en", "ja": "ja", "ru": "ru", "es": "es", "pt": "pt", "zh-hans": "zh-Hans", "zh-hant": "zh-Hant",
+           "zh-cn": "zh-Hans", "zh-sg": "zh-Hans", "zh": "zh-Hans", "zh-tw": "zh-Hant", "zh-hk": "zh-Hant", "zh-mo": "zh-Hant"}
+
+
+def lang_hint_of(obj) -> str | None:
+    """The client's interface language ("lang", "locale", "ui_lang": "pt-BR", "zh-TW", ...) as one of
+    LANGS, or None. Only a default: a message in a clear language is answered in that language."""
+    if not isinstance(obj, dict):
+        return None
+    v = next((obj[k] for k in ("lang", "locale", "ui_lang", "language") if isinstance(obj.get(k), str)), None)
+    if not v:
+        return None
+    v = v.strip().replace("_", "-").lower()
+    return _LOCALE.get(v) or _LOCALE.get(v[:7]) or _LOCALE.get(v.split("-")[0] if not v.startswith("zh") else v[:5]) \
+        or _LOCALE.get(v.split("-")[0])
+
+
 def encode_reply(framing: str, kind: str, reply: str, request_obj=None, extra=None) -> bytes:
     if kind == "json":
         out = {k: reply for k in REPLY_KEYS}
@@ -202,7 +219,7 @@ class HGAIServer:
 
     # -- request handling
     def handle_text(self, text, session=None, control=None, received=None, mode="hybrid", on_delta=None,
-                    cancel=None, max_new_tokens=None):
+                    cancel=None, max_new_tokens=None, lang_hint=None):
         """-> (reply, extra). on_delta(text, source, validated) streams the reply (see the
         module doc); without it the reply comes back whole, as before."""
         received = received if received is not None else time.monotonic()
@@ -235,6 +252,10 @@ class HGAIServer:
                 self.sessions.reset(session)
                 return "기억을 정리했다냥", {"reset": True}
             self.sessions.switch(session)
+            if lang_hint and not self.engine.last_lang:
+                # first message of a conversation: the interface language decides inputs that
+                # carry no language of their own ("vywzwgr", "<p>", "?"), as an earlier turn would
+                self.engine.last_lang = lang_hint
             tr = {}
             sent = []
 
@@ -398,7 +419,7 @@ class HGAIServer:
                 else:
                     reply, extra = self.handle_text(text, session, control, received=received,
                                                     mode=(obj or {}).get("mode") or "hybrid",
-                                                    max_new_tokens=self._max_tokens(obj))
+                                                    max_new_tokens=self._max_tokens(obj), lang_hint=lang_hint_of(obj))
                     conn.sendall(encode_reply(framing, kind, reply, obj, extra if kind == "json" else None))
                 if eof or not (self.keep_alive and framing in ("line", "length")):
                     return
@@ -456,7 +477,8 @@ class HGAIServer:
                       "buffered": bool(validated)})
 
         reply, extra = self.handle_text(text, session, None, received=received, mode=obj.get("mode") or "hybrid",
-                                        on_delta=on_delta, cancel=cancel, max_new_tokens=self._max_tokens(obj))
+                                        on_delta=on_delta, cancel=cancel, max_new_tokens=self._max_tokens(obj),
+                                        lang_hint=lang_hint_of(obj))
         if state["gone"]:
             self.stats["cancelled"] = self.stats.get("cancelled", 0) + 1
             return

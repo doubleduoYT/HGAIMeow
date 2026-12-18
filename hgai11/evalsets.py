@@ -65,7 +65,20 @@ def protected_short() -> list[str]:
     ordinary training text contains everywhere, so they are protected by exact match (and,
     from 8 characters, near-duplicate), never by containment or shared spans."""
     return ([r["prompt"] for r in input_regression_eval()] + [r["prompt"] for r in input_eval_items()]
-            + [t for r in context_regression_eval() for t in r["turns"]])
+            + [t for r in context_regression_eval() for t in r["turns"]] + private_regression_user_turns())
+
+
+def private_regression_user_turns() -> list[str]:
+    """User turns of the redacted real-conversation regression set (data/private/, gitignored;
+    scripts/transcript_regression.py). Present only where the owner prepared it; protected
+    so that no locally built training set can contain them."""
+    out = []
+    for p in sorted((BASE / "data" / "private").glob("*.jsonl")):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                out += [t["text"] for t in r.get("turns", []) if t.get("role") == "user" and t.get("text", "").strip()]
+    return out
 
 
 def context_regression_eval(path=None) -> list[dict]:

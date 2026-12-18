@@ -111,3 +111,100 @@ void q8_matmul_rows4(const int8_t *W, const float *s, const float *x, float *y, 
 }
 
 int q8_version2(void) { return 2; }
+
+/* ---------------------------------------------------------------- int4 (group-wise)
+ * W4: [out, in/2] bytes; byte j of a row holds weights 2j (low nibble) and 2j+1
+ * (high nibble), stored as value + 8 (symmetric range -7..7). g: [out, in/gs]
+ * float32 scales, one per group of gs consecutive weights of a row (gs % 16 == 0).
+ *   y[t, o] = sum_k g[o, k] * sum_{i in group k} W[o, i] * x[t, i]
+ * Half the bytes of int8 per weight: decode on the Pi is memory bound. */
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+static float dot_q4_group(const uint8_t *w, const float *x, int gs) {
+    float32x4_t a0 = vdupq_n_f32(0.f), a1 = vdupq_n_f32(0.f), a2 = vdupq_n_f32(0.f), a3 = vdupq_n_f32(0.f);
+    const int8x8_t eight = vdup_n_s8(8);
+    const uint8x8_t mask = vdup_n_u8(15);
+    for (int i = 0; i < gs; i += 16) {
+        uint8x8_t b = vld1_u8(w + i / 2);
+        int8x8_t lo = vsub_s8(vreinterpret_s8_u8(vand_u8(b, mask)), eight);
+        int8x8_t hi = vsub_s8(vreinterpret_s8_u8(vshr_n_u8(b, 4)), eight);
+        int8x8x2_t z = vzip_s8(lo, hi);                 /* w[i..i+7], w[i+8..i+15] in order */
+        int16x8_t p = vmovl_s8(z.val[0]), q = vmovl_s8(z.val[1]);
+        a0 = vmlaq_f32(a0, vcvtq_f32_s32(vmovl_s16(vget_low_s16(p))), vld1q_f32(x + i));
+        a1 = vmlaq_f32(a1, vcvtq_f32_s32(vmovl_s16(vget_high_s16(p))), vld1q_f32(x + i + 4));
+        a2 = vmlaq_f32(a2, vcvtq_f32_s32(vmovl_s16(vget_low_s16(q))), vld1q_f32(x + i + 8));
+        a3 = vmlaq_f32(a3, vcvtq_f32_s32(vmovl_s16(vget_high_s16(q))), vld1q_f32(x + i + 12));
+    }
+    float32x4_t a = vaddq_f32(vaddq_f32(a0, a1), vaddq_f32(a2, a3));
+    return vgetq_lane_f32(a, 0) + vgetq_lane_f32(a, 1) + vgetq_lane_f32(a, 2) + vgetq_lane_f32(a, 3);
+}
+#else
+/* Unpack the group to int8 first (a tight byte loop), then the same vectorizable
+ * float loop as dot_q8: the compiler turns both into SIMD on x86. */
+static float dot_q4_group(const uint8_t *w, const float *x, int gs) {
+    int8_t t[256];
+    float r = 0.f;
+    for (int base = 0; base < gs; base += 256) {
+        int n = gs - base < 256 ? gs - base : 256;
+        for (int j = 0; j < n / 2; j++) {
+            uint8_t b = w[(base >> 1) + j];
+            t[2 * j] = (int8_t)((b & 15) - 8);
+            t[2 * j + 1] = (int8_t)((b >> 4) - 8);
+        }
+        r += dot_q8(t, x + base, n);
+    }
+    return r;
+}
+#endif
+
+static float dot_q4(const uint8_t *w, const float *g, const float *x, int in, int gs) {
+    float r = 0.f;
+    for (int k = 0, i = 0; i < in; k++, i += gs) r += g[k] * dot_q4_group(w + i / 2, x + i, gs);
+    return r;
+}
+
+void q4_matmul(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs) {
+    int ng = in / gs;
+    for (int o = 0; o < out; o++) {
+        const uint8_t *w = W + (long)o * (in / 2);
+        const float *go = g + (long)o * ng;
+        for (int t = 0; t < T; t++) y[(long)t * out + o] = dot_q4(w, go, x + (long)t * in, in, gs);
+    }
+}
+
+/* Prompt processing: rows dequantized (scales applied) into buf once, reused for all T. */
+static void widen_q4(const uint8_t *w, const float *g, float *f, int in, int gs) {
+    for (int k = 0, i0 = 0; i0 < in; k++, i0 += gs) {
+        float s = g[k];
+        const uint8_t *wb = w + i0 / 2;
+        float *fb = f + i0;
+        for (int j = 0; j < gs / 2; j++) {
+            uint8_t b = wb[j];
+            fb[2 * j] = s * (float)((int)(b & 15) - 8);
+            fb[2 * j + 1] = s * (float)((int)(b >> 4) - 8);
+        }
+    }
+}
+
+void q4_matmul_rows4(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs, float *buf) {
+    int ng = in / gs, o = 0;
+    long rb = in / 2;
+    for (; o + 4 <= out; o += 4) {
+        float *r0 = buf, *r1 = buf + in, *r2 = buf + 2 * in, *r3 = buf + 3 * in;
+        widen_q4(W + o * rb, g + (long)o * ng, r0, in, gs);
+        widen_q4(W + (o + 1) * rb, g + (long)(o + 1) * ng, r1, in, gs);
+        widen_q4(W + (o + 2) * rb, g + (long)(o + 2) * ng, r2, in, gs);
+        widen_q4(W + (o + 3) * rb, g + (long)(o + 3) * ng, r3, in, gs);
+        for (int t = 0; t < T; t++) dot4(r0, r1, r2, r3, x + (long)t * in, in, y + (long)t * out + o);
+    }
+    for (; o < out; o++)
+        for (int t = 0; t < T; t++) y[(long)t * out + o] = dot_q4(W + o * rb, g + (long)o * ng, x + (long)t * in, in, gs);
+}
+
+/* Whole matrix to float32 (scales applied) into a caller buffer: prompt processing then
+ * uses BLAS on the buffer. Same layout as the numpy dequantization. */
+void q4_dequant(const uint8_t *W, const float *g, float *out, int rows, int in, int gs) {
+    int ng = in / gs;
+    for (int o = 0; o < rows; o++) widen_q4(W + (long)o * (in / 2), g + (long)o * ng, out + (long)o * in, in, gs);
+}
+
+int q4_version(void) { return 2; }

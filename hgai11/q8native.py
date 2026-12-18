@@ -65,6 +65,35 @@ class Q8Kernel:
         lib.q8_matmul_rows4.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
         self._rowbuf = np.empty(4 * 4096, dtype=np.float32)
+        self.has_q4 = hasattr(lib, "q4_matmul")
+        if self.has_q4:
+            lib.q4_matmul.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                      ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            lib.q4_matmul_rows4.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+            lib.q4_dequant.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+
+    def q4_dequant(self, q4: np.ndarray, g: np.ndarray, out: np.ndarray) -> np.ndarray:
+        O, half = q4.shape
+        I = half * 2
+        self.lib.q4_dequant(q4.ctypes.data, g.ctypes.data, out.ctypes.data, O, I, I // g.shape[1])
+        return out
+
+    def q4_matmul(self, q4: np.ndarray, g: np.ndarray, x: np.ndarray, rows4: bool = False) -> np.ndarray:
+        """q4: uint8 [O, I/2] packed nibbles, g: float32 [O, I/gs] group scales, x: [T, I] -> [T, O]."""
+        x = np.ascontiguousarray(x, dtype=np.float32)
+        T, I = x.shape
+        O = q4.shape[0]
+        gs = I // g.shape[1]
+        out = np.empty((T, O), dtype=np.float32)
+        if rows4:
+            if 4 * I > self._rowbuf.size:
+                self._rowbuf = np.empty(4 * I, dtype=np.float32)
+            self.lib.q4_matmul_rows4(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs,
+                                     self._rowbuf.ctypes.data)
+        else:
+            self.lib.q4_matmul(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs)
+        return out
 
     def matmul(self, q: np.ndarray, s: np.ndarray, x: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
         """q: int8 [O, I] C-contiguous, s: float32 [O], x: float32 [T, I] -> [T, O]."""
@@ -105,8 +134,18 @@ def _self_check(k: Q8Kernel) -> bool:
     got = k.matmul(q, s, x)
     rows = k.rows(q, s, [5, 0, 36])
     got4 = k.matmul_rows4(q, s, x)
-    return bool(np.allclose(got, ref, rtol=1e-4, atol=1e-4) and np.allclose(got4, ref, rtol=1e-4, atol=1e-4)
-                and np.allclose(rows, q[[5, 0, 36]].astype(np.float32) * s[[5, 0, 36], None]))
+    ok = bool(np.allclose(got, ref, rtol=1e-4, atol=1e-4) and np.allclose(got4, ref, rtol=1e-4, atol=1e-4)
+              and np.allclose(rows, q[[5, 0, 36]].astype(np.float32) * s[[5, 0, 36], None]))
+    if ok and k.has_q4:
+        from .npmodel import dequant_q4, quant_q4
+        w = rng.standard_normal((37, 96)).astype(np.float32)
+        q4, g = quant_q4(w, 32)
+        ref4 = x2 = rng.standard_normal((3, 96)).astype(np.float32)
+        ref4 = x2 @ dequant_q4(q4, g).T
+        ok = bool(np.allclose(k.q4_matmul(q4, g, x2), ref4, rtol=1e-4, atol=1e-4)
+                  and np.allclose(k.q4_matmul(q4, g, x2, rows4=True), ref4, rtol=1e-4, atol=1e-4)
+                  and np.allclose(k.q4_dequant(q4, g, np.empty((37, 96), dtype=np.float32)), dequant_q4(q4, g)))
+    return ok
 
 
 def load(lib_dir: str | Path | None = None) -> Q8Kernel | None:

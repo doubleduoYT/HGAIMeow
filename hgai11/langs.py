@@ -77,12 +77,24 @@ EN_WORDS = {"the", "is", "are", "you", "and", "what", "how", "i", "it", "to", "o
 ES_WORDS = {"el", "la", "los", "las", "es", "un", "una", "y", "que", "de", "en", "por", "qué", "cómo", "hola",
             "gracias", "está", "estás", "soy", "eres", "yo", "tú", "usted", "muy", "pero", "con", "para", "del",
             "al", "lo", "me", "te", "se", "su", "sí", "también", "hoy", "día", "buenos", "buenas", "dónde",
-            "quién", "puedes", "hacer", "tengo", "nombre", "gato", "bien", "mi", "más", "esto", "eso"}
+            "quién", "puedes", "hacer", "tengo", "nombre", "gato", "bien", "mi", "más", "esto", "eso",
+            # frequent everyday words (general vocabulary, not taken from any evaluation set)
+            "estoy", "estoy", "quiero", "puedo", "siento", "tienes", "tiene", "hay", "ser", "estar", "tardes", "noches",
+            "mañana", "ahora", "nada", "algo", "mucho", "poco", "amigo", "amiga", "gatito", "cuánto", "cuántos", "cuál",
+            "cuando", "porque", "pues", "vamos", "ayuda", "ayúdame", "dime", "sabes", "eres", "somos", "ellos", "nosotros",
+            "hambre", "sueño", "cansado", "cansada", "triste", "feliz", "contento", "contenta", "aburrido", "aburrida",
+            "menos", "igual", "dame", "oye", "vale", "claro", "perdón", "lo", "siento", "genial", "chido", "guay"}
 PT_WORDS = {"o", "a", "os", "as", "é", "um", "uma", "e", "que", "de", "em", "por", "como", "olá", "oi",
             "obrigado", "obrigada", "está", "estou", "sou", "você", "eu", "não", "muito", "mas", "com", "para",
             "do", "da", "dos", "das", "no", "na", "me", "te", "se", "seu", "sua", "sim", "também", "hoje",
             "dia", "bom", "boa", "onde", "quem", "pode", "fazer", "tenho", "nome", "gato", "bem", "meu",
-            "mais", "isso", "isto", "você", "vocês", "pra", "tudo"}
+            "mais", "isso", "isto", "você", "vocês", "pra", "tudo",
+            # frequent everyday words (general vocabulary, not taken from any evaluation set)
+            "quero", "posso", "estamos", "tá", "tô", "noite", "tarde", "manhã", "agora", "nada", "algo", "pouco",
+            "amigo", "amiga", "gatinho", "gatinha", "quanto", "quantos", "qual", "quando", "porque", "vamos", "ajuda",
+            "me ajuda", "sabe", "demais", "valeu", "obrigado", "obrigada", "fome", "sono", "cansado", "cansada", "feliz",
+            "chateado", "chateada", "triste", "mais", "menos", "dá", "beleza", "legal", "tudo", "né", "vocês", "nós",
+            "eles", "isso", "isto", "aqui", "ali", "então", "também", "desculpa", "saudade", "mesmo"}
 ES_MARK = re.compile(r"ñ|¿|¡|ción\b|\busted\b", re.I)
 PT_MARK = re.compile(r"ã|õ|ç|â|ê|ô|ções\b|ção\b|\bnão\b|\bvocê|-(se|me|lo|la|nos)\b", re.I)
 ES_ACCENT = re.compile(r"[áéíóúñ¿¡]", re.I)
@@ -225,6 +237,18 @@ def query_lang(text: str, prev: str | None = None) -> str:
     words = [w.lower() for w in _WORDS.findall(t)]
     if len(words) == 1 and words[0] in SHORT_WORDS:
         return SHORT_WORDS[words[0]] or prev or "en"
+    # Short Spanish/Portuguese messages ("estoy agotada", "valeu demais", "boa noite gatinho"): at least
+    # one word only that language uses, and more of its words than English ones. Longer text keeps
+    # the stricter margin of route_lang above, so English questions stay on the English path.
+    if 2 <= len(words) <= 6:
+        sc = latin_scores(t)
+        only = {"es": sum(w in ES_WORDS and w not in PT_WORDS and w not in EN_WORDS for w in words),
+                "pt": sum(w in PT_WORDS and w not in ES_WORDS and w not in EN_WORDS for w in words)}
+        for cand, other in (("es", "pt"), ("pt", "es")):
+            lex = ES_WORDS if cand == "es" else PT_WORDS
+            strong = len({w for w in words if w in lex}) >= 2 or any(len(w) >= 4 and w in (ES_WORDS if cand == "es" else PT_WORDS) for w in words)
+            if only[cand] >= 1 and strong and sc[cand] > sc["en"] and (sc[cand] > sc[other] or only[other] == 0):
+                return cand
     if len(words) <= 2 and prev in ("es", "pt") and latin_scores(t)["en"] == 0:
         return prev
     if len(words) <= 2 and prev in ("es", "pt", "en"):

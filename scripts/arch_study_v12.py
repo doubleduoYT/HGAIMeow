@@ -114,11 +114,38 @@ def main():
     ap.add_argument("--train-batch", type=int, default=4)
     ap.add_argument("--train-seq", type=int, default=1024)
     ap.add_argument("--amp", default="auto", choices=("auto", "fp32", "bf16"))
+    ap.add_argument("--quants", default="int8", help="comma list of npz quantizations to measure (int8,int4)")
+    ap.add_argument("--keep-npz", default=None, help="keep the exported .npz files in this directory")
+    ap.add_argument("--measure-dir", default=None,
+                    help="measure every .npz in this directory with the numpy runtime only (no torch: ARM boards, QEMU)")
     ap.add_argument("--_measure", nargs=5, help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a._measure:
         npz, pt, nt, th, k = a._measure
         print(json.dumps(measure_runtime(npz, int(pt), int(nt), int(th), k)))
+        return
+    if a.measure_dir:
+        rows = []
+        for npz in sorted(Path(a.measure_dir).glob("*.npz")):
+            with __import__("numpy").load(npz, allow_pickle=False) as z:
+                block = json.loads(bytes(z["config.json"]).decode())["block_size"]
+            prompt = min(a.prompt_tokens, block - a.new_tokens - 1)
+            p = subprocess.run([sys.executable, __file__, "--_measure", str(npz), str(prompt), str(a.new_tokens),
+                                str(a.threads), a.kernel], capture_output=True, text=True, cwd=ROOT)
+            row = {"file": npz.name, "mb": round(npz.stat().st_size / 2**20, 2)}
+            if p.returncode:
+                row["runtime_error"] = p.stderr[-2000:]
+            else:
+                row["runtime_measured"] = json.loads(p.stdout.strip().splitlines()[-1])
+            rows.append(row)
+            print(json.dumps(row, ensure_ascii=False), flush=True)
+        out = {"host": cpu_info(), "machine": platform.machine(), "python": platform.python_version(),
+               "settings": {k: v for k, v in vars(a).items() if not k.startswith("_")},
+               "note": "numpy runtime only. Measured on this host; not a Raspberry Pi unless the host is one. "
+                       "Under QEMU user emulation only correctness is meaningful, not speed.",
+               "results": rows}
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
         return
 
     import torch
@@ -143,16 +170,22 @@ def main():
             torch.save({"model": m.state_dict(), "config": m.cfg.to_dict(), "tokenizer": tok, "version": "hgai12-study"}, ck)
             del m
             if arch.tie_embeddings:
-                npz = Path(d) / f"{arch.name}.npz"
-                row["npz_int8_mb"] = export_npz(ck, npz, quant="int8")["mb"]
-                prompt = min(a.prompt_tokens, arch.block_size - a.new_tokens - 1)
-                p = subprocess.run([sys.executable, __file__, "--_measure", str(npz), str(prompt), str(a.new_tokens),
-                                    str(a.threads), a.kernel], capture_output=True, text=True, cwd=ROOT)
-                if p.returncode:
-                    row["runtime_error"] = p.stderr[-2000:]
-                else:
-                    row["runtime_measured"] = json.loads(p.stdout.strip().splitlines()[-1])
-                npz.unlink()
+                for qi, quant in enumerate(a.quants.split(",")):
+                    keep = Path(a.keep_npz) if a.keep_npz else None
+                    if keep:
+                        keep.mkdir(parents=True, exist_ok=True)
+                    npz = (keep or Path(d)) / f"{arch.name}.{quant}.npz"
+                    row[f"npz_{quant}_mb"] = export_npz(ck, npz, quant=quant)["mb"]
+                    prompt = min(a.prompt_tokens, arch.block_size - a.new_tokens - 1)
+                    p = subprocess.run([sys.executable, __file__, "--_measure", str(npz), str(prompt), str(a.new_tokens),
+                                        str(a.threads), a.kernel], capture_output=True, text=True, cwd=ROOT)
+                    key = "runtime_measured" if qi == 0 else f"runtime_measured_{quant}"
+                    if p.returncode:
+                        row[key.replace("measured", "error")] = p.stderr[-2000:]
+                    else:
+                        row[key] = json.loads(p.stdout.strip().splitlines()[-1])
+                    if not keep:
+                        npz.unlink()
             else:
                 row["runtime_measured"] = None
                 row["runtime_note"] = "untied head: numpy runtime not implemented; size from arithmetic only"

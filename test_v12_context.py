@@ -250,6 +250,37 @@ class LanguageSwitch(unittest.TestCase):
         self.assertTrue(langs[3].startswith("zh"))
 
 
+    def test_short_spanish_and_portuguese_are_not_english(self):
+        from hgai11.langs import query_lang
+        for q, want in (("estoy agotada", "es"), ("buenas tardes", "es"), ("me siento triste", "es"), ("valeu demais", "pt"),
+                        ("boa noite gatinho", "pt"), ("estou cansado", "pt"), ("no way", "en"), ("me too", "en"),
+                        ("tell me about Python", "en"), ("what is a gato", "en"), ("I like tacos", "en")):
+            self.assertEqual(query_lang(q), want, q)
+
+    def test_interface_language_decides_only_language_less_messages(self):
+        from hgai11.server import HGAIServer, lang_hint_of
+        self.assertEqual(lang_hint_of({"locale": "pt-BR"}), "pt")
+        self.assertEqual(lang_hint_of({"lang": "zh-TW"}), "zh-Hant")
+        self.assertIsNone(lang_hint_of({"lang": "xx"}))
+        e = engine(ScriptBackend())
+        s = HGAIServer(e, "/nonexistent/test.sock", log=lambda *a: None)
+        seen = []
+        orig = e.reply
+
+        def spy(q, **kw):
+            tr = kw.setdefault("trace", {})
+            r = orig(q, **kw)
+            seen.append(tr.get("lang"))
+            return r
+        e.reply = spy
+        s.handle_text("vywzwgr", session="a", mode="raw", lang_hint="es")      # no language of its own
+        s.handle_text("?!...", session="b", mode="raw", lang_hint="ru")
+        s.handle_text("hello there", session="c", mode="raw", lang_hint="ja")   # a clear language wins
+        s.handle_text("vywzwgr", session="d", mode="raw")                       # no hint: unchanged default
+        self.assertEqual(seen[:3], ["es", "ru", "en"])
+        self.assertNotEqual(seen[3], "es")
+
+
 class CacheEquivalence(unittest.TestCase):
     def test_conversation_prompts_cached_and_uncached_agree(self):
         from hgai11.npmodel import NumpyLM

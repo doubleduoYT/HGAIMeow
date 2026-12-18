@@ -1,0 +1,4 @@
+{
+  "purpose": "ARM64 (native Arm runner) and ARMv7 (QEMU) compatibility of the numpy runtime with int8 and int4 files; 100M GQA candidates with random weights (memory/speed) and the deployed 25k model (quantization quality). Not Raspberry Pi validation.",
+  "candidates": ["B-gqa3-768x12", "C-gqa5-640x16", "E-gqa7-896x10"]
+}

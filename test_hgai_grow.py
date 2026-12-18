@@ -114,6 +114,30 @@ class TestStore(unittest.TestCase):
         with self.assertRaises(GrowError):
             self.s.status_of(r["id"], r["receipt"])
 
+    def test_withdrawal_after_export_reaches_training(self):
+        from hgai_grow.dataset import GrowDataError, load_sft
+        out = Path(self.d.name) / "out"
+        a = self.s.submit(body(), "5.5.5.1")
+        b = self.s.submit(body(prompt="고양이 수염은 무슨 역할을 해?", answer="주변 공간의 폭을 느끼는 감각 기관이야, 냥."), "5.5.5.2")
+        for x in (a, b):
+            self.s.decide(x["id"], "approved", "mod1")
+        self.s.export(out, "mod1")
+        rows, rep = load_sft(out)
+        self.assertEqual({r["grow_id"] for r in rows}, {a["id"], b["id"]})
+        self.assertTrue(all(r["group"] == f"grow-{r['grow_id']}" for r in rows))
+        self.s.delete_own(a["id"], a["receipt"])            # consent withdrawn after export
+        m2 = self.s.export(out, "mod1")
+        self.assertEqual(m2["withdrawn"], [a["id"]])
+        rows, rep = load_sft(out)                            # dropped from the OLDER version too
+        self.assertEqual([r["grow_id"] for r in rows], [b["id"]])
+        self.assertEqual(rep["dropped_withdrawn"], 1)
+        self.assertEqual(self.s.stats()["withdrawn_after_export"], 1)
+        # a version edited after export is refused
+        f = out / "grow-v0001" / "sft.jsonl"
+        f.write_text(f.read_text(encoding="utf-8").replace("냥", "멍"), encoding="utf-8")
+        with self.assertRaises(GrowDataError):
+            load_sft(out)
+
     def test_client_address_not_stored(self):
         self.s.submit(body(), "203.0.113.9")
         dump = "\n".join(self.s.db.iterdump())
