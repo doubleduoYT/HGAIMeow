@@ -335,5 +335,85 @@ class Projects(unittest.TestCase):
         self.assertIsNone(identity_answer("What is SQLBlocks?", "en"))
 
 
+class HistoryCopyBlock(unittest.TestCase):
+    """HGAI_HISTORY_COPY_BLOCK: off by default; never applies to the same question asked again."""
+
+    def test_when_the_previous_reply_is_passed_to_the_sampler(self):
+        e = engine(ScriptBackend())
+        e.history = [("고양이는 왜 상자를 좋아해?", "좁은 곳이 안전하다고 느껴서 그렇다냥.")]
+        e._current_q = "너는 누구야?"
+        self.assertIsNone(e._copy_avoid())                       # off unless configured
+        e.history_copy_block = 4
+        self.assertEqual(e._copy_avoid(), [ByteTok().encode("좁은 곳이 안전하다고 느껴서 그렇다냥.")])
+        e._current_q = "고양이는 왜 상자를 좋아해?"                  # intentional repeat: allowed
+        self.assertIsNone(e._copy_avoid())
+        e._current_q = "너는 누구야?"
+        e.context_excluded = ["좁은 곳이 안전하다고 느껴서 그렇다냥."]   # not in the prompt anyway
+        self.assertIsNone(e._copy_avoid())
+
+    def test_the_serving_backend_passes_it_to_the_sampler(self):
+        import inspect
+        from hgai11.engine import NumpyBackend
+        from hgai11.npmodel import NumpyLM
+        for fn in (NumpyBackend.generate, NumpyLM.generate):
+            self.assertIn("avoid", inspect.signature(fn).parameters, fn)
+        calls = []
+
+        class Model:
+            def generate(self, *a, **k):
+                calls.append(k)
+                return [], -1.0
+        b = NumpyBackend.__new__(NumpyBackend)
+        b.model, b.no_repeat_ngram = Model(), 4
+        b.generate([1], set(), 4, 0.7, 0, avoid=[[1, 2, 3, 4]], avoid_ngram=4)
+        self.assertEqual((calls[0]["avoid"], calls[0]["avoid_ngram"]), ([[1, 2, 3, 4]], 4))
+
+
+class RequestAuditShape(unittest.TestCase):
+    """HGAI_REQUEST_AUDIT records the shape of website requests and never their content."""
+
+    def test_audit_lines_carry_no_content(self):
+        import json
+        import os
+        import socket
+        from hgai11.server import HGAIServer
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "audit.jsonl"
+            os.environ["HGAI_REQUEST_AUDIT"] = str(path)
+            try:
+                srv = HGAIServer(engine(ScriptBackend(fixated="SAME-REPLY")), "/nonexistent/test.sock", log=lambda *a: None)
+            finally:
+                os.environ.pop("HGAI_REQUEST_AUDIT")
+            self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600")
+
+            def send(obj):
+                a, b = socket.socketpair()
+                t = threading.Thread(target=srv.handle_conn, args=(b,))
+                t.start()
+                a.sendall(json.dumps(obj).encode() + b"\n")
+                a.shutdown(socket.SHUT_WR)
+                data = a.recv(65536)
+                t.join(10)
+                a.close()
+                return json.loads(data)
+            transcript = "user: Afgwv\nassistant: SAME-REPLY\nuser: 안녕"
+            send({"message": "Afgwv", "session": "visitor-secret-key-1", "mode": "raw", "lang": "ko"})
+            send({"message": transcript, "session": "visitor-secret-key-1", "mode": "raw",
+                  "history": [{"role": "user", "content": "Afgwv"}]})
+            send({"cmd": "ping"})
+            rows = [json.loads(x) for x in path.read_text().splitlines()]
+            raw = path.read_text()
+        self.assertEqual(len(rows), 2)                       # pings are not recorded
+        for secret in ("Afgwv", "visitor-secret-key-1", "SAME-REPLY", "안녕"):
+            self.assertNotIn(secret, raw)
+        self.assertEqual(rows[0]["fields"], ["lang", "message", "mode", "session"])
+        self.assertEqual((rows[0]["lang"], rows[0]["mode"]), ("ko", "raw"))
+        self.assertEqual(rows[1]["list_fields"], {"history": 1})
+        self.assertEqual((rows[1]["msg_lines"], rows[1]["msg_role_lines"]), (3, 3))   # a transcript sent as one message
+        self.assertEqual(rows[0]["session"], rows[1]["session"])
+        self.assertTrue(rows[1]["same_reply_as_prev_in_session"])                      # the fixation shows up
+        self.assertFalse(rows[1]["same_prompt_as_prev_in_session"])
+
+
 if __name__ == "__main__":
     unittest.main()

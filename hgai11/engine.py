@@ -226,10 +226,11 @@ class NumpyBackend:
         self.no_repeat_ngram = 4
 
     def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None, on_token=None, cancel=None,
-                 min_new_tokens=1):
+                 min_new_tokens=1, avoid=None, avoid_ngram=0):
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
                                    seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=min_new_tokens,
-                                   on_token=on_token, cancel=cancel, no_repeat_ngram=self.no_repeat_ngram)
+                                   on_token=on_token, cancel=cancel, no_repeat_ngram=self.no_repeat_ngram,
+                                   avoid=avoid, avoid_ngram=avoid_ngram)
 
     @property
     def last_perf(self):
@@ -297,6 +298,13 @@ class HGAIEngineV11:
         self.context_excluded: list[str] = []
         self._no_history = False
         self.raw_context_hygiene = True
+        # Opt-in (HGAI_HISTORY_COPY_BLOCK=n, off when unset/0): while answering a question that
+        # differs from the previous one, the sampler may not reproduce any n-token run of the
+        # previous reply (see NumpyLM.generate avoid). The same question asked again is exempt.
+        try:
+            self.history_copy_block = max(0, int(os.environ.get("HGAI_HISTORY_COPY_BLOCK") or 0))
+        except ValueError:
+            self.history_copy_block = 0
         self.diagnostics: list[dict] = []   # recent fixation events (bounded), engine.info()
         self.last_lang: str | None = None
         self.stats = AnswerStats(stats_path)
@@ -420,6 +428,7 @@ class HGAIEngineV11:
         that hit the token limit mid-sentence continues (bounded) to its sentence end."""
         if toks is None:
             toks = self._prompt(q, cards, max_new_tokens, system)
+        self._current_q = q
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
         budget = self._budget(max_new_tokens, len(toks))
         ids, logp = self._backend_generate(toks, budget, temperature, seed, deadline, on_token, min_new_tokens)
@@ -450,14 +459,34 @@ class HGAIEngineV11:
             self.last_perf = {"finish_reason": finish, "new_tokens": len(ids)}
         return clean_text(text), logp
 
+    def _copy_avoid(self):
+        """Token ids of the previous reply when history_copy_block is on and the current
+        question (self._current_q) differs from the previous one; else None."""
+        n = self.history_copy_block
+        if not n or self._no_history or not self.history:
+            return None
+        hist = self.prompt_history()
+        if not hist:
+            return None
+        prev_q, prev_a = hist[-1]
+        cur = (getattr(self, "_current_q", "") or "").strip().lower()
+        if not prev_a.strip() or cur == prev_q.strip().lower():
+            return None
+        ids = self.tok.encode(prev_a)
+        return [ids] if len(ids) >= n else None
+
     def _backend_generate(self, toks, budget, temperature, seed, deadline, on_token, min_new_tokens):
         """Backends written for the older interface (prompt, stop, n, temperature, seed,
         deadline) still work: streaming then happens once the tokens are back."""
         import inspect
         params = inspect.signature(self.backend.generate).parameters
         if "on_token" in params:
+            kw = {}
+            avoid = self._copy_avoid()
+            if avoid and "avoid" in params:
+                kw = {"avoid": avoid, "avoid_ngram": self.history_copy_block}
             return self.backend.generate(toks, self.stop, budget, temperature, seed, deadline=deadline,
-                                         on_token=on_token, cancel=self._cancel, min_new_tokens=min_new_tokens)
+                                         on_token=on_token, cancel=self._cancel, min_new_tokens=min_new_tokens, **kw)
         ids, logp = self.backend.generate(toks, self.stop, budget, temperature, seed, deadline=deadline)
         if on_token is not None:
             for t in ids:
@@ -913,7 +942,7 @@ class HGAIEngineV11:
                 "speed": {k: (round(v, 4) if v is not None else None) for k, v in self.speed.items()},
                 "card_direct": self.card_direct, "max_prompt_tokens": self.max_prompt_tokens,
                 "context_diagnostics": {"events": len(self.diagnostics), "recent": self.diagnostics[-5:],
-                                        "raw_context_hygiene": self.raw_context_hygiene},
+                                        "raw_context_hygiene": self.raw_context_hygiene, "history_copy_block": self.history_copy_block},
                 "continue_tokens": self.continue_tokens,
                 "prefill": getattr(self.model, "prefill_calibration", None),
                 "modes": ["hybrid", "raw", "guarded"], "streaming": True}

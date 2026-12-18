@@ -214,6 +214,8 @@ class HGAIServer:
         self.stats = {"requests": 0, "errors": 0, "fallbacks": 0, "neural": 0, "busy": 0, "quick": 0,
                       "memory_guard": 0, "started": time.time(), "max_seconds": 0.0, "last": []}
         self._guard_logged = 0.0
+        from .audit import RequestAudit
+        self.audit = RequestAudit.from_env()     # HGAI_REQUEST_AUDIT: request shapes only, off by default
         self._stop = threading.Event()
         self.sock = None
 
@@ -415,12 +417,15 @@ class HGAIServer:
                 received = time.monotonic()
                 framing, kind, text, session, control, obj = parse_request(req)
                 if kind == "json" and obj.get("stream") is True and control is None:
-                    self._stream(conn, framing, text, session, obj, received)
+                    reply = self._stream(conn, framing, text, session, obj, received)
                 else:
                     reply, extra = self.handle_text(text, session, control, received=received,
                                                     mode=(obj or {}).get("mode") or "hybrid",
                                                     max_new_tokens=self._max_tokens(obj), lang_hint=lang_hint_of(obj))
                     conn.sendall(encode_reply(framing, kind, reply, obj, extra if kind == "json" else None))
+                if self.audit is not None and control not in ("ping", "health", "healthcheck", "info"):
+                    self.audit.record(framing=framing, kind=kind, text=text, session=session, control=control, obj=obj,
+                                      reply=reply, note=(self.stats["last"] or [None])[-1])
                 if eof or not (self.keep_alive and framing in ("line", "length")):
                     return
         except (BrokenPipeError, ConnectionResetError):
@@ -481,8 +486,9 @@ class HGAIServer:
                                         lang_hint=lang_hint_of(obj))
         if state["gone"]:
             self.stats["cancelled"] = self.stats.get("cancelled", 0) + 1
-            return
+            return None
         send({"done": True, "ok": True, **{k: reply for k in REPLY_KEYS}, **extra})
+        return reply
 
     # -- lifecycle
     def bind(self):

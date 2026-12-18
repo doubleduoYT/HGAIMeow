@@ -131,6 +131,21 @@ class Int8Kernel(unittest.TestCase):
         self.assertIs(lm.new_cache(), c)       # reused, not reallocated per request
         self.assertEqual(c.length, 0)
 
+    def test_avoid_blocks_copying_a_given_sequence_only(self):
+        lm = NumpyLM(self.npz, weights="int8")
+        prompt = [5, 6, 7, 8]
+        base = list(lm.generate(prompt, set(), max_new_tokens=12, temperature=0))
+        self.assertGreaterEqual(len(base), 6)
+        # forbid every 3-gram of the greedy output: the same prompt can no longer reproduce it
+        out = list(lm.generate(prompt, set(), max_new_tokens=12, temperature=0, avoid=[base], avoid_ngram=3))
+        grams = {tuple(base[j:j + 3]) for j in range(len(base) - 2)}
+        self.assertFalse(any(tuple(out[j:j + 3]) in grams for j in range(len(out) - 2)), (base, out))
+        self.assertGreater(lm.last_avoided, 0)
+        # unrelated avoid sequences or avoid_ngram=0 leave greedy decoding unchanged
+        self.assertEqual(list(lm.generate(prompt, set(), max_new_tokens=12, temperature=0, avoid=[[299, 298, 297, 296]],
+                                          avoid_ngram=3)), base)
+        self.assertEqual(list(lm.generate(prompt, set(), max_new_tokens=12, temperature=0, avoid=[base])), base)
+
     def test_generation_perf_and_deadline(self):
         lm = NumpyLM(self.npz, weights="int8")
         out = lm.generate([1, 2, 3], set(), max_new_tokens=8, temperature=0)

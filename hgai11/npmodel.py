@@ -541,7 +541,8 @@ class NumpyLM:
 
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
                  repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0,
-                 on_token=None, cancel=None, no_repeat_ngram=0, prefill_chunk=16, use_prefix_cache=True):
+                 on_token=None, cancel=None, no_repeat_ngram=0, prefill_chunk=16, use_prefix_cache=True,
+                 avoid=None, avoid_ngram=0):
         """Sample up to max_new_tokens after `prompt`.
 
         Deadline/cancel are checked between bounded chunks: the prompt is processed
@@ -550,6 +551,10 @@ class NumpyLM:
         no_repeat_ngram (0 = off, the plain sampler) bans a token that would repeat an n-gram
         already generated, and ends a run of 8 identical tokens ("repetition").
         last_perf["finish_reason"]: stop | length | deadline | cancelled | repetition | context_full.
+        avoid / avoid_ngram (off unless both are given): token sequences, e.g. the previous reply
+        of the conversation, whose avoid_ngram-grams the output may not reproduce, so a new
+        question cannot get a word-for-word copy of the last answer. A decoding rule like
+        no_repeat_ngram: every token is still the model's own sample, nothing is replaced.
         """
         limit = self.cfg.block_size
         max_new_tokens = max(0, min(max_new_tokens, limit - 1))
@@ -598,6 +603,13 @@ class NumpyLM:
         out, logps = [], []
         finish = "length"
         stop_arr = np.array(sorted(stop_ids)) if stop_ids else None
+        avoid_next = {}
+        if avoid and avoid_ngram and avoid_ngram >= 2:
+            for seq in avoid:
+                seq = list(seq)
+                for j in range(len(seq) - avoid_ngram + 1):
+                    avoid_next.setdefault(tuple(seq[j:j + avoid_ngram - 1]), set()).add(seq[j + avoid_ngram - 1])
+        self.last_avoided = 0
         for _ in range(max_new_tokens):
             h = halted()
             if h:
@@ -619,6 +631,11 @@ class NumpyLM:
                 banned = {out[j + n1] for j in range(len(out) - n1) if out[j:j + n1] == tail}
                 if banned:
                     z[np.array(sorted(banned))] = -np.inf
+            if avoid_next and len(out) >= avoid_ngram - 1:
+                banned = avoid_next.get(tuple(out[len(out) - avoid_ngram + 1:]))
+                if banned:
+                    z[np.array(sorted(banned))] = -np.inf
+                    self.last_avoided += 1
             if not np.isfinite(z).any():
                 stopped = finish = "repetition"
                 break

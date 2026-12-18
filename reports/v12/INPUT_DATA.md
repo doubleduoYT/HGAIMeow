@@ -89,6 +89,53 @@ and Hybrid on answers, web regression, skills, persona and the 1,009 input items
 deployed 25k model on the same runners. Results are research data: no variant is released,
 approved or deployed by this workflow.
 
+### Results (run 50232887045, completed; runtime of commit 4025262, before the language fixes)
+
+The best-validation and the final checkpoint were the same step in every variant, so one row each.
+Input-item measures are on the 1,009 held-out input items; "all strict" is over every set.
+
+| variant | mode | all strict | greeting [≥.95] | arithmetic [≥.90] | unknown [≥.90] | lang [≥.98] | severe rep [<.01] | new numbers | formulas |
+|---|---|---|---|---|---|---|---|---|---|
+| deployed 25k | Raw | 0.062 | 0.261 | 0.000 | 0.044 | 0.655 | 0.161 | 460 | 91 |
+| A | Raw | 0.153 | 0.500 | 0.000 | 0.216 | 0.606 | 0.059 | 302 | 30 |
+| B | Raw | 0.175 | 0.565 | 0.000 | 0.285 | 0.600 | 0.047 | 286 | 19 |
+| C | Raw | 0.185 | 0.587 | 0.000 | 0.325 | 0.624 | 0.043 | 274 | 33 |
+| D | Raw | **0.191** | **0.609** | 0.015 | 0.284 | 0.631 | **0.033** | **263** | 10 |
+| deployed 25k | Guarded | 0.138 | 0.283 | 0.000 | 0.218 | 0.625 | 0 | 212 | 66 |
+| A / B / C / D | Guarded | 0.219 / 0.235 / 0.233 / 0.225 | .609 / .717 / .652 / .674 | ≤ .015 | .376 / .444 / .455 / .399 | .617–.632 | 0 | 106–144 | 2–13 |
+| deployed 25k | Hybrid | 0.287 | 0.652 | 0.750 | 0.210 | 0.643 | 0.002 | 255 | 2 |
+| A / B / C / D | Hybrid | 0.332 / 0.337 / 0.334 / 0.338 | .717–.783 | 0.750 | .321–.353 | .645–.647 | ≤ .003 | 231–234 | 0–1 |
+
+Reading:
+
+- **Every target is missed** by every variant. No variant is a release candidate; none was released,
+  approved or deployed.
+- The new data helps in the expected direction against A (same pretraining, old SFT): unknown-input
+  handling +7 to +11 points in Raw (B, C), fewer invented numbers and formulas, less severe repetition
+  (D best: 3.3 % vs 5.9 %). The differences between B, C and D are a few points on 1,009 items, within
+  what one SFT seed can move; D is the best Raw compromise, not a clear winner.
+- Most of the gain over the deployed 25k comes from the 50k pretraining plus any SFT (A already doubles
+  Raw strict), not from the new data alone.
+- Language consistency did not move (0.60–0.65 everywhere): it is not an SFT-data problem; the routing
+  fixes in `LANGUAGE_MIXING.md` address the runtime side (not applied to this run).
+- Arithmetic stays at 0 in Raw: the model does not compute; Hybrid's 0.75 is the calculator route.
+- Reply samples (`ABLATION_SAMPLES.json` → run 50266248919, `scripts/ablation_samples.py`):
+  - unknown or gibberish input: B/C/D now answer with the taught "I don't know that word, where did you
+    see it?" pattern, but often with stray tokens from other scripts mixed in (`嚕`, `喵`, `caliente`,
+    `miau`), and C repeats the gibberish back in quotes;
+  - a fact the deployed model got right ("대한민국의 수도는 어디야?" → 서울) is wrong in all four variants
+    (invented city names): the SFT mix costs some pretraining knowledge;
+  - identity answers are closer to the facts in D ("나는 HGAIM이야. HGSoft의 덥듀가 만든 고양이 AI야.")
+    but still produce invented variants of the names elsewhere ("HGSower", "DoubAu");
+  - copying: in the conversation test, A–D repeat their previous reply for the next, different question
+    1–2 times in Raw (deployed 25k: 0), always right after an unknown-word turn: the new, very uniform
+    "I don't know that word" replies are exactly what the small model copies into the next turn.
+    See `WEB_DIAGNOSIS.md`.
+
+Next steps this suggests (not started): more varied wording for the unknown-input replies, a share of
+plain-knowledge rows to keep facts, a script-consistency filter on generated SFT replies, and the 100k
+pretraining checkpoint (in progress) under the same four mixes.
+
 ## Baseline: deployed 25k model on the 1,009 held-out input items (x86, local, int8 numpy)
 
 `scripts/eval_v12.py --sets inputs --modes raw,hybrid` on the RT4 int8 checkpoint
