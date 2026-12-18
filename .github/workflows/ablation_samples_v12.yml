@@ -1,0 +1,38 @@
+name: SFT ablation reply samples (read-only)
+# Prints side-by-side replies of base / A / B / C / D from a finished sft_ablation_v12 run, and the
+# repro-session turns that repeated the previous reply. Trains nothing, publishes nothing.
+# Started by committing ABLATION_SAMPLES.json: {"run_id": ..., "modes": ["raw", "hybrid"], "per_set": 6}
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['ABLATION_SAMPLES.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          c = json.load(open("ABLATION_SAMPLES.json"))
+          print("run_id=" + str(int(c["run_id"])))
+          print("modes=" + " ".join(m for m in c.get("modes", ["raw"]) if m in ("raw", "guarded", "hybrid")))
+          print("per_set=" + str(int(c.get("per_set", 6))))
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ablation-eval-*
+          path: evals
+          run-id: ${{ steps.c.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Side-by-side replies
+        run: |
+          for m in ${{ steps.c.outputs.modes }}; do
+            echo "================================ mode $m"
+            python3 scripts/ablation_samples.py evals --mode "$m" --which best --per-set ${{ steps.c.outputs.per_set }} --width 160
+          done
