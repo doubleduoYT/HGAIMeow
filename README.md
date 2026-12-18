@@ -4,7 +4,7 @@
 
 HGAIM is an experimental language model and conversational AI engine developed by DoubDu. It powers HGAI, a chat service designed to bring a playful cat personality to everyday conversations.
 
-[Try HGAI online](https://hgsoft.tailfbbc9a.ts.net:8443/hgai.html) · [Download](https://github.com/doubleduoYT/HGAIMeow/releases) · [Technical documentation](V11_ENGINE.md)
+[Try HGAI online](https://hgsoft.tailfbbc9a.ts.net:8443/hgai.html) · [Download](https://github.com/doubleduoYT/HGAIMeow/releases) · [Technical documentation](https://github.com/doubleduoYT/HGAIMeow/blob/ccr-f27b1a57-lk8ug6/V11_ENGINE.md)
 
 ## Features
 
@@ -40,7 +40,7 @@ Korean, English, Japanese, Simplified Chinese, Traditional Chinese, Russian, Spa
 
 You can visit [HGAI online](https://hgsoft.tailfbbc9a.ts.net:8443/hgai.html) or try the experimental model locally.
 
-1. Download `hgaim-experimental.tar.gz` and `SHA256SUMS` from the [latest experimental runtime release](https://github.com/doubleduoYT/HGAIMeow/releases/tag/v11-pi-ml-25k-experimental-49477336808-rt3) (same model file as the original 25k release; newer runtime).
+1. Download `hgaim-experimental.tar.gz` and `SHA256SUMS` from the [latest experimental runtime release](https://github.com/doubleduoYT/HGAIMeow/releases/tag/v11-pi-ml-25k-experimental-49477336808-rt4) (same model file as the original 25k release; newer runtime).
 2. On Linux, verify and extract the archive.
 3. Install the dependencies and start chatting.
 
@@ -67,11 +67,13 @@ print(s.makefile().read())  # {"delta": ...} lines, then {"done": true, "reply":
 PY
 ```
 
-Python 3 and NumPy are sufficient for the model's CPU inference backend; no PyTorch installation is required. For advanced configuration, see the [engine documentation](V11_ENGINE.md).
+Python 3 and NumPy are sufficient for the model's CPU inference backend; no PyTorch installation is required. For advanced configuration, see the [engine documentation](https://github.com/doubleduoYT/HGAIMeow/blob/ccr-f27b1a57-lk8ug6/V11_ENGINE.md).
 
 ## Development status
 
-HGAIM is an independent AI project under active development. The current model is an experimental preview, not a production-approved assistant. It can produce inaccurate, repetitive or incomplete answers, and translation quality is limited. Performance varies across languages. Raspberry Pi performance of the current runtime has not yet been measured on the target device; the numbers in the release notes come from x86 CI runners.
+V12 is in development. Follow the [active training run](https://github.com/doubleduoYT/HGAIMeow/actions/runs/49825746619) and the [development branch](https://github.com/doubleduoYT/HGAIMeow/tree/ccr-f27b1a57-lk8ug6) for current source code. The default branch retains legacy engine code.
+
+HGAIM is an independent AI project under active development. The current model is an experimental preview, not a production-approved assistant. It can produce inaccurate, repetitive or incomplete answers, and translation quality is limited. Performance varies across languages. The experimental runtime is designed for Raspberry Pi; release-note benchmarks from x86 runners should not be interpreted as Raspberry Pi measurements.
 
 [Releases](https://github.com/doubleduoYT/HGAIMeow/releases) · [Report an issue](https://github.com/doubleduoYT/HGAIMeow/issues) · [Training and evaluation](https://github.com/doubleduoYT/HGAIMeow/actions/runs/49477336808)
 
