@@ -46,6 +46,7 @@ CREATE INDEX IF NOT EXISTS ev_client ON events(client_hash, ts);
 CREATE TABLE IF NOT EXISTS audit (ts REAL NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT);
 CREATE TABLE IF NOT EXISTS exports (version TEXT PRIMARY KEY, created REAL NOT NULL, manifest TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS withdrawals (grow_id INTEGER PRIMARY KEY, exported_in TEXT NOT NULL, ts REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS accounts (account_hash TEXT PRIMARY KEY, consent_withdrawn REAL, consent_given REAL);
 """
 
 
@@ -68,10 +69,18 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(submissions)")}
+        if "account_hash" not in cols:   # databases created before account linking
+            self.db.execute("ALTER TABLE submissions ADD COLUMN account_hash TEXT")
+        self.db.execute("CREATE INDEX IF NOT EXISTS sub_account ON submissions(account_hash)")
 
     # ---------------------------------------------------------------- intake
     def client_hash(self, client: str) -> str:
         return hmac.new(self.salt.encode(), client.encode(), hashlib.sha256).hexdigest()[:32]
+
+    def account_hash(self, account_id: str) -> str:
+        """Salted hash of an HG Account id: the id itself is never stored."""
+        return hmac.new(self.salt.encode(), b"account:" + account_id.encode(), hashlib.sha256).hexdigest()[:32]
 
     def _rate_limit(self, ch: str, now: float):
         self.db.execute("DELETE FROM events WHERE ts < ?", (now - 86400,))
@@ -134,9 +143,16 @@ class Store:
                 return r["id"]
         return None
 
-    def submit(self, body: dict, client: str, now: float | None = None) -> dict:
+    def submit(self, body: dict, client: str, now: float | None = None, account: str | None = None) -> dict:
+        """account: an HG Account hash (from a verified token), or None for an anonymous
+        submission that only its receipt can find again."""
         now = time.time() if now is None else now
         kind, p, lang, attribution = self._validate(body)
+        if account:
+            # a new submission carries fresh, explicit consent (checked in _validate): it ends an
+            # earlier withdrawal for this account from now on; withdrawn items stay withdrawn
+            self.db.execute("INSERT INTO accounts (account_hash, consent_given) VALUES (?,?) ON CONFLICT(account_hash) "
+                            "DO UPDATE SET consent_given=excluded.consent_given, consent_withdrawn=NULL", (account, now))
         ch = self.client_hash(client)
         self._rate_limit(ch, now)
         texts = [p["prompt"], p.get("answer", "")] + [t["content"] for t in p["context"]]
@@ -155,10 +171,11 @@ class Store:
         status = "rejected" if sc["reject"] else "pending"
         cur = self.db.execute(
             "INSERT INTO submissions (created, kind, lang, payload, content_key, consent_version, license, attribution,"
-            " client_hash, receipt_hash, status, auto_review, decided, decided_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " client_hash, receipt_hash, status, auto_review, decided, decided_by, account_hash)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now, kind, sc["lang"], json.dumps(p, ensure_ascii=False), key, CONSENT_VERSION,
              str(body.get("license") or DEFAULT_LICENSE), attribution, ch, _h(receipt), status, json.dumps(auto),
-             now if sc["reject"] else None, "auto-screen" if sc["reject"] else None))
+             now if sc["reject"] else None, "auto-screen" if sc["reject"] else None, account))
         return {"id": cur.lastrowid, "receipt": receipt, "status": status,
                 "reasons": [r.split(":")[0] for r in sc["reject"]]}
 
@@ -170,17 +187,75 @@ class Store:
         return {"id": sid, "kind": r["kind"], "status": r["status"], "created": r["created"], "decided": r["decided"],
                 "reasons": [x.split(":")[0] for x in auto["reject"]], "exported_in": r["exported_in"]}
 
-    def delete_own(self, sid: int, receipt: str, now: float | None = None) -> dict:
-        """Contributors can withdraw consent: the row is removed (and left out of later exports)."""
-        st = self.status_of(sid, receipt)
-        if st["exported_in"]:
+    def _remove(self, sid: int, exported_in: str | None, actor: str, now: float | None) -> None:
+        if exported_in:
             # Already in a dataset version: remember the id (and nothing else) so every later
             # export lists it as withdrawn and the training merge drops it from older versions.
             self.db.execute("INSERT OR REPLACE INTO withdrawals VALUES (?,?,?)",
-                            (sid, st["exported_in"], time.time() if now is None else now))
+                            (sid, exported_in, time.time() if now is None else now))
         self.db.execute("DELETE FROM submissions WHERE id=?", (sid,))
-        self._audit("contributor", "withdraw", {"id": sid}, now)
+        self._audit(actor, "withdraw", {"id": sid}, now)
+
+    def delete_own(self, sid: int, receipt: str, now: float | None = None) -> dict:
+        """Contributors can withdraw consent: the row is removed (and left out of later exports)."""
+        st = self.status_of(sid, receipt)
+        self._remove(sid, st["exported_in"], "contributor", now)
         return {"id": sid, "deleted": True}
+
+    # ------------------------------------------------------------- accounts
+    @staticmethod
+    def _mine_row(r) -> dict:
+        auto = json.loads(r["auto_review"])
+        p = json.loads(r["payload"])
+        return {"id": r["id"], "kind": r["kind"], "lang": r["lang"], "status": r["status"], "created": r["created"],
+                "decided": r["decided"], "exported_in": r["exported_in"], "license": r["license"],
+                "attribution": r["attribution"], "reasons": [x.split(":")[0] for x in auto["reject"]],
+                "prompt": p.get("prompt", ""), "answer": p.get("answer", "")}
+
+    def my_submissions(self, account: str) -> dict:
+        """Contribution history of one account: own texts, review status, dataset version."""
+        rows = [self._mine_row(r) for r in self.db.execute(
+            "SELECT * FROM submissions WHERE account_hash=? ORDER BY id DESC LIMIT 500", (account,))]
+        a = self.db.execute("SELECT * FROM accounts WHERE account_hash=?", (account,)).fetchone()
+        withdrawn = self.db.execute("SELECT COUNT(*) FROM audit WHERE actor=? AND action='withdraw'",
+                                    ("account:" + account[:12],)).fetchone()[0]
+        summary = {}
+        for r in rows:
+            summary[r["status"]] = summary.get(r["status"], 0) + 1
+        return {"items": rows, "summary": summary, "in_datasets": sorted({r["exported_in"] for r in rows if r["exported_in"]}),
+                "consent_given": a["consent_given"] if a else None, "consent_withdrawn": a["consent_withdrawn"] if a else None,
+                "withdrawn_items": withdrawn}
+
+    def delete_mine(self, account: str, sid: int, now: float | None = None) -> dict:
+        r = self.db.execute("SELECT exported_in FROM submissions WHERE id=? AND account_hash=?", (sid, account)).fetchone()
+        if r is None:
+            raise GrowError("not_found", "unknown submission", 404)
+        self._remove(sid, r["exported_in"], "account:" + account[:12], now)
+        return {"id": sid, "deleted": True}
+
+    def claim(self, account: str, sid: int, receipt: str) -> dict:
+        """Attach an anonymous submission (proved by its receipt) to the account."""
+        self.status_of(sid, receipt)
+        r = self.db.execute("SELECT account_hash FROM submissions WHERE id=?", (sid,)).fetchone()
+        if r["account_hash"] and r["account_hash"] != account:
+            raise GrowError("conflict", "this submission belongs to another account", 409)
+        self.db.execute("UPDATE submissions SET account_hash=? WHERE id=?", (account, sid))
+        return {"id": sid, "linked": True}
+
+    def withdraw_consent(self, account: str, now: float | None = None) -> dict:
+        """Withdraw training consent for everything this account contributed: pending, approved,
+        rejected and exported items are deleted; exported ids are recorded so every later export
+        and the training merge (hgai_grow.dataset.load_sft) drop them from older versions too."""
+        now = time.time() if now is None else now
+        rows = self.db.execute("SELECT id, exported_in FROM submissions WHERE account_hash=?", (account,)).fetchall()
+        exported = 0
+        for r in rows:
+            exported += bool(r["exported_in"])
+            self._remove(r["id"], r["exported_in"], "account:" + account[:12], now)
+        self.db.execute("INSERT INTO accounts (account_hash, consent_withdrawn) VALUES (?,?) ON CONFLICT(account_hash) "
+                        "DO UPDATE SET consent_withdrawn=excluded.consent_withdrawn", (account, now))
+        return {"withdrawn": len(rows), "already_in_datasets": exported,
+                "note": "removed now; items already in a dataset version are excluded from every later export and from training"}
 
     # ------------------------------------------------------------ moderation
     def _audit(self, actor, action, detail, now=None):

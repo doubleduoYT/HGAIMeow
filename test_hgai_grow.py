@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from hgai_grow import account as hga
 from hgai_grow import checks
 from hgai_grow.api import App
 from hgai_grow.store import CONSENT_VERSION, GrowError, Store
@@ -199,6 +200,72 @@ class TestAPI(unittest.TestCase):
         self.assertNotIn("Authorization", h["Access-Control-Allow-Headers"])
         self.assertIn("Authorization", pre(app, "/grow/v1/admin/queue", "https://site.example")[1]["Access-Control-Allow-Headers"])
         self.assertEqual(pre(app, "/grow/v1/submissions", "https://evil.example")[0], 403)
+
+    def test_account_history_claim_and_consent_withdrawal(self):
+        secret = "s" * 40
+        os.environ["HGAI_GROW_ACCOUNT_SECRET"] = secret
+        self.addCleanup(os.environ.pop, "HGAI_GROW_ACCOUNT_SECRET", None)
+        alice, bob = hga.mint("alice-123", secret), hga.mint("bob-9", secret)
+        auth = "Bearer secret-token"
+        # token checks: missing, forged, expired, other secret
+        self.assertEqual(self.call("GET", "/grow/v1/me/submissions")[0], 401)
+        self.assertEqual(self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=alice[:-2] + "xx")[0], 401)
+        self.assertEqual(self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=hga.mint("alice-123", secret, now=0))[0], 401)
+        self.assertEqual(self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=hga.mint("alice-123", "t" * 40))[0], 401)
+        # a forged token on an otherwise anonymous submission is refused, not silently ignored
+        self.assertEqual(self.call("POST", "/grow/v1/submissions", body(), X_HG_ACCOUNT="hga1.x.1.y")[0], 401)
+        st, r1 = self.call("POST", "/grow/v1/submissions", body(), X_HG_ACCOUNT=alice)
+        self.assertEqual(st, 201)
+        _, r2 = self.call("POST", "/grow/v1/submissions", body(prompt="고양이는 왜 상자를 좋아해?", answer="좁은 곳이 안심되거든, 냥."))
+        # the anonymous one joins alice's history only with its receipt
+        self.assertEqual(self.call("POST", "/grow/v1/me/claim", {"id": r2["id"], "receipt": "wrong"}, X_HG_ACCOUNT=alice)[0], 404)
+        self.assertEqual(self.call("POST", "/grow/v1/me/claim", {"id": r2["id"], "receipt": r2["receipt"]}, X_HG_ACCOUNT=alice)[0], 200)
+        self.assertEqual(self.call("POST", "/grow/v1/me/claim", {"id": r2["id"], "receipt": r2["receipt"]}, X_HG_ACCOUNT=bob)[0], 409)
+        st, h = self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=alice)
+        self.assertEqual((st, [i["id"] for i in h["items"]]), (200, [r2["id"], r1["id"]]))
+        self.assertEqual(sum(h["summary"].values()), 2)
+        self.assertEqual(self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=bob)[1]["items"], [])
+        # bob cannot delete alice's items
+        self.assertEqual(self.call("DELETE", f"/grow/v1/me/submissions/{r1['id']}", X_HG_ACCOUNT=bob)[0], 404)
+        # approve + export r1, then alice withdraws consent: both go, r1 is listed as withdrawn from grow-v0001
+        self.call("POST", f"/grow/v1/admin/submissions/{r1['id']}/decision", {"decision": "approved"}, AUTHORIZATION=auth)
+        self.assertEqual(self.call("POST", "/grow/v1/admin/export", {}, AUTHORIZATION=auth)[1]["files"]["sft.jsonl"]["rows"], 1)
+        h = self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=alice)[1]
+        self.assertEqual(h["in_datasets"], ["grow-v0001"])
+        self.assertEqual(self.call("POST", "/grow/v1/me/withdraw-consent", {}, X_HG_ACCOUNT=alice)[0], 400)  # needs confirm
+        st, w = self.call("POST", "/grow/v1/me/withdraw-consent", {"confirm": True}, X_HG_ACCOUNT=alice)
+        self.assertEqual((st, w["withdrawn"], w["already_in_datasets"]), (200, 2, 1))
+        h = self.call("GET", "/grow/v1/me/submissions", X_HG_ACCOUNT=alice)[1]
+        self.assertEqual((h["items"], h["withdrawn_items"]), ([], 2))
+        self.assertIsNotNone(h["consent_withdrawn"])
+        self.assertEqual(self.call("GET", f"/grow/v1/submissions/{r2['id']}", X_GROW_RECEIPT=r2["receipt"])[0], 404)
+        _, m = self.call("POST", "/grow/v1/admin/export", {}, AUTHORIZATION=auth)
+        self.assertIn(r1["id"], m["withdrawn"])
+        # the account id itself is never stored
+        raw = (Path(self.d.name) / "g.sqlite").read_bytes()
+        self.assertNotIn(b"alice-123", raw)
+
+    def test_account_column_added_to_an_old_database(self):
+        import sqlite3
+        db = Path(self.d.name) / "old.sqlite"
+        con = sqlite3.connect(db)
+        schema = (Path(__file__).parent / "hgai_grow" / "store.py").read_text()
+        con.executescript(schema.split('SCHEMA = """', 1)[1].split('"""', 1)[0].replace("account_hash TEXT PRIMARY KEY", "x TEXT"))
+        con.commit()
+        con.close()
+        st = Store(db, salt="t")
+        cols = {r[1] for r in st.db.execute("PRAGMA table_info(submissions)")}
+        self.assertIn("account_hash", cols)
+
+    def test_contributor_page(self):
+        out = {}
+        data = b"".join(self.app({"REQUEST_METHOD": "GET", "PATH_INFO": "/grow/"},
+                                 lambda s, h: out.update(status=int(s.split()[0]), headers=dict(h))))
+        self.assertEqual(out["status"], 200)
+        self.assertIn("frame-ancestors 'none'", out["headers"]["Content-Security-Policy"])
+        page = data.decode()
+        self.assertIn("/me/withdraw-consent", page)
+        self.assertNotIn("innerHTML", page)          # server text is only ever set as textContent
 
     def test_no_torch_needed(self):
         code = ("import sys, builtins; real = builtins.__import__\n"

@@ -6,6 +6,13 @@ Public:
   GET    /grow/v1/submissions/<id>          status (header X-Grow-Receipt)
   DELETE /grow/v1/submissions/<id>          withdraw (header X-Grow-Receipt)
   GET    /grow/v1/stats                     public training statistics
+  GET    /grow/                             contributor web page (hgai_grow/web/index.html)
+Signed-in contributors (header X-HG-Account: token minted by the website backend, see account.py):
+  POST   /grow/v1/submissions               (same, with the header) links the submission to the account
+  GET    /grow/v1/me/submissions            contribution history: texts, review status, dataset versions
+  DELETE /grow/v1/me/submissions/<id>       withdraw one contribution
+  POST   /grow/v1/me/claim                  {"id", "receipt"}: link an anonymous submission to the account
+  POST   /grow/v1/me/withdraw-consent       withdraw training consent for everything contributed
 Moderators (Authorization: Bearer <token>; tokens configured as name:sha256 pairs):
   GET    /grow/v1/admin/queue?status=pending&kind=&limit=
   POST   /grow/v1/admin/submissions/<id>/decision   {"decision": "approved"|"rejected", "note", "edited"}
@@ -24,9 +31,13 @@ import os
 import re
 from urllib.parse import parse_qs
 
+from pathlib import Path
+
+from . import account as hga
 from .store import CONSENT_VERSION, DEFAULT_LICENSE, GrowError, Store
 
 MAX_BODY = 32 * 1024
+WEB = Path(__file__).with_name("web") / "index.html"
 CONSENT = {
     "version": CONSENT_VERSION,
     "license": DEFAULT_LICENSE,
@@ -69,6 +80,13 @@ class App:
                 return name
         raise GrowError("unauthorized", "moderator token required", 401)
 
+    def account(self, env, required: bool = True) -> str | None:
+        """Salted account hash from a verified X-HG-Account token."""
+        tok = env.get("HTTP_X_HG_ACCOUNT", "")
+        if not tok and not required:
+            return None
+        return self.store.account_hash(hga.verify(tok, os.environ.get("HGAI_GROW_ACCOUNT_SECRET")))
+
     @staticmethod
     def body(env) -> dict:
         if not (env.get("CONTENT_TYPE") or "").startswith("application/json"):
@@ -96,7 +114,26 @@ class App:
         if path == "/grow/v1/stats" and m == "GET":
             return 200, s.stats()
         if path == "/grow/v1/submissions" and m == "POST":
-            return 201, s.submit(self.body(env), self.client(env))
+            return 201, s.submit(self.body(env), self.client(env), account=self.account(env, required=False))
+        if path.startswith("/grow/v1/me/"):
+            acc = self.account(env)
+            if path == "/grow/v1/me/submissions" and m == "GET":
+                return 200, s.my_submissions(acc)
+            md = re.fullmatch(r"/grow/v1/me/submissions/(\d+)", path)
+            if md and m == "DELETE":
+                return 200, s.delete_mine(acc, int(md.group(1)))
+            if path == "/grow/v1/me/claim" and m == "POST":
+                b = self.body(env)
+                try:
+                    sid = int(b.get("id"))
+                except (TypeError, ValueError):
+                    raise GrowError("bad_request", "id is required")
+                return 200, s.claim(acc, sid, str(b.get("receipt") or ""))
+            if path == "/grow/v1/me/withdraw-consent" and m == "POST":
+                b = self.body(env)
+                if b.get("confirm") is not True:
+                    raise GrowError("confirm_required", "send {\"confirm\": true}")
+                return 200, s.withdraw_consent(acc)
         mm = re.fullmatch(r"/grow/v1/submissions/(\d+)", path)
         if mm and m in ("GET", "DELETE"):
             receipt = env.get("HTTP_X_GROW_RECEIPT", "")
@@ -114,6 +151,16 @@ class App:
                 return 200, s.export(self.export_dir, who)
         raise GrowError("not_found", "no such endpoint", 404)
 
+    @staticmethod
+    def page(start_response):
+        data = WEB.read_bytes()
+        start_response("200 OK", [("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(data))),
+                                  ("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff"),
+                                  ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"),
+                                  ("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; "
+                                   "style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")])
+        return [data]
+
     def preflight(self, env, start_response):
         """CORS preflight for a website on another origin: a JSON POST, a DELETE or the receipt
         header makes the browser ask first. Answered only for the configured origin; moderator
@@ -122,7 +169,7 @@ class App:
         if not self.allowed_origin or origin != self.allowed_origin:
             start_response("403 Forbidden", [("Content-Length", "0"), ("Cache-Control", "no-store")])
             return [b""]
-        allow = "Content-Type, X-Grow-Receipt"
+        allow = "Content-Type, X-Grow-Receipt, X-HG-Account"
         if env.get("PATH_INFO", "").startswith("/grow/v1/admin/"):
             allow += ", Authorization"
         start_response("204 No Content", [("Access-Control-Allow-Origin", self.allowed_origin), ("Vary", "Origin"),
@@ -134,6 +181,8 @@ class App:
     def __call__(self, env, start_response):
         if env.get("REQUEST_METHOD") == "OPTIONS":
             return self.preflight(env, start_response)
+        if env.get("PATH_INFO") in ("/grow", "/grow/") and env.get("REQUEST_METHOD") == "GET":
+            return self.page(start_response)
         try:
             status, payload = self.route(env)
         except GrowError as e:

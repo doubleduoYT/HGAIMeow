@@ -39,7 +39,7 @@ collector (standard library: sqlite3 + wsgiref; no PyTorch, measured by a test t
 
 - **Consent**: `consent: true` and `consent_version: "grow-consent-1"` and `license_confirmed: true` are required;
   the consent text (ko/en) is served at `/grow/v1/consent`. Contributors get a receipt and can check status or
-  withdraw (`DELETE`); withdrawn rows are deleted and left out of later exports.
+  withdraw (`DELETE`), or sign in to see their history and withdraw all consent (below); withdrawn rows are deleted and left out of later exports.
 - **Attribution**: optional display name only when `attribution: true`; names containing personal data are dropped.
 - **Privacy**: client addresses are stored only as a salted HMAC (rate limiting); a test checks the raw address
   is not in the database. Rejected outright: e-mail, phone numbers, Korean resident numbers, Luhn-valid card
@@ -59,6 +59,31 @@ collector (standard library: sqlite3 + wsgiref; no PyTorch, measured by a test t
 - **Recommendation, not approval**: the automatic review outputs `reject`, `needs_attention` or `looks_ok`; only a
   moderator approves. No external LLM API is used.
 
+## Contributor page, HG Account linking, history, consent withdrawal
+
+- **Page**: `GET /grow/` serves `hgai_grow/web/index.html` (one static file, ko/en by browser language,
+  no external scripts, strict CSP, `frame-ancestors 'none'`; server text only ever set as `textContent`).
+  Form (example / correction / persona, 8 languages, consent + licence boxes, optional display name), history
+  table with status and dataset version, per-item withdraw, and "withdraw everything" when signed in.
+  Without an account, receipts stay in the browser's `localStorage` and history is read by receipt.
+- **Account linking** (`hgai_grow/account.py`): Grow never sees HG Account passwords or sessions. The website
+  backend, which already knows who is signed in, mints a short-lived token
+  `hga1.<id>.<expiry>.<HMAC-SHA256>` with the shared secret `HGAI_GROW_ACCOUNT_SECRET` (≥ 32 characters,
+  lifetime ≤ 1 h) and opens `/grow/#hga=<token>`; the page keeps it in `sessionStorage` and sends it as
+  `X-HG-Account`. The fragment does not reach server logs. Grow stores only a salted hash of the account id
+  (a test checks the id is not in the database). How the HG Account side mints the token depends on that
+  service's code, which is not in this repository; `python -m hgai_grow.account mint <id>` and `mint()` are
+  the reference.
+- **Endpoints** (token required): `GET /grow/v1/me/submissions` (own texts, status, reasons, dataset versions,
+  consent timestamps), `DELETE /grow/v1/me/submissions/<id>`, `POST /grow/v1/me/claim {id, receipt}` (attach an
+  anonymous submission; another account's item → 409), `POST /grow/v1/me/withdraw-consent {confirm: true}`.
+  A submission sent with the header is linked directly; a forged or expired token is refused (401), not
+  silently treated as anonymous.
+- **Consent withdrawal**: every linked item is deleted, whatever its status; items already exported are
+  recorded in `withdrawals`, so every later manifest lists them and `dataset.load_sft` drops them from older
+  versions before training. A new submission later is fresh explicit consent for that item only.
+- **Old databases**: the `account_hash` column is added on open (tested).
+
 ## Running (not done here)
 
 ```
@@ -73,7 +98,9 @@ process with sqlite (no model).
 ## Open items
 
 - License for published community data: CC BY 4.0 is the default in code and consent text; the owner should confirm.
-- Website UI (submission form, correction button on answers, moderation page) in the HGAI repository.
+- Website integration: link to `/grow/` (or embed the API) and mint account tokens in the website backend;
+  a correction button next to chat answers and a moderation page are still to do.
+- HG Account side: the token minting must be added where accounts live (not in this repository).
 - Merging exports into SFT: done — `scripts/merge_extra_sft.py --grow DIR` loads every export with
   `hgai_grow.dataset.load_sft` (manifest hash, consent/licence/reviewer per row, withdrawn ids dropped
   across versions), then the leak audit runs as for any merge.
