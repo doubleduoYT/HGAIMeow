@@ -95,3 +95,50 @@ the website part belongs in the HGAI repository.
 - int4 runtime, NEON int4 kernels, Pi measurements of Track B: need the Pi (owner) for ARM numbers.
 - Full 2B-token training: blocked on compute decision (above) and on the pilot results.
 - Corpus expansion build: next data build after source review; the current build is in use by the 100k run.
+
+## Track B pilot results (CI, 2026-12-18; small-scale research, unapproved)
+
+Pilot: run 50185062125, 7 candidates. Runtime measurements: rerun 50185733629 (the original runtime job failed on a missing tokenizer, fixed in ddcbd20).
+
+Each candidate trained 1,200 planned steps × 4,096 tokens on the same data with a fixed seed. Validation used 32 batches.
+
+| candidate | params | steps done | tokens | val loss | train tok/s | bf16 | runner CPU |
+|---|---|---|---|---|---|---|---|
+| A-mha-768x12 | 109.5M | 1200 | 4.92M | 6.334 | 1145 | yes | Xeon 6975P |
+| B-gqa3-768x12 | 100.1M | **918** (time limit) | 3.76M | 6.405 | 218 | no | EPYC 7763 |
+| C-gqa5-640x16 | 99.1M | 1200 | 4.92M | 6.398 | 352 | no | Xeon 8573C |
+| D-gqa4-512x24 | 98.2M | **889** (time limit) | 3.64M | 6.618 | 212 | no | EPYC 7763 |
+| E-gqa7-896x10 | 105.5M | 1200 | 4.92M | **6.320** | 736 | yes | EPYC 9V45 |
+| F-untied-640x14 | 109.8M | 1200 | 4.92M | 6.418 | 460 | yes | EPYC 9V74 |
+| v11-pi-26M (reference) | 26.5M | 1200 | 4.92M | 6.439 | 2748 | yes | Xeon 6975P |
+
+Runtime, int8 numpy, 1 thread, x86 CI runner (**not a Raspberry Pi**):
+
+| candidate | int8 MB | RSS after load | peak RSS | prefill tok/s | decode tok/s |
+|---|---|---|---|---|---|
+| A-mha-768x12 | 105.0 | 157.9 | 177.7 | 229 | 16.4 |
+| B-gqa3-768x12 | 95.9 | 145.9 | 154.3 | 198 | 18.0 |
+| C-gqa5-640x16 | 95.1 | 143.0 | 152.9 | 247 | 18.1 |
+| D-gqa4-512x24 | 94.3 | 141.2 | 152.5 | 232 | 17.5 |
+| E-gqa7-896x10 | 101.1 | 151.0 | 159.7 | 210 | 17.7 |
+| F-untied-640x14 | 105.3 | – (not measured) | – | – | – |
+| v11-pi-26M | 25.5 | 72.0 | 80.4 | 690 | 58.2 |
+
+### Reading
+
+- **The losses do not choose an architecture.**
+  - At about 5M tokens (0.25% of the planned 2B), every candidate is between 6.32 and 6.44, including the 26M reference.
+  - B and D stopped early on slower fp32 runners, so their numbers cover fewer tokens.
+  - The differences are within what runner and step-count variation can explain.
+- **GQA saves memory as calculated.** MHA (A) peaks at 177.7 MB; the GQA candidates at the same scale peak at about 152–160 MB.
+- **Decode speed is about a third of the 26M model's** on the same machine: about 17–18 vs 58 tok/s.
+  - On a Pi 3B that would be far below interactive speed, unless the Pi numbers turn out very differently.
+  - That has to be measured on the Pi, not projected.
+- **Training throughput:**
+  - Without bf16/AMX, these runners do 210–350 tok/s, so 2B tokens would take months.
+  - Even on the fastest runner (1,145 tok/s, A on Xeon 6975P), 2B tokens take about 20 days of continuous runner time.
+- **Next step for Track B:**
+  1. A longer pilot of two candidates (C and E) on the same runner type, for 50–100M tokens.
+  2. A Raspberry Pi runtime measurement of the int8 exports.
+
+  Full training is not started.
