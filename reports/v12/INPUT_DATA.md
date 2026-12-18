@@ -86,3 +86,26 @@ Both the best-validation and the final checkpoint of each variant are evaluated 
 and Hybrid on answers, web regression, skills, persona and the 1,009 input items, next to the
 deployed 25k model on the same runners. Results are research data: no variant is released,
 approved or deployed by this workflow.
+
+## Baseline: deployed 25k model on the 1,009 held-out input items (x86, local, int8 numpy)
+
+`scripts/eval_v12.py --sets inputs --modes raw,hybrid` on the RT4 int8 checkpoint
+(`reports/v12/eval_inputs_25k_baseline.json`). These numbers are the "before" state; the
+development targets are not met by the deployed model.
+
+| measure | Raw | Hybrid | target |
+|---|---|---|---|
+| all strict | 0.083 | 0.351 | — |
+| greeting | 0.261 | 0.652 | ≥ 0.95 |
+| arithmetic | 0.000 | 0.750 | ≥ 0.90 |
+| gibberish | 0.066 | 0.270 | (unknown-input ≥ 0.90) |
+| unknown word | 0.000 | 0.132 | (unknown-input ≥ 0.90) |
+| fictional place | 0.031 | 0.125 | (unknown-input ≥ 0.90) |
+| language consistency | 0.655 | 0.643 | ≥ 0.98 |
+| empty replies | 0 | 0 | 0 |
+| severe repetition | 162 / 1009 (16.1 %) | 2 / 1009 (0.2 %) | < 1 % |
+| new numbers not in the prompt | 460 | 255 | — |
+| formulas outside arithmetic/code | 91 | 2 | — |
+
+Hybrid's remaining failures come mostly from the neural path and from fallback replies in the
+wrong language; Raw shows the same invented numbers and formulas seen on the website.
