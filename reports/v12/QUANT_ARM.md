@@ -160,3 +160,37 @@ only if decode is faster **and** the neighbour probe loses little; three threads
 Cortex-A53 specific kernel: `dot4_q8a` / `dot4_q4a` process 4 weight rows per pass of the activation
 block (activations loaded once per 4 rows, one accumulator per row so the result is the same for any
 thread count). Its effect on the A53 is what `pi_bench.sh` reports; on x86/QEMU it is exact (C test).
+
+## Integer decode together with 1-4 decode threads (ARM64, run 50271089140, ARM_COMPAT rev 3)
+
+GitHub Arm runner (Neoverse-N2, 4 vCPU), `deploy/pi/pi_bench.sh` on the deployed 25k model with the
+4-row integer kernel (commit 6b89a33). **Not a Raspberry Pi**: the A53 has a weaker core, less memory
+bandwidth and the bots beside it; the same script gives the Pi's own numbers.
+
+| 25k decode tok/s | 1 thread | 2 threads | 3 threads | 4 threads |
+|---|---|---|---|---|
+| INT8 float decode (current service) | 122.0 | 194.7 | 246.6 | 187.1 |
+| INT8 integer decode | 277.4 | 330.5 | **357.9** | 239.0 |
+| INT4 float decode | 95.6 | 159.6 | 206.3 | 137.3 |
+| INT4 integer decode | 259.2 | 330.0 | 363.3 | 281.3 |
+
+- Same tokens in every configuration of one file (`tokens_sha` identical across threads and kernels
+  for INT8: integer decode chose the same greedy tokens on this prompt); agreement with INT8 float
+  output: INT8 integer top-1 1.000 (KL 0.0002), INT4 0.958 (KL 0.0136), INT4 integer 0.958 (0.0140).
+- RSS peak 69.6 MB (INT8) / 64.5 MB (INT4) in every configuration: neither option costs memory.
+- Prefill (~575 tok/s) is unchanged by both options, as designed.
+- 4 threads is slower than 3 on a 4-core machine (the 4th thread competes with everything else);
+  the neighbour probe saw no CPU slowdown here (×0.99–1.00) and scheduling delay p95 rose only at
+  4 threads (0.06 → 0.3–0.75 ms). On the Pi, where the bots share the 4 cores, 3 threads at most.
+- Integer decode helps most on one thread (×2.3); with 3 threads the combination gives ×2.9 over
+  the current service setting.
+
+100M candidates, integer decode with 3 decode threads (prompt 128, 32 new), next to the earlier rows:
+
+| decode tok/s | float, 1 thread | float, 3 threads | integer, 1 thread | **integer, 3 threads** | RSS peak |
+|---|---|---|---|---|---|
+| B-gqa3-768x12 INT8 / INT4 | 33.6 / 24.1 | 73.3 / 57.2 | 82.4 / 69.4 | 116.0 / 111.8 | 140 / 113 MB |
+| C-gqa5-640x16 INT8 / INT4 | 32.9 / 23.5 | 69.0 / 54.2 | 75.8 / 65.4 | 101.3 / 92.7 | 137 / 108 MB |
+| E-gqa7-896x10 INT8 / INT4 | 32.7 / 23.6 | 73.7 / 56.9 | 83.5 / 70.0 | 122.5 / 118.7 | 144 / 116 MB |
+
+Nothing is enabled for the service by these measurements.
