@@ -193,4 +193,8 @@ bandwidth and the bots beside it; the same script gives the Pi's own numbers.
 | C-gqa5-640x16 INT8 / INT4 | 32.9 / 23.5 | 69.0 / 54.2 | 75.8 / 65.4 | 101.3 / 92.7 | 137 / 108 MB |
 | E-gqa7-896x10 INT8 / INT4 | 32.7 / 23.6 | 73.7 / 56.9 | 83.5 / 70.0 | 122.5 / 118.7 | 144 / 116 MB |
 
+ARMv7 (32-bit, QEMU, same run): the 4-row integer kernel builds and passes all 9 `test_v12_quant` tests
+(including the thread and integer-decode tests); 25k agreement against FP32 is unchanged (INT8 0.9896,
+INT4 0.9479, INT8 integer 0.9844, INT4 integer 0.9479). Correctness only: QEMU speeds mean nothing.
+
 Nothing is enabled for the service by these measurements.
