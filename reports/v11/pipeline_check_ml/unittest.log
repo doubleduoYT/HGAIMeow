@@ -1,0 +1,46 @@
+................................../home/runner/work/HGAIMeow/HGAIMeow/hgai11/evaluate.py:135: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_rj7al5du/rep/human_rubric.csv' mode='r' encoding='utf-8'>
+  rows = list(csv.DictReader(Path(path).open(encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/runner/work/HGAIMeow/HGAIMeow/test_v11.py:188: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/hgai11_test_rj7al5du/rep/human_rubric.csv' mode='r' encoding='utf-8'>
+  rows = list(csv.DictReader(path.open(encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...............................................aya ok 11 {'ko': 3, 'ja': 1, 'zh-Hant': 4, 'es': 1, 'ru': 2}
+datasets ready: ['aya']
+.aya skipped: license 'cc-by-nc-4.0' not in ['apache-2.0']
+datasets ready: none
+.flores200 skipped not accessible: unreachable: {"https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz": {"error": "offline test"}}
+dolly_ko skipped: optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)
+aya ok 10 {'ko': 3, 'ja': 1, 'es': 1, 'ru': 1, 'zh-Hant': 4}
+kullm_v2_dolly ok 4 {'ko': 4}
+gsm8k skipped: not accessible: RuntimeError: 404 not found
+arc skipped: not accessible: RuntimeError: 404 not found
+tatoeba skipped: not accessible: unreachable: {"https://downloads.tatoeba.org/exports/per_language/kor/kor_sentences.tsv.bz2": {"error": "offline test"}, "https://downloads.tatoeba.org/exports/links.tar.bz2": {"error": "offline test"}}
+wiktionary skipped: not accessible: unreachable: {"https://kaikki.org/dictionary/Korean/kaikki.org-dictionary-Korean.jsonl": {"error": "offline test"}}
+fineweb2 ok 34 {'ko': 6, 'ja': 5, 'zh-Hans': 4, 'zh-Hant': 2, 'ru': 6, 'es': 6, 'pt': 5}
+fineweb2_hq skipped: LookupError: no documents kept after filtering; dropped: {"duplicate": 2, "near_duplicate": 1}; configs: {"kor_Hang": "missing", "jpn_Jpan": {"scanned": 3, "kept": {}}, "cmn_Hani": "missing", "rus_Cyrl": "error: FileNotFoundError: epfml/FineWeb2-HQ/rus_Cyrl", "spa_Latn": "missing", "por_Latn": "missing"}
+fineweb_en ok 5 {'en': 5}
+gutenberg skipped: not accessible: unreachable: {"https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv": {"error": "offline test"}}
+python_tutorial skipped: not accessible: unreachable: {"https://raw.githubusercontent.com/python/cpython/3.13/Doc/tutorial/introduction.rst": {"error": "offline test"}}
+datasets ready: ['aya', 'kullm_v2_dolly', 'fineweb2', 'fineweb_en']
+.dolly_ko skipped: optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)
+dolly_en skipped: not accessible: RuntimeError: 404 not found
+oasst2 usable
+oasst2_ml usable
+mbpp skipped: not accessible: RuntimeError: 404 not found
+aya usable
+kullm_v2_dolly usable
+fineweb2 usable
+fineweb2_hq usable
+fineweb_en usable
+gsm8k skipped: not accessible: RuntimeError: 404 not found
+arc skipped: not accessible: RuntimeError: 404 not found
+tatoeba skipped: not accessible: unreachable: {"https://downloads.tatoeba.org/exports/per_language/kor/kor_sentences.tsv.bz2": {"error": "offline test"}, "https://downloads.tatoeba.org/exports/links.tar.bz2": {"error": "offline test"}}
+wiktionary skipped: not accessible: unreachable: {"https://kaikki.org/dictionary/Korean/kaikki.org-dictionary-Korean.jsonl": {"error": "offline test"}}
+gutenberg skipped: not accessible: unreachable: {"https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv": {"error": "offline test"}}
+python_tutorial skipped: not accessible: unreachable: {"https://raw.githubusercontent.com/python/cpython/3.13/Doc/tutorial/introduction.rst": {"error": "offline test"}}
+flores200 skipped: not accessible: unreachable: {"https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz": {"error": "offline test"}}
+..................
+----------------------------------------------------------------------
+Ran 102 tests in 53.476s
+
+OK

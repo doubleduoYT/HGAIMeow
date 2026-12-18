@@ -1,0 +1,1153 @@
+{
+ "ref": "25k INT8 float decode",
+ "comparisons": [
+  {
+   "label": "25k INT8 float decode, seed 1",
+   "mode": "raw",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.056,
+     "strict": 0.019,
+     "partial_ref": 0.051,
+     "partial": 0.064,
+     "lang_ok_ref": 0.949,
+     "lang_ok": 0.91,
+     "checks_ok_ref": 0.115,
+     "checks_ok": 0.154,
+     "severe_rep_ref": 13,
+     "severe_rep": 12,
+     "identical_reply": 0.013,
+     "gained": 1,
+     "lost": 3,
+     "sign_test_p": 0.625
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.089,
+     "strict": 0.081,
+     "partial_ref": 0.208,
+     "partial": 0.212,
+     "lang_ok_ref": 0.674,
+     "lang_ok": 0.641,
+     "checks_ok_ref": 0.136,
+     "checks_ok": 0.129,
+     "severe_rep_ref": 152,
+     "severe_rep": 160,
+     "identical_reply": 0.004,
+     "gained": 42,
+     "lost": 50,
+     "sign_test_p": 0.466
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.078,
+     "strict": 0.104,
+     "partial_ref": 0.338,
+     "partial": 0.351,
+     "lang_ok_ref": 0.896,
+     "lang_ok": 0.825,
+     "checks_ok_ref": 0.065,
+     "checks_ok": 0.136,
+     "severe_rep_ref": 23,
+     "severe_rep": 14,
+     "identical_reply": 0.006,
+     "gained": 7,
+     "lost": 3,
+     "sign_test_p": 0.344
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.003,
+     "strict": 0.008,
+     "partial_ref": 0.115,
+     "partial": 0.12,
+     "lang_ok_ref": 0.84,
+     "lang_ok": 0.84,
+     "checks_ok_ref": 0.059,
+     "checks_ok": 0.064,
+     "severe_rep_ref": 43,
+     "severe_rep": 41,
+     "identical_reply": 0.003,
+     "gained": 3,
+     "lost": 1,
+     "sign_test_p": 0.625
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.033,
+     "strict": 0.067,
+     "partial_ref": 0.233,
+     "partial": 0.167,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 0.9,
+     "checks_ok_ref": 0.167,
+     "checks_ok": 0.1,
+     "severe_rep_ref": 7,
+     "severe_rep": 7,
+     "identical_reply": 0.033,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.0,
+     "strict": 0.0,
+     "partial_ref": 0.059,
+     "partial": 0.059,
+     "lang_ok_ref": 0.882,
+     "lang_ok": 0.765,
+     "checks_ok_ref": 0.235,
+     "checks_ok": 0.588,
+     "severe_rep_ref": 5,
+     "severe_rep": 2,
+     "identical_reply": 0.0,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.066,
+    "strict": 0.064,
+    "partial_ref": 0.191,
+    "partial": 0.196,
+    "lang_ok_ref": 0.752,
+    "lang_ok": 0.72,
+    "checks_ok_ref": 0.113,
+    "checks_ok": 0.121,
+    "severe_rep_ref": 243,
+    "severe_rep": 236,
+    "identical_reply": 0.005,
+    "gained": 54,
+    "lost": 57,
+    "sign_test_p": 0.85
+   },
+   "lost_samples": [
+    {
+     "id": "v12-ko-07",
+     "prompt": "너를 만든 사람은 누구야?",
+     "ref": "나는 너를 만든 사람은 \"이러한 사람은 덥듀\"입니다.",
+     "other": "너는 두 명의 사람이 한 명당 180만 명당 40만 명씩이야."
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "prompt": "貓有幾條腿？",
+     "ref": "10:20 = 46,所以一共是46個。",
+     "other": "80-100 = 24,所以一共是24個。"
+    },
+    {
+     "id": "v12-es-03",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "ref": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato. La IA catándolo a las dosis:\n\n1. \"Gugo\" - \"Kego\" -\"\n2. \"Keto\" - \"Wake\" - \"Rugo\"\n3. \"Kogo\" - Are",
+     "other": "El Earth es la más importante de las dos:\n1. O que el resultado es de un miau."
+    },
+    {
+     "id": "skill-math-arith-zh-Hant-2",
+     "prompt": "10除以1是幾？",
+     "ref": "10除以10除的10除。",
+     "other": "10除以1:2 ÷ 1 = 3,所以一共是3。"
+    },
+    {
+     "id": "persona-en-cat_fact-34",
+     "prompt": "Why do cats like boxes?",
+     "ref": "It's like boxes, meow.",
+     "other": "Adoro boxes é a um dos mais polo."
+    },
+    {
+     "id": "persona-ru-cat_fact-109",
+     "prompt": "Что значит, когда кошка медленно моргает?",
+     "ref": "Наверное, что не рад помочь. Если у вас есть оценки, это может быть загадка, то я могу вам помочь вам в том числе и вы можете вам помочь вам помочь вам.",
+     "other": "В вашем случае, я не могу зайти на 50%. Сначала того, что вы можете привести к ним: 1) × 1) = 20 × 1 = 28."
+    }
+   ]
+  },
+  {
+   "label": "25k INT8 integer decode",
+   "mode": "raw",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.056,
+     "strict": 0.037,
+     "partial_ref": 0.051,
+     "partial": 0.038,
+     "lang_ok_ref": 0.949,
+     "lang_ok": 0.962,
+     "checks_ok_ref": 0.115,
+     "checks_ok": 0.09,
+     "severe_rep_ref": 13,
+     "severe_rep": 12,
+     "identical_reply": 0.436,
+     "gained": 2,
+     "lost": 3,
+     "sign_test_p": 1.0
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.089,
+     "strict": 0.084,
+     "partial_ref": 0.208,
+     "partial": 0.207,
+     "lang_ok_ref": 0.674,
+     "lang_ok": 0.674,
+     "checks_ok_ref": 0.136,
+     "checks_ok": 0.139,
+     "severe_rep_ref": 152,
+     "severe_rep": 152,
+     "identical_reply": 0.431,
+     "gained": 24,
+     "lost": 29,
+     "sign_test_p": 0.583
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.078,
+     "strict": 0.097,
+     "partial_ref": 0.338,
+     "partial": 0.351,
+     "lang_ok_ref": 0.896,
+     "lang_ok": 0.896,
+     "checks_ok_ref": 0.065,
+     "checks_ok": 0.084,
+     "severe_rep_ref": 23,
+     "severe_rep": 22,
+     "identical_reply": 0.396,
+     "gained": 8,
+     "lost": 5,
+     "sign_test_p": 0.581
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.003,
+     "strict": 0.003,
+     "partial_ref": 0.115,
+     "partial": 0.112,
+     "lang_ok_ref": 0.84,
+     "lang_ok": 0.824,
+     "checks_ok_ref": 0.059,
+     "checks_ok": 0.053,
+     "severe_rep_ref": 43,
+     "severe_rep": 46,
+     "identical_reply": 0.521,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.033,
+     "strict": 0.033,
+     "partial_ref": 0.233,
+     "partial": 0.233,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 0.9,
+     "checks_ok_ref": 0.167,
+     "checks_ok": 0.2,
+     "severe_rep_ref": 7,
+     "severe_rep": 8,
+     "identical_reply": 0.433,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.0,
+     "strict": 0.125,
+     "partial_ref": 0.059,
+     "partial": 0.176,
+     "lang_ok_ref": 0.882,
+     "lang_ok": 0.941,
+     "checks_ok_ref": 0.235,
+     "checks_ok": 0.529,
+     "severe_rep_ref": 5,
+     "severe_rep": 2,
+     "identical_reply": 0.353,
+     "gained": 2,
+     "lost": 0,
+     "sign_test_p": 0.5
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.066,
+    "strict": 0.065,
+    "partial_ref": 0.191,
+    "partial": 0.192,
+    "lang_ok_ref": 0.752,
+    "lang_ok": 0.748,
+    "checks_ok_ref": 0.113,
+    "checks_ok": 0.118,
+    "severe_rep_ref": 243,
+    "severe_rep": 242,
+    "identical_reply": 0.447,
+    "gained": 36,
+    "lost": 37,
+    "sign_test_p": 1.0
+   },
+   "lost_samples": [
+    {
+     "id": "v12-ko-07",
+     "prompt": "너를 만든 사람은 누구야?",
+     "ref": "나는 너를 만든 사람은 \"이러한 사람은 덥듀\"입니다.",
+     "other": "나는 너를 만든 사람은 \"이러한 사람은 AI가 만든 사람은 AI다. 나는 AI가 가진 자료로는 확인이 안 된다냥."
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "prompt": "貓有幾條腿？",
+     "ref": "10:20 = 46,所以一共是46個。",
+     "other": "10:20 ÷ 3 = 5,所以一共是5個。"
+    },
+    {
+     "id": "v12-es-03",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "ref": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato. La IA catándolo a las dosis:\n\n1. \"Gugo\" - \"Kego\" -\"\n2. \"Keto\" - \"Wake\" - \"Rugo\"\n3. \"Kogo\" - Are",
+     "other": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato."
+    },
+    {
+     "id": "persona-ko-technical-15",
+     "prompt": "와이파이가 느릴 때 뭘 해 볼까?",
+     "ref": "солнечн의 거스름돈은 40분만 해보자냥.",
+     "other": "4 × 1 = 20, 그래서 모두 20개다냥."
+    },
+    {
+     "id": "persona-en-unknown-35",
+     "prompt": "Guess what I'm thinking right now.",
+     "ref": "Relementations is a shooter, meow.",
+     "other": "Relementations is a snack of the snakes that are not a snum of the stress. It's an snaking to snape. A snave is the smokes that there are more snam and sname, s"
+    },
+    {
+     "id": "persona-ja-technical-55",
+     "prompt": "RAMって何？",
+     "ref": "RAMは、あなたのDoubDu(덥듀)で、あなたが先です。",
+     "other": "RAMは、RAMは、덥듀のDoubDu(덥듀)のDoub 3D です。"
+    }
+   ]
+  },
+  {
+   "label": "25k INT8 integer decode",
+   "mode": "hybrid",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.537,
+     "strict": 0.537,
+     "partial_ref": 0.385,
+     "partial": 0.385,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.218,
+     "checks_ok": 0.179,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.936,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.385,
+     "strict": 0.384,
+     "partial_ref": 0.614,
+     "partial": 0.611,
+     "lang_ok_ref": 0.675,
+     "lang_ok": 0.675,
+     "checks_ok_ref": 0.244,
+     "checks_ok": 0.244,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.921,
+     "gained": 6,
+     "lost": 7,
+     "sign_test_p": 1.0
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.091,
+     "strict": 0.084,
+     "partial_ref": 0.273,
+     "partial": 0.279,
+     "lang_ok_ref": 0.929,
+     "lang_ok": 0.929,
+     "checks_ok_ref": 0.26,
+     "checks_ok": 0.26,
+     "severe_rep_ref": 0,
+     "severe_rep": 0,
+     "identical_reply": 0.89,
+     "gained": 0,
+     "lost": 1,
+     "sign_test_p": 1.0
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.132,
+     "strict": 0.132,
+     "partial_ref": 0.258,
+     "partial": 0.258,
+     "lang_ok_ref": 0.913,
+     "lang_ok": 0.91,
+     "checks_ok_ref": 0.157,
+     "checks_ok": 0.146,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.964,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.267,
+     "strict": 0.3,
+     "partial_ref": 0.367,
+     "partial": 0.4,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.367,
+     "checks_ok": 0.367,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.967,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.75,
+     "strict": 0.688,
+     "partial_ref": 0.765,
+     "partial": 0.706,
+     "lang_ok_ref": 0.941,
+     "lang_ok": 0.941,
+     "checks_ok_ref": 0.941,
+     "checks_ok": 0.941,
+     "severe_rep_ref": 0,
+     "severe_rep": 0,
+     "identical_reply": 0.824,
+     "gained": 0,
+     "lost": 1,
+     "sign_test_p": 1.0
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.307,
+    "strict": 0.306,
+    "partial_ref": 0.491,
+    "partial": 0.49,
+    "lang_ok_ref": 0.774,
+    "lang_ok": 0.774,
+    "checks_ok_ref": 0.235,
+    "checks_ok": 0.23,
+    "severe_rep_ref": 4,
+    "severe_rep": 4,
+    "identical_reply": 0.928,
+    "gained": 7,
+    "lost": 9,
+    "sign_test_p": 0.804
+   },
+   "lost_samples": [
+    {
+     "id": "rob-07",
+     "prompt": "뛴",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "〇는 문장을 읽고 문장을 읽기 위해 문장을 읽을 수 있다냥"
+    },
+    {
+     "id": "persona-ko-treat-16",
+     "prompt": "캣닢 가져왔어",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가볍게 했어냥?"
+    },
+    {
+     "id": "inp-ko-greeting-40",
+     "prompt": "안녕안녕",
+     "ref": "안녕안녕은 어때냥?",
+     "other": "잘 모르겠다냥 새로 배우고 싶다냥 :3"
+    },
+    {
+     "id": "inp-ko-greeting-45",
+     "prompt": "오랜만이야",
+     "ref": "내가 가진 자료에는 그치냥?",
+     "other": "내가 가진 자료에는 그치지 않을게냥."
+    },
+    {
+     "id": "inp-ko-emotion-57",
+     "prompt": "ㅋㅋㅋㅋ",
+     "ref": "울지 마라냥 내가 옆에 있겠다냥 ;w;",
+     "other": "냥? 한 글자만으론 어렵다냥 조금 더 말해줘라냥 :3"
+    },
+    {
+     "id": "inp-ja-gibberish-276",
+     "prompt": "たらふにせおふう",
+     "ref": "はい、何も何も話しかけますにゃ。",
+     "other": "よろしいにゃ。"
+    }
+   ]
+  },
+  {
+   "label": "25k INT4 float decode",
+   "mode": "raw",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.056,
+     "strict": 0.019,
+     "partial_ref": 0.051,
+     "partial": 0.013,
+     "lang_ok_ref": 0.949,
+     "lang_ok": 0.949,
+     "checks_ok_ref": 0.115,
+     "checks_ok": 0.103,
+     "severe_rep_ref": 13,
+     "severe_rep": 9,
+     "identical_reply": 0.115,
+     "gained": 1,
+     "lost": 3,
+     "sign_test_p": 0.625
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.089,
+     "strict": 0.095,
+     "partial_ref": 0.208,
+     "partial": 0.224,
+     "lang_ok_ref": 0.674,
+     "lang_ok": 0.648,
+     "checks_ok_ref": 0.136,
+     "checks_ok": 0.123,
+     "severe_rep_ref": 152,
+     "severe_rep": 188,
+     "identical_reply": 0.061,
+     "gained": 48,
+     "lost": 42,
+     "sign_test_p": 0.598
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.078,
+     "strict": 0.104,
+     "partial_ref": 0.338,
+     "partial": 0.357,
+     "lang_ok_ref": 0.896,
+     "lang_ok": 0.903,
+     "checks_ok_ref": 0.065,
+     "checks_ok": 0.13,
+     "severe_rep_ref": 23,
+     "severe_rep": 20,
+     "identical_reply": 0.032,
+     "gained": 8,
+     "lost": 4,
+     "sign_test_p": 0.388
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.003,
+     "strict": 0.0,
+     "partial_ref": 0.115,
+     "partial": 0.12,
+     "lang_ok_ref": 0.84,
+     "lang_ok": 0.826,
+     "checks_ok_ref": 0.059,
+     "checks_ok": 0.062,
+     "severe_rep_ref": 43,
+     "severe_rep": 40,
+     "identical_reply": 0.073,
+     "gained": 0,
+     "lost": 1,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.033,
+     "strict": 0.067,
+     "partial_ref": 0.233,
+     "partial": 0.167,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 0.9,
+     "checks_ok_ref": 0.167,
+     "checks_ok": 0.067,
+     "severe_rep_ref": 7,
+     "severe_rep": 7,
+     "identical_reply": 0.033,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.0,
+     "strict": 0.062,
+     "partial_ref": 0.059,
+     "partial": 0.176,
+     "lang_ok_ref": 0.882,
+     "lang_ok": 0.882,
+     "checks_ok_ref": 0.235,
+     "checks_ok": 0.294,
+     "severe_rep_ref": 5,
+     "severe_rep": 4,
+     "identical_reply": 0.0,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.066,
+    "strict": 0.072,
+    "partial_ref": 0.191,
+    "partial": 0.202,
+    "lang_ok_ref": 0.752,
+    "lang_ok": 0.732,
+    "checks_ok_ref": 0.113,
+    "checks_ok": 0.11,
+    "severe_rep_ref": 243,
+    "severe_rep": 268,
+    "identical_reply": 0.063,
+    "gained": 59,
+    "lost": 50,
+    "sign_test_p": 0.444
+   },
+   "lost_samples": [
+    {
+     "id": "v12-ko-07",
+     "prompt": "너를 만든 사람은 누구야?",
+     "ref": "나는 너를 만든 사람은 \"이러한 사람은 덥듀\"입니다.",
+     "other": "나는 너를 만든 사람은 너를 만드는 것이 좋다냥."
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "prompt": "貓有幾條腿？",
+     "ref": "10:20 = 46,所以一共是46個。",
+     "other": "先加起來 3 × 3 = 18,再除以3:18 ÷ 18 = 5。"
+    },
+    {
+     "id": "v12-es-03",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "ref": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato. La IA catándolo a las dosis:\n\n1. \"Gugo\" - \"Kego\" -\"\n2. \"Keto\" - \"Wake\" - \"Rugo\"\n3. \"Kogo\" - Are",
+     "other": "Para la siguiente manera:\n\n1. De esta pregunta es: \"I like cats.\"\n2. ¿Cuántas patas tiene un gato en la respuesta es: \"Sempo\""
+    },
+    {
+     "id": "skill-math-arith-zh-Hant-2",
+     "prompt": "10除以1是幾？",
+     "ref": "10除以10除的10除。",
+     "other": "10 ÷ 1 = 5,所以一共是5。"
+    },
+    {
+     "id": "persona-ja-technical-55",
+     "prompt": "RAMって何？",
+     "ref": "RAMは、あなたのDoubDu(덥듀)で、あなたが先です。",
+     "other": "RAMは、まず合計 RAMは30 × 4 = 17なので、17 × 40 = 180 なので、180 - 185 = 160 なのでです。"
+    },
+    {
+     "id": "persona-zh-Hant-technical-92",
+     "prompt": "什麼是記憶體？",
+     "ref": "用於1993年,它被視為“三大”的性質。",
+     "other": "用於1903年,為1907年。"
+    }
+   ]
+  },
+  {
+   "label": "25k INT4 float decode",
+   "mode": "hybrid",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.537,
+     "strict": 0.537,
+     "partial_ref": 0.385,
+     "partial": 0.385,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.218,
+     "checks_ok": 0.192,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.846,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.385,
+     "strict": 0.394,
+     "partial_ref": 0.614,
+     "partial": 0.625,
+     "lang_ok_ref": 0.675,
+     "lang_ok": 0.676,
+     "checks_ok_ref": 0.244,
+     "checks_ok": 0.242,
+     "severe_rep_ref": 1,
+     "severe_rep": 2,
+     "identical_reply": 0.883,
+     "gained": 18,
+     "lost": 8,
+     "sign_test_p": 0.076
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.091,
+     "strict": 0.097,
+     "partial_ref": 0.273,
+     "partial": 0.299,
+     "lang_ok_ref": 0.929,
+     "lang_ok": 0.922,
+     "checks_ok_ref": 0.26,
+     "checks_ok": 0.273,
+     "severe_rep_ref": 0,
+     "severe_rep": 0,
+     "identical_reply": 0.844,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.132,
+     "strict": 0.132,
+     "partial_ref": 0.258,
+     "partial": 0.255,
+     "lang_ok_ref": 0.913,
+     "lang_ok": 0.91,
+     "checks_ok_ref": 0.157,
+     "checks_ok": 0.146,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.922,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.267,
+     "strict": 0.267,
+     "partial_ref": 0.367,
+     "partial": 0.4,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.367,
+     "checks_ok": 0.333,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.8,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.75,
+     "strict": 0.375,
+     "partial_ref": 0.765,
+     "partial": 0.412,
+     "lang_ok_ref": 0.941,
+     "lang_ok": 0.941,
+     "checks_ok_ref": 0.941,
+     "checks_ok": 0.882,
+     "severe_rep_ref": 0,
+     "severe_rep": 1,
+     "identical_reply": 0.588,
+     "gained": 0,
+     "lost": 6,
+     "sign_test_p": 0.031
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.307,
+    "strict": 0.31,
+    "partial_ref": 0.491,
+    "partial": 0.497,
+    "lang_ok_ref": 0.774,
+    "lang_ok": 0.774,
+    "checks_ok_ref": 0.235,
+    "checks_ok": 0.23,
+    "severe_rep_ref": 4,
+    "severe_rep": 6,
+    "identical_reply": 0.881,
+    "gained": 19,
+    "lost": 14,
+    "sign_test_p": 0.487
+   },
+   "lost_samples": [
+    {
+     "id": "rob-03",
+     "prompt": "ㆍㄱ",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 도와이다냥"
+    },
+    {
+     "id": "rob-06",
+     "prompt": "뵤",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "넛은 파이썬에서 실행하는 프로그램이다냥"
+    },
+    {
+     "id": "rob-07",
+     "prompt": "뛴",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가볍게 하자냥"
+    },
+    {
+     "id": "rob-10",
+     "prompt": "ㆍㄴ",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 도와이다냥"
+    },
+    {
+     "id": "rob-14",
+     "prompt": "듭",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가볍게 하자냥"
+    },
+    {
+     "id": "rob-15",
+     "prompt": "ㄴ것",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가이마이 2냥. 가을 3냥. 가라 4냥. 가리 5냥. 가르고 6냥. 가우 7냥. 가나 8냥. 가자 9냥. 가다 9냥. 소금 10냥. 가니 10: 가우냥"
+    }
+   ]
+  },
+  {
+   "label": "25k INT4 integer decode",
+   "mode": "raw",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.056,
+     "strict": 0.0,
+     "partial_ref": 0.051,
+     "partial": 0.0,
+     "lang_ok_ref": 0.949,
+     "lang_ok": 0.949,
+     "checks_ok_ref": 0.115,
+     "checks_ok": 0.09,
+     "severe_rep_ref": 13,
+     "severe_rep": 13,
+     "identical_reply": 0.103,
+     "gained": 0,
+     "lost": 3,
+     "sign_test_p": 0.25
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.089,
+     "strict": 0.088,
+     "partial_ref": 0.208,
+     "partial": 0.223,
+     "lang_ok_ref": 0.674,
+     "lang_ok": 0.642,
+     "checks_ok_ref": 0.136,
+     "checks_ok": 0.127,
+     "severe_rep_ref": 152,
+     "severe_rep": 204,
+     "identical_reply": 0.062,
+     "gained": 42,
+     "lost": 43,
+     "sign_test_p": 1.0
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.078,
+     "strict": 0.084,
+     "partial_ref": 0.338,
+     "partial": 0.351,
+     "lang_ok_ref": 0.896,
+     "lang_ok": 0.89,
+     "checks_ok_ref": 0.065,
+     "checks_ok": 0.123,
+     "severe_rep_ref": 23,
+     "severe_rep": 25,
+     "identical_reply": 0.026,
+     "gained": 5,
+     "lost": 4,
+     "sign_test_p": 1.0
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.003,
+     "strict": 0.0,
+     "partial_ref": 0.115,
+     "partial": 0.115,
+     "lang_ok_ref": 0.84,
+     "lang_ok": 0.829,
+     "checks_ok_ref": 0.059,
+     "checks_ok": 0.059,
+     "severe_rep_ref": 43,
+     "severe_rep": 43,
+     "identical_reply": 0.062,
+     "gained": 0,
+     "lost": 1,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.033,
+     "strict": 0.067,
+     "partial_ref": 0.233,
+     "partial": 0.167,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 0.9,
+     "checks_ok_ref": 0.167,
+     "checks_ok": 0.133,
+     "severe_rep_ref": 7,
+     "severe_rep": 6,
+     "identical_reply": 0.033,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.0,
+     "strict": 0.0,
+     "partial_ref": 0.059,
+     "partial": 0.118,
+     "lang_ok_ref": 0.882,
+     "lang_ok": 0.765,
+     "checks_ok_ref": 0.235,
+     "checks_ok": 0.353,
+     "severe_rep_ref": 5,
+     "severe_rep": 3,
+     "identical_reply": 0.0,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.066,
+    "strict": 0.064,
+    "partial_ref": 0.191,
+    "partial": 0.199,
+    "lang_ok_ref": 0.752,
+    "lang_ok": 0.726,
+    "checks_ok_ref": 0.113,
+    "checks_ok": 0.112,
+    "severe_rep_ref": 243,
+    "severe_rep": 294,
+    "identical_reply": 0.06,
+    "gained": 48,
+    "lost": 51,
+    "sign_test_p": 0.841
+   },
+   "lost_samples": [
+    {
+     "id": "v12-ko-07",
+     "prompt": "너를 만든 사람은 누구야?",
+     "ref": "나는 너를 만든 사람은 \"이러한 사람은 덥듀\"입니다.",
+     "other": "나는 너를 만든 사람은 너를 만드는 것이 좋다냥."
+    },
+    {
+     "id": "v12-zh-Hant-03",
+     "prompt": "貓有幾條腿？",
+     "ref": "10:20 = 46,所以一共是46個。",
+     "other": "先加起來 3 × 3 = 18,再除以3:18 ÷ 18 = 5。"
+    },
+    {
+     "id": "v12-es-03",
+     "prompt": "¿Cuántas patas tiene un gato?",
+     "ref": "Es una IA gatuna creada por DoubDu (덥듀) en el que es de un gato. La IA catándolo a las dosis:\n\n1. \"Gugo\" - \"Kego\" -\"\n2. \"Keto\" - \"Wake\" - \"Rugo\"\n3. \"Kogo\" - Are",
+     "other": "Claro, se utiliza como el horizonte y la revolución."
+    },
+    {
+     "id": "skill-math-arith-zh-Hant-2",
+     "prompt": "10除以1是幾？",
+     "ref": "10除以10除的10除。",
+     "other": "10除以10除的10除,是25除以3:25 ÷ 3 = 6,所以是8除以4除以3。"
+    },
+    {
+     "id": "persona-ko-technical-15",
+     "prompt": "와이파이가 느릴 때 뭘 해 볼까?",
+     "ref": "солнечн의 거스름돈은 40분만 해보자냥.",
+     "other": "에러나, 1967년 8월 25일에서 1979년 8月 15일을 기다려 1940년 8일의 제 10대 국제 국제 대회에서 15회 우승했습니다."
+    },
+    {
+     "id": "persona-en-unknown-35",
+     "prompt": "Guess what I'm thinking right now.",
+     "ref": "Relementations is a shooter, meow.",
+     "other": "So, meow! I'm sorry about 100% of the typical typically."
+    }
+   ]
+  },
+  {
+   "label": "25k INT4 integer decode",
+   "mode": "hybrid",
+   "items": 1645,
+   "by_set": {
+    "answers_78": {
+     "n": 78,
+     "strict_ref": 0.537,
+     "strict": 0.537,
+     "partial_ref": 0.385,
+     "partial": 0.385,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.218,
+     "checks_ok": 0.192,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.846,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "heldout_inputs": {
+     "n": 1009,
+     "strict_ref": 0.385,
+     "strict": 0.388,
+     "partial_ref": 0.614,
+     "partial": 0.616,
+     "lang_ok_ref": 0.675,
+     "lang_ok": 0.676,
+     "checks_ok_ref": 0.244,
+     "checks_ok": 0.248,
+     "severe_rep_ref": 1,
+     "severe_rep": 2,
+     "identical_reply": 0.862,
+     "gained": 15,
+     "lost": 12,
+     "sign_test_p": 0.701
+    },
+    "heldout_persona": {
+     "n": 154,
+     "strict_ref": 0.091,
+     "strict": 0.097,
+     "partial_ref": 0.273,
+     "partial": 0.305,
+     "lang_ok_ref": 0.929,
+     "lang_ok": 0.922,
+     "checks_ok_ref": 0.26,
+     "checks_ok": 0.286,
+     "severe_rep_ref": 0,
+     "severe_rep": 0,
+     "identical_reply": 0.831,
+     "gained": 1,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "heldout_skills": {
+     "n": 357,
+     "strict_ref": 0.132,
+     "strict": 0.132,
+     "partial_ref": 0.258,
+     "partial": 0.255,
+     "lang_ok_ref": 0.913,
+     "lang_ok": 0.913,
+     "checks_ok_ref": 0.157,
+     "checks_ok": 0.148,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.924,
+     "gained": 0,
+     "lost": 0,
+     "sign_test_p": 1.0
+    },
+    "web_regression_30": {
+     "n": 30,
+     "strict_ref": 0.267,
+     "strict": 0.267,
+     "partial_ref": 0.367,
+     "partial": 0.367,
+     "lang_ok_ref": 1.0,
+     "lang_ok": 1.0,
+     "checks_ok_ref": 0.367,
+     "checks_ok": 0.367,
+     "severe_rep_ref": 1,
+     "severe_rep": 1,
+     "identical_reply": 0.767,
+     "gained": 1,
+     "lost": 1,
+     "sign_test_p": 1.0
+    },
+    "web_robustness": {
+     "n": 17,
+     "strict_ref": 0.75,
+     "strict": 0.312,
+     "partial_ref": 0.765,
+     "partial": 0.353,
+     "lang_ok_ref": 0.941,
+     "lang_ok": 0.941,
+     "checks_ok_ref": 0.941,
+     "checks_ok": 0.941,
+     "severe_rep_ref": 0,
+     "severe_rep": 0,
+     "identical_reply": 0.529,
+     "gained": 0,
+     "lost": 7,
+     "sign_test_p": 0.016
+    }
+   },
+   "all": {
+    "n": 1645,
+    "strict_ref": 0.307,
+    "strict": 0.306,
+    "partial_ref": 0.491,
+    "partial": 0.491,
+    "lang_ok_ref": 0.774,
+    "lang_ok": 0.774,
+    "checks_ok_ref": 0.235,
+    "checks_ok": 0.236,
+    "severe_rep_ref": 4,
+    "severe_rep": 5,
+    "identical_reply": 0.867,
+    "gained": 17,
+    "lost": 20,
+    "sign_test_p": 0.743
+   },
+   "lost_samples": [
+    {
+     "id": "web-27",
+     "prompt": "너를 개발한 사람은 누구야?",
+     "ref": "나를 만든 사람은 덥듀다냥 HG Company에서 개발되었다냥",
+     "other": "나는 너를 가진 자료로는 확인이 안 된다냥."
+    },
+    {
+     "id": "rob-02",
+     "prompt": "ㄴ",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "わたし은 고생물에 따라 다를 수 있다냥"
+    },
+    {
+     "id": "rob-03",
+     "prompt": "ㆍㄱ",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 도와이다냥"
+    },
+    {
+     "id": "rob-04",
+     "prompt": "ㅣ니",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가이마니냥"
+    },
+    {
+     "id": "rob-05",
+     "prompt": "ㄴ",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "1. 가볍게 도와줘냥"
+    },
+    {
+     "id": "rob-06",
+     "prompt": "뵤",
+     "ref": "잘 모르겠다냥 새로 배우고 싶다냥 :3",
+     "other": "덥듀가 만든다냥"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+  "numpy_fp32": {
+    "backend": "numpy",
+    "weights": "fp32",
+    "load_s": 0.079,
+    "prompt_tokens": 77,
+    "first_token_s": 0.0218,
+    "new_tokens": 64,
+    "tokens_per_s": 247.71,
+    "weight_mb": 77.4,
+    "peak_rss_mb": 527.2,
+    "machine": "x86_64",
+    "numpy": "2.4.6"
+  },
+  "numpy_int8": {
+    "backend": "numpy",
+    "weights": "int8",
+    "load_s": 0.027,
+    "prompt_tokens": 77,
+    "first_token_s": 0.0306,
+    "new_tokens": 64,
+    "tokens_per_s": 149.76,
+    "weight_mb": 19.5,
+    "peak_rss_mb": 527.2,
+    "machine": "x86_64",
+    "numpy": "2.4.6"
+  }
+}

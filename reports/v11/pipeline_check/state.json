@@ -1,0 +1,316 @@
+{
+  "done": {
+    "wiki": {
+      "at": "2026-12-14T00:01:49+00:00",
+      "result": {
+        "bytes": 1447279822
+      }
+    },
+    "external": {
+      "at": "2026-12-14T00:02:02+00:00",
+      "result": {
+        "fetched": true,
+        "manifest": {
+          "dolly_ko": {
+            "hf_id": "nlpai-lab/databricks-dolly-15k-ko",
+            "expected_license": [
+              "cc-by-sa-3.0"
+            ],
+            "attribution": "Databricks Dolly 15k (Databricks, CC BY-SA 3.0), Korean translation by NLP&AI Lab, Korea University",
+            "fetched": "2026-12-14T00:01:51+00:00",
+            "hub_license": "cc-by-sa-3.0",
+            "status": "skipped",
+            "reason": "gated on the Hub: accept the dataset terms on huggingface.co with your account and set HF_TOKEN (Colab secret) before running; DatasetNotFoundError: Dataset 'nlpai-lab/databricks-dolly-15k-ko' is a gated dataset on the Hub. You must be authenticated to access it."
+          },
+          "dolly_en": {
+            "hf_id": "databricks/databricks-dolly-15k",
+            "expected_license": [
+              "cc-by-sa-3.0"
+            ],
+            "attribution": "databricks-dolly-15k, Databricks, Inc. (CC BY-SA 3.0)",
+            "fetched": "2026-12-14T00:01:51+00:00",
+            "hub_license": "cc-by-sa-3.0",
+            "status": "ok",
+            "examples": 3000,
+            "sha256": "271c47b7171444fd88ff5f30bf746b74ac6c9237358ffcf00cc2c2f6cec0b5f9"
+          },
+          "oasst2": {
+            "hf_id": "OpenAssistant/oasst2",
+            "expected_license": [
+              "apache-2.0"
+            ],
+            "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+            "fetched": "2026-12-14T00:01:52+00:00",
+            "hub_license": "apache-2.0",
+            "status": "ok",
+            "examples": 1785,
+            "sha256": "8b6ed7ea92110c43f92d64206e34f7db13459e19b3a0f2cd488eac2d67cb864b"
+          },
+          "mbpp": {
+            "hf_id": "google-research-datasets/mbpp",
+            "expected_license": [
+              "cc-by-4.0"
+            ],
+            "attribution": "MBPP, Google Research (CC BY 4.0)",
+            "fetched": "2026-12-14T00:02:01+00:00",
+            "hub_license": "cc-by-4.0",
+            "status": "ok",
+            "examples": 370,
+            "sha256": "2e693e32aee71e8c8596f2d8c96f3aee727b430ad41b45930ae60413aaffb716"
+          }
+        }
+      }
+    },
+    "sft-data": {
+      "at": "2026-12-14T00:02:03+00:00",
+      "result": {
+        "train": 8727,
+        "val": 354,
+        "sources": {
+          "external-en": 4835,
+          "legacy": 1935,
+          "stitched": 1066,
+          "game-grounded": 230,
+          "concept-grounded": 131,
+          "knowledge-grounded": 159,
+          "knowledge": 90,
+          "dialogue": 117,
+          "concept": 78,
+          "abstain": 66,
+          "external-ko": 3,
+          "identity": 17
+        },
+        "mix": {
+          "dialogue": 0.2,
+          "knowledge": 0.16,
+          "game": 0.1,
+          "legacy": 0.12,
+          "concept": 0.05,
+          "stitched": 0.05,
+          "external-ko": 0.2,
+          "external-en": 0.12
+        },
+        "dropped_by_cap": {
+          "legacy": 52,
+          "abstain": 54,
+          "identity": 1,
+          "external-en": 65,
+          "stitched": 83
+        },
+        "after": {
+          "examples": 8727,
+          "assistant_turns": 11052,
+          "nyang_per_turn": 0.39,
+          "emoticon_share": 0.006,
+          "distinct_final_answers": 6948,
+          "max_sentence_repeats": 6
+        }
+      }
+    },
+    "corpus": {
+      "at": "2026-12-14T00:02:35+00:00",
+      "result": {
+        "documents": 26153,
+        "characters": 65055276,
+        "path": "/home/runner/work/HGAIMeow/HGAIMeow/build_local/corpus.jsonl"
+      }
+    },
+    "tokenizer": {
+      "at": "2026-12-14T00:04:24+00:00",
+      "result": {
+        "tokenizer": "/home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm.model",
+        "vocab_size": 16000
+      }
+    },
+    "pack": {
+      "at": "2026-12-14T00:04:29+00:00",
+      "result": {
+        "train_tokens": 33237620,
+        "val_tokens": 134251,
+        "vocab_size": 16000
+      }
+    },
+    "pretrain": {
+      "at": "2026-12-14T00:09:51+00:00",
+      "result": {
+        "step": 120,
+        "total_steps": 120,
+        "best_val": 6.751941680908203,
+        "last_loss": 6.845949172973633,
+        "tokens_seen": 491520,
+        "params": 20306304,
+        "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt"
+      }
+    },
+    "sft": {
+      "at": "2026-12-14T00:11:00+00:00",
+      "result": {
+        "step": 40,
+        "total_steps": 40,
+        "best_val": 8.230477118492127,
+        "last_loss": 6.386788845062256,
+        "tokens_seen": 16371,
+        "params": 20306304,
+        "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt"
+      }
+    },
+    "eval": {
+      "at": "2026-12-14T00:17:04+00:00",
+      "result": {
+        "heldout_loss": 8.2249
+      }
+    },
+    "export": {
+      "at": "2026-12-14T00:17:07+00:00",
+      "result": {
+        "npz_bytes": 21058517,
+        "bench_x86_colab": {
+          "numpy_fp32": {
+            "backend": "numpy",
+            "weights": "fp32",
+            "load_s": 0.079,
+            "prompt_tokens": 77,
+            "first_token_s": 0.0218,
+            "new_tokens": 64,
+            "tokens_per_s": 247.71,
+            "weight_mb": 77.4,
+            "peak_rss_mb": 527.2,
+            "machine": "x86_64",
+            "numpy": "2.4.6"
+          },
+          "numpy_int8": {
+            "backend": "numpy",
+            "weights": "int8",
+            "load_s": 0.027,
+            "prompt_tokens": 77,
+            "first_token_s": 0.0306,
+            "new_tokens": 64,
+            "tokens_per_s": 149.76,
+            "weight_mb": 19.5,
+            "peak_rss_mb": 527.2,
+            "machine": "x86_64",
+            "numpy": "2.4.6"
+          }
+        }
+      }
+    },
+    "status": {
+      "at": "2026-12-14T00:17:08+00:00",
+      "result": {
+        "training_succeeded": true,
+        "approved": false,
+        "deploy_allowed": false
+      }
+    }
+  },
+  "history": [
+    {
+      "stage": "wiki",
+      "at": "2026-12-14T00:01:49+00:00"
+    },
+    {
+      "stage": "external",
+      "at": "2026-12-14T00:02:02+00:00"
+    },
+    {
+      "stage": "sft-data",
+      "at": "2026-12-14T00:02:03+00:00"
+    },
+    {
+      "stage": "corpus",
+      "at": "2026-12-14T00:02:35+00:00"
+    },
+    {
+      "stage": "tokenizer",
+      "at": "2026-12-14T00:04:24+00:00"
+    },
+    {
+      "stage": "pack",
+      "at": "2026-12-14T00:04:29+00:00"
+    },
+    {
+      "stage": "pretrain",
+      "at": "2026-12-14T00:09:51+00:00"
+    },
+    {
+      "stage": "sft",
+      "at": "2026-12-14T00:11:00+00:00"
+    },
+    {
+      "stage": "eval",
+      "at": "2026-12-14T00:17:04+00:00"
+    },
+    {
+      "stage": "export",
+      "at": "2026-12-14T00:17:07+00:00"
+    },
+    {
+      "stage": "status",
+      "at": "2026-12-14T00:17:08+00:00"
+    }
+  ],
+  "config": {
+    "preset": "pi",
+    "vocab": 16000,
+    "max_docs": 20000,
+    "data_seed": 0,
+    "external": true,
+    "block_size": 0,
+    "no_wiki": false
+  },
+  "releases": [
+    {
+      "at": "2026-12-14T00:17:08+00:00",
+      "repo": "doubleduoYT/HGAIMeow",
+      "tag": "v11.9.9-pipeline-check",
+      "prerelease": true,
+      "target": "ccr-f27b1a57-lk8ug6",
+      "assets": [
+        {
+          "name": "hgai11_int8.npz",
+          "bytes": 21058517
+        },
+        {
+          "name": "hgai11_fp16.pt",
+          "bytes": 53705974
+        },
+        {
+          "name": "hgai11_spm.model",
+          "bytes": 512919
+        },
+        {
+          "name": "eval_report.json",
+          "bytes": 3451
+        },
+        {
+          "name": "questions.md",
+          "bytes": 11855
+        },
+        {
+          "name": "status.json",
+          "bytes": 1362
+        },
+        {
+          "name": "pretrain_log.jsonl",
+          "bytes": 578
+        },
+        {
+          "name": "sft_log.jsonl",
+          "bytes": 127
+        },
+        {
+          "name": "bench_npz.json",
+          "bytes": 582
+        },
+        {
+          "name": "external_manifest.json",
+          "bytes": 1819
+        },
+        {
+          "name": "SHA256SUMS"
+        }
+      ],
+      "dry_run": true
+    }
+  ]
+}

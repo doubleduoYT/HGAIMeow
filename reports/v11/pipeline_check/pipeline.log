@@ -1,0 +1,35 @@
+2026-12-13T23:56:47+00:00 == wiki
+2026-12-13T23:56:47+00:00 $ wget -c -q --show-progress -O /home/runner/work/HGAIMeow/HGAIMeow/work/kowiki.xml.bz2 https://dumps.wikimedia.org/kowiki/latest/kowiki-latest-pages-articles.xml.bz2
+2026-12-14T00:01:49+00:00 == external
+2026-12-14T00:01:49+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python scripts/fetch_open_datasets.py --seed 0
+2026-12-14T00:02:02+00:00 == sft-data
+2026-12-14T00:02:02+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py sft-data --out /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --seed 0
+2026-12-14T00:02:03+00:00 == corpus
+2026-12-14T00:02:03+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py corpus --out /home/runner/work/HGAIMeow/HGAIMeow/build_local/corpus.jsonl --wiki /home/runner/work/HGAIMeow/HGAIMeow/work/kowiki.xml.bz2 --max-docs 20000
+2026-12-14T00:02:35+00:00 == tokenizer
+2026-12-14T00:02:35+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py tokenizer --corpus /home/runner/work/HGAIMeow/HGAIMeow/build_local/corpus.jsonl --sft-dir /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --vocab-size 16000 --out /home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm
+2026-12-14T00:04:24+00:00 == pack
+2026-12-14T00:04:24+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py pack --corpus /home/runner/work/HGAIMeow/HGAIMeow/build_local/corpus.jsonl --tokenizer /home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm.model --out /home/runner/work/HGAIMeow/HGAIMeow/build_local/pretrain
+2026-12-14T00:04:29+00:00 == pretrain
+2026-12-14T00:04:29+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py pretrain --resume --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt --log /home/runner/work/HGAIMeow/HGAIMeow/work/reports/pretrain_log.jsonl --steps 120 --batch-size 8 --seed 1337 --save-every-minutes 1.0 --eval-every 40 --data /home/runner/work/HGAIMeow/HGAIMeow/build_local/pretrain --tokenizer /home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm.model --preset pi --grad-accum 1 --lr 0.0006 --warmup 20 --keep-every 60 --max-minutes 3.0
+2026-12-14T00:07:48+00:00 wiki: done at 2026-12-14T00:01:49+00:00, skipping
+2026-12-14T00:07:48+00:00 external: done at 2026-12-14T00:02:02+00:00, skipping
+2026-12-14T00:07:48+00:00 sft-data: done at 2026-12-14T00:02:03+00:00, skipping
+2026-12-14T00:07:48+00:00 corpus: done at 2026-12-14T00:02:35+00:00, skipping
+2026-12-14T00:07:48+00:00 tokenizer: done at 2026-12-14T00:04:24+00:00, skipping
+2026-12-14T00:07:48+00:00 pack: done at 2026-12-14T00:04:29+00:00, skipping
+2026-12-14T00:07:48+00:00 == pretrain
+2026-12-14T00:07:49+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py pretrain --resume --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt --log /home/runner/work/HGAIMeow/HGAIMeow/work/reports/pretrain_log.jsonl --steps 120 --batch-size 8 --seed 1337 --save-every-minutes 1.0 --eval-every 40 --data /home/runner/work/HGAIMeow/HGAIMeow/build_local/pretrain --tokenizer /home/runner/work/HGAIMeow/HGAIMeow/build_local/hgai11_spm.model --preset pi --grad-accum 1 --lr 0.0006 --warmup 20 --keep-every 60
+2026-12-14T00:09:51+00:00 == sft
+2026-12-14T00:09:51+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py sft --resume --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --log /home/runner/work/HGAIMeow/HGAIMeow/work/reports/sft_log.jsonl --steps 40 --batch-size 8 --seed 1337 --save-every-minutes 1.0 --eval-every 40 --data /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --init /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt --grad-accum 1
+2026-12-14T00:11:00+00:00 == eval
+2026-12-14T00:11:00+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py eval --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --sft-dir /home/runner/work/HGAIMeow/HGAIMeow/build_local/sft --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports
+2026-12-14T00:16:13+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py ask --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports
+2026-12-14T00:17:04+00:00 == export
+2026-12-14T00:17:04+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py export --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_fp16.pt
+2026-12-14T00:17:05+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py export-npz --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --out /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_int8.npz
+2026-12-14T00:17:06+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py bench --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_int8.npz --threads 4
+2026-12-14T00:17:07+00:00 == status
+2026-12-14T00:17:07+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python run_hgai11.py status --checkpoint /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_sft.pt --report /home/runner/work/HGAIMeow/HGAIMeow/work/reports --out /home/runner/work/HGAIMeow/HGAIMeow/work/reports/status.json
+2026-12-14T00:17:08+00:00 $ /opt/hostedtoolcache/Python/3.11.18/x64/bin/python scripts/github_release.py create --tag v11.9.9-pipeline-check --notes /home/runner/work/HGAIMeow/HGAIMeow/work/release/NOTES.md --dry-run /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_int8.npz /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_fp16.pt /home/runner/work/HGAIMeow/HGAIMeow/work/release/hgai11_spm.model /home/runner/work/HGAIMeow/HGAIMeow/work/release/eval_report.json /home/runner/work/HGAIMeow/HGAIMeow/work/release/questions.md /home/runner/work/HGAIMeow/HGAIMeow/work/release/status.json /home/runner/work/HGAIMeow/HGAIMeow/work/release/pretrain_log.jsonl /home/runner/work/HGAIMeow/HGAIMeow/work/release/sft_log.jsonl /home/runner/work/HGAIMeow/HGAIMeow/work/release/bench_npz.json /home/runner/work/HGAIMeow/HGAIMeow/work/release/external_manifest.json
+2026-12-14T00:17:08+00:00 pipeline finished: wiki, external, sft-data, corpus, tokenizer, pack, pretrain, sft, eval, export, status, release

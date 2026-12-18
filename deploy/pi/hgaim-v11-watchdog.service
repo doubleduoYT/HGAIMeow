@@ -1,0 +1,6 @@
+[Unit]
+Description=HGAIM v11 health check (rolls back to v10 after repeated failures)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hgaim-v11/current/deploy/pi/watchdog.sh

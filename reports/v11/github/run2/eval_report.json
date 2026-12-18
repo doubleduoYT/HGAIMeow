@@ -1,0 +1,119 @@
+{
+  "model": {
+    "version": "hgai-v11",
+    "model_loaded": true,
+    "neural_enabled": true,
+    "params": 6285568,
+    "checkpoint": {
+      "step": 1350,
+      "mode": "sft",
+      "best_val": 2.95829975605011,
+      "tokens_seen": 669378,
+      "approved": null
+    },
+    "device": "cpu",
+    "external_model_required": false
+  },
+  "neural_mode": "on",
+  "heldout_loss": 2.8514,
+  "facts": {
+    "pass": 145,
+    "total": 230,
+    "neural_share": 0.635,
+    "fails": [
+      {
+        "q": "테라리아와 마인크래프트는 뭐가 달라?",
+        "a": "테라리아와 마인크래프트는 블록을 만들고 게임 엔진으로 묶어서 쓰는 게임이다냥",
+        "route": "neural+free"
+      },
+      {
+        "q": "How is Terraria different from Minecraft?",
+        "a": "Terraria different in a sequence learn syning used to chat, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "스타듀 밸리는 어떤 게임이야?",
+        "a": "스타듀 밸리는 게임 어떠냐냥? 스타듀 밸리는 어떠냐냥 꽤 재미있을 것 같다냥. 스타듀 밸리는 게임 어떠냐냥? 스타듀 밸리는 게임 어떠냐냥? 스타듀 밸리는 게임 어떠냐냥 꽤 재미있을 것 같다냥",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Stardew Valley?",
+        "a": "Stardew Valley is a weights that detail, meow. An official page would be the safest place to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Why do seasons matter in Stardew Valley?",
+        "a": "Man't have a verified source for that detail, meow. An official page would be the safest place to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Can you play Stardew Valley together?",
+        "a": "The DoubDu together is a hardware you running players tokens and using parates, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "언더테일은 어떤 게임이야?",
+        "a": "언더테일은 여러 게임 중 많은 걸 찾아 답하는 방식이다냥. 예를 들어 언더테일은 여러 게임 중 여러 게임을 순서대로 담는 자료형이다냥.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Undertale?",
+        "a": "Undertale is a protocol that detail, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is the MERCY option in Undertale?",
+        "a": "An official page would be the safest place to check, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Does Undertale have different routes?",
+        "a": "That isn't in my reference material, so I won't guess, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "델타룬은 무슨 게임이야?",
+        "a": "델타룬은 게임에서 막히면 에러 지점을 좁혀보자냥 처음부터 다시 보면 보일 때가 있다냥",
+        "route": "neural+free"
+      },
+      {
+        "q": "What is Deltarune?",
+        "a": "Deltarune is a lock with text used speed to open connecting, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "Is Deltarune a sequel to Undertale?",
+        "a": "That isn't in my reference material, so I won't guess, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "How does combat in Deltarune work?",
+        "a": "Deltarune combating programs source for that detail, meow.",
+        "route": "neural+free"
+      },
+      {
+        "q": "할로우 나이트는 어떤 게임이야?",
+        "a": "할로우 나이트는 HGAI다냥! HG Company에서 만든 고양이 AI 챗봇이고 자연어로 질문 답변, 글쓰기, 코딩 도움 같은 일을 할 수 있다냥",
+        "route": "neural+free"
+      }
+    ]
+  },
+  "abstain": {
+    "pass": 5,
+    "total": 5
+  },
+  "regression": {
+    "pass": 14,
+    "total": 18
+  },
+  "free_chat": {
+    "n": 30,
+    "neural_share": 0.767,
+    "distinct1": 0.7021,
+    "distinct2": 0.7977,
+    "lang_match": 1.0,
+    "persona_rate": 1.0,
+    "unique_reply_rate": 0.933,
+    "avg_chars": 42.9
+  }
+}

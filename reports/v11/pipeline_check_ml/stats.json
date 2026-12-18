@@ -1,0 +1,141 @@
+{
+  "mix": {
+    "dialogue": 0.0947,
+    "knowledge": 0.0758,
+    "game": 0.0474,
+    "legacy": 0.0569,
+    "concept": 0.0237,
+    "stitched": 0.0237,
+    "external-ko": 0.0947,
+    "external-en": 0.0569,
+    "hgaim-ml": 0.1034,
+    "external-ja": 0.0517,
+    "external-zh-Hans": 0.0517,
+    "external-zh-Hant": 0.0258,
+    "external-ru": 0.0517,
+    "external-es": 0.0517,
+    "external-pt": 0.0517,
+    "external-math": 0.03,
+    "external-science": 0.02,
+    "external-translation": 0.0501,
+    "external-lexicon": 0.02,
+    "external-code": 0.0183
+  },
+  "dropped_by_cap": {
+    "legacy": 47,
+    "abstain": 54,
+    "stitched": 54
+  },
+  "before": {
+    "examples": 4118,
+    "assistant_turns": 4323,
+    "nyang_per_turn": 0.96,
+    "emoticon_share": 0.082,
+    "distinct_final_answers": 3065,
+    "max_sentence_repeats": 24,
+    "top_sentences": [
+      [
+        "귀찮음괴물등장이다",
+        24
+      ],
+      [
+        "이제쉬어도된다",
+        24
+      ],
+      [
+        "딱5분만해보고쉬어도된다",
+        22
+      ],
+      [
+        "한단계씩나누면된다",
+        22
+      ],
+      [
+        "아직완전히망한건아니다",
+        22
+      ],
+      [
+        "그흐름타고조금더해보자",
+        22
+      ],
+      [
+        "하나씩지우면된다",
+        22
+      ],
+      [
+        "처음부터다시보면보일때가있다",
+        22
+      ],
+      [
+        "생각만해도배고프다",
+        20
+      ],
+      [
+        "이유는귀여워서다",
+        16
+      ]
+    ]
+  },
+  "after": {
+    "examples": 4380,
+    "assistant_turns": 5341,
+    "nyang_per_turn": 0.79,
+    "emoticon_share": 0.013,
+    "distinct_final_answers": 3149,
+    "max_sentence_repeats": 6,
+    "top_sentences": [
+      [
+        "오류메시지를복사해서천천히보자",
+        6
+      ],
+      [
+        "생각만해도배고프다",
+        6
+      ],
+      [
+        "울고싶으면울어도된다",
+        6
+      ],
+      [
+        "혼자참지마라",
+        6
+      ],
+      [
+        "내가여기있다",
+        6
+      ],
+      [
+        "그흐름타고조금더해보자",
+        6
+      ],
+      [
+        "thepacificoceanisthelargestoceanonearth",
+        6
+      ],
+      [
+        "창문열고시원한바람쐬어라",
+        6
+      ],
+      [
+        "조급해하지마라",
+        6
+      ],
+      [
+        "오늘은핵심3개만잡아도된다",
+        6
+      ]
+    ]
+  },
+  "profile": "pi-ml",
+  "removed_eval_overlap": 20,
+  "examples_by_lang": {
+    "ko": 2993,
+    "zh-Hans": 102,
+    "en": 769,
+    "pt": 113,
+    "ja": 130,
+    "es": 126,
+    "ru": 95,
+    "zh-Hant": 52
+  }
+}

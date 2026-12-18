@@ -1,0 +1,6 @@
+[Unit]
+Description=HGAIM v11 automatic rollback to v10
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hgaim-v11/current/deploy/pi/rollback.sh --reason systemd-failure

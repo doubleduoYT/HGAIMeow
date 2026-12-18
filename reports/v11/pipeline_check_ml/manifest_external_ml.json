@@ -1,0 +1,445 @@
+{
+  "oasst2_ml": {
+    "hf_id": "OpenAssistant/oasst2",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "volunteer-written conversations collected by the OpenAssistant project",
+    "commercial": "allowed under Apache-2.0",
+    "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+    "fetched": "2026-12-14T08:43:10+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "OpenAssistant/oasst2",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2024-01-11 06:09:29+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 120,
+    "chars_by_lang": {
+      "pt": 9241,
+      "ru": 19935,
+      "es": 19186,
+      "zh-Hans": 15399,
+      "ja": 3889,
+      "zh-Hant": 2327
+    },
+    "filter": {
+      "kept": {
+        "pt": 13,
+        "ru": 30,
+        "es": 30,
+        "zh-Hans": 30,
+        "ja": 11,
+        "zh-Hant": 6
+      },
+      "kept_total": 120,
+      "dropped": {
+        "truncated": 2,
+        "near_duplicate": 2,
+        "wrong_language": 1,
+        "overlaps_eval": 2,
+        "pii": 2,
+        "repetitive": 1
+      },
+      "dropped_total": 10
+    },
+    "converted": 3291,
+    "file": "data/external_ml/oasst2_ml.jsonl",
+    "sha256": "e7c2af41d3c5f5d2311395af099463c44a17f06389b179010c38550929d92130"
+  },
+  "aya": {
+    "hf_id": "CohereLabs/aya_dataset",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "prompts and completions written or re-annotated by volunteers of the Aya initiative (Cohere For AI)",
+    "commercial": "allowed under Apache-2.0",
+    "attribution": "Aya Dataset, Cohere For AI / Cohere Labs and Aya contributors (Apache-2.0)",
+    "fetched": "2026-12-14T08:43:18+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "CohereLabs/aya_dataset",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2025-04-15 08:51:55+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 240,
+    "chars_by_lang": {
+      "ja": 7310,
+      "zh-Hant": 4926,
+      "en": 15099,
+      "es": 11105,
+      "pt": 10292,
+      "zh-Hans": 4007,
+      "ru": 4853,
+      "ko": 1227
+    },
+    "filter": {
+      "kept": {
+        "ja": 40,
+        "zh-Hant": 27,
+        "en": 40,
+        "es": 40,
+        "pt": 40,
+        "zh-Hans": 40,
+        "ru": 9,
+        "ko": 4
+      },
+      "kept_total": 240,
+      "dropped": {
+        "wrong_language": 5,
+        "low_letters": 2,
+        "near_duplicate": 6,
+        "missing_context": 2,
+        "truncated": 2,
+        "overlaps_eval": 1,
+        "repetitive": 1,
+        "duplicate": 1
+      },
+      "dropped_total": 20
+    },
+    "converted": 27423,
+    "file": "data/external_ml/aya.jsonl",
+    "sha256": "f2c085974c8d1cc831584d1d406bd2fe5fa45d1c117121d6d0f86319c6b2e27e"
+  },
+  "kullm_v2_dolly": {
+    "hf_id": "nlpai-lab/kullm-v2",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "Korean translation (DeepL per card) of Vicuna (ShareGPT), Alpaca and Dolly rows; only the Dolly rows are used",
+    "commercial": "Dolly rows: allowed under CC BY-SA 3.0. Vicuna and Alpaca rows are excluded: they are outputs of OpenAI models (ShareGPT, text-davinci-003) whose terms are unclear",
+    "attribution": "KULLM-v2, NLP&AI Lab, Korea University (Dolly-derived rows; Databricks Dolly 15k, CC BY-SA 3.0)",
+    "effective_license": "cc-by-sa-3.0 (the Dolly part inherits the Dolly license whatever the card says)",
+    "fetched": "2026-12-14T08:43:23+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "nlpai-lab/kullm-v2",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2023-06-01 05:45:04+00:00",
+      "card_mentions": [
+        "deepl"
+      ]
+    },
+    "status": "ok",
+    "examples": 120,
+    "chars_by_lang": {
+      "ko": 31868
+    },
+    "filter": {
+      "kept": {
+        "ko": 120
+      },
+      "kept_total": 120,
+      "dropped": {
+        "wrong_language": 2,
+        "truncated": 1,
+        "low_letters": 1
+      },
+      "dropped_total": 4
+    },
+    "id_prefixes_seen": {
+      "vicuna": 85619,
+      "alpaca": 52002,
+      "dolly": 15009
+    },
+    "converted": 13853,
+    "file": "data/external_ml/kullm_v2_dolly.jsonl",
+    "sha256": "fa0a46d66a6bb5f77ba882310b7c71f71b1fc80edae8818bad743a0ce05eea3b"
+  },
+  "gsm8k": {
+    "hf_id": "openai/gsm8k",
+    "expected_license": [
+      "mit"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "grade-school math word problems written by human problem writers (OpenAI, 2021)",
+    "commercial": "allowed under MIT",
+    "attribution": "GSM8K, Cobbe et al. 2021, OpenAI (MIT)",
+    "fetched": "2026-12-14T08:43:28+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "openai/gsm8k",
+      "accessible": true,
+      "hub_license": "mit",
+      "gated": false,
+      "last_modified": "2026-03-23 10:18:13+00:00",
+      "card_mentions": [
+        "openai"
+      ]
+    },
+    "status": "ok",
+    "examples": 60,
+    "chars_by_lang": {
+      "en": 29812
+    },
+    "filter": {
+      "kept": {
+        "en": 60
+      },
+      "kept_total": 60,
+      "dropped": {
+        "repetitive": 2,
+        "near_duplicate": 1
+      },
+      "dropped_total": 3
+    },
+    "converted": 7464,
+    "file": "data/external_ml/gsm8k.jsonl",
+    "sha256": "a5b7ca25a83252e686d08253b0d3d90a6d2f9613408b017de0d5b05cdc8014d7"
+  },
+  "arc": {
+    "hf_id": "allenai/ai2_arc",
+    "expected_license": [
+      "cc-by-sa-4.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "grade-school science exam questions (Allen Institute for AI)",
+    "commercial": "allowed under CC BY-SA 4.0 (attribution, share-alike)",
+    "attribution": "AI2 Reasoning Challenge (ARC), Clark et al. 2018, Allen Institute for AI (CC BY-SA 4.0)",
+    "fetched": "2026-12-14T08:43:28+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "allenai/ai2_arc",
+      "accessible": true,
+      "hub_license": "cc-by-sa-4.0",
+      "gated": false,
+      "last_modified": "2023-12-21 15:09:48+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 50,
+    "chars_by_lang": {
+      "en": 13834
+    },
+    "filter": {
+      "kept": {
+        "en": 50
+      },
+      "kept_total": 50,
+      "dropped": {
+        "near_duplicate": 4
+      },
+      "dropped_total": 4
+    },
+    "converted": 3370,
+    "file": "data/external_ml/arc.jsonl",
+    "sha256": "80e062fc14f5a79bae4eeb28bf638e5a9e983eb7b0fd2d9643d623fb0a05919a"
+  },
+  "tatoeba": {
+    "source": "url",
+    "license_url": "https://tatoeba.org/en/terms_of_use",
+    "expected_license": [
+      "cc-by-2.0-fr"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "sentences and translations written by Tatoeba volunteers",
+    "commercial": "allowed under CC BY 2.0 FR (some sentences CC0)",
+    "attribution": "Tatoeba (https://tatoeba.org), sentence authors listed per sentence id, CC BY 2.0 FR",
+    "fetched": "2026-12-14T08:43:29+00:00",
+    "scale": 0.02,
+    "probe": {
+      "urls": {
+        "https://downloads.tatoeba.org/exports/per_language/kor/kor_sentences.tsv.bz2": {
+          "status": 200,
+          "bytes": 194742
+        },
+        "https://downloads.tatoeba.org/exports/links.tar.bz2": {
+          "status": 200,
+          "bytes": 151204706
+        }
+      },
+      "accessible": true,
+      "hub_license": "cc-by-2.0-fr",
+      "license_url": "https://tatoeba.org/en/terms_of_use"
+    },
+    "status": "ok",
+    "examples": 120,
+    "chars_by_lang": {
+      "ru": 1269,
+      "en": 2543,
+      "ko": 1029,
+      "pt": 2004,
+      "ja": 1278,
+      "es": 1108,
+      "zh-Hans": 57,
+      "zh-Hant": 134
+    },
+    "filter": {
+      "kept": {
+        "ru": 11,
+        "en": 33,
+        "ko": 15,
+        "pt": 23,
+        "ja": 21,
+        "es": 12,
+        "zh-Hans": 2,
+        "zh-Hant": 3
+      },
+      "kept_total": 120,
+      "dropped": {
+        "wrong_language": 7,
+        "near_duplicate": 6,
+        "truncated": 1
+      },
+      "dropped_total": 14
+    },
+    "pairs_available": {
+      "zh-es": 5957,
+      "zh-ko": 1511,
+      "zh-pt": 914,
+      "zh-ja": 2522,
+      "zh-en": 17479,
+      "zh-ru": 8409,
+      "ru-es": 24556,
+      "ru-en": 111175,
+      "en-es": 232885,
+      "en-ja": 138687,
+      "en-ko": 10644,
+      "en-ru": 730842,
+      "en-pt": 269438,
+      "en-zh": 60656,
+      "ja-en": 141930,
+      "ja-zh": 13813,
+      "ja-ru": 25733,
+      "ja-ko": 1984,
+      "es-ja": 4867,
+      "es-ko": 582,
+      "es-ru": 112598,
+      "es-pt": 40559,
+      "es-en": 51456,
+      "es-zh": 5634,
+      "ja-pt": 3908,
+      "ja-es": 34895,
+      "ko-ru": 125,
+      "ko-pt": 59,
+      "ko-es": 530,
+      "ko-en": 945,
+      "ko-ja": 282,
+      "ko-zh": 1338,
+      "ru-pt": 14386,
+      "ru-ja": 5880,
+      "ru-zh": 3448,
+      "ru-ko": 123,
+      "pt-en": 33627,
+      "pt-ja": 1046,
+      "pt-ru": 20723,
+      "pt-es": 37744,
+      "pt-ko": 155,
+      "pt-zh": 630
+    },
+    "kept_by_pair": {
+      "ru-ko": 10,
+      "ja-pt": 10,
+      "en-ja": 10,
+      "es-ko": 10,
+      "es-pt": 10,
+      "pt-es": 10,
+      "ko-pt": 10,
+      "ru-ja": 10,
+      "pt-ru": 10,
+      "es-en": 10,
+      "ko-zh": 10,
+      "ru-pt": 10
+    },
+    "file": "data/external_ml/tatoeba.jsonl",
+    "sha256": "7e1d256825ee461db7a28ee6571497ba99b1dd7165597abed1e526da88cf4bbf"
+  },
+  "wiktionary": {
+    "source": "url",
+    "license_url": "https://kaikki.org/dictionary/",
+    "expected_license": [
+      "cc-by-sa-4.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi-ml"
+    ],
+    "original_source": "English Wiktionary entries, extracted by kaikki.org (wiktextract, Tatu Ylonen)",
+    "commercial": "allowed under CC BY-SA 4.0 / GFDL (Wiktionary's dual license; share-alike)",
+    "attribution": "Wiktionary contributors (CC BY-SA 4.0, GFDL), via kaikki.org / wiktextract",
+    "fetched": "2026-12-14T08:44:26+00:00",
+    "scale": 0.02,
+    "probe": {
+      "urls": {
+        "https://kaikki.org/dictionary/Korean/kaikki.org-dictionary-Korean.jsonl": {
+          "status": 200,
+          "bytes": 207649961
+        }
+      },
+      "accessible": true,
+      "hub_license": "cc-by-sa-4.0",
+      "license_url": "https://kaikki.org/dictionary/"
+    },
+    "status": "ok",
+    "examples": 96,
+    "chars_by_lang": {
+      "en": 1729,
+      "ko": 811,
+      "ja": 860,
+      "zh-Hans": 310,
+      "zh-Hant": 128,
+      "ru": 1228,
+      "es": 960,
+      "pt": 1010
+    },
+    "filter": {
+      "kept": {
+        "en": 17,
+        "ko": 15,
+        "ja": 14,
+        "zh-Hans": 7,
+        "zh-Hant": 3,
+        "ru": 15,
+        "es": 13,
+        "pt": 12
+      },
+      "kept_total": 96,
+      "dropped": {
+        "wrong_language": 19,
+        "near_duplicate": 6
+      },
+      "dropped_total": 25
+    },
+    "range_requests": {
+      "Korean": true,
+      "Japanese": true,
+      "Chinese": true,
+      "Russian": true,
+      "Spanish": true,
+      "Portuguese": true
+    },
+    "file": "data/external_ml/wiktionary.jsonl",
+    "sha256": "f0d831274d97157a2d3aeee753ced4569f77b8c1525b1576761c5068b506c868"
+  }
+}

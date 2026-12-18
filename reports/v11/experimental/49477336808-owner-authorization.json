@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0",
+  "run_id": 49477336808,
+  "artifact_id": 16899812724,
+  "artifact_archive_sha256": "cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 25000,
+  "pretrain_tokens": 102400000,
+  "sft_steps": 3000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner requested experimental approval despite failed automatic quality checks. This is not a human rubric, AI quality pass, or production authorization.",
+  "requirements_before_experimental_install": [
+    "Verify artifact archive and extracted model SHA256",
+    "Verify exact runtime compatibility and existing Pi service/socket",
+    "Back up current model and runtime; isolated smoke test; rollback on failure",
+    "Keep experimental release explicitly labeled; never overwrite existing release"
+  ],
+  "failed_checks": [
+    "raw_skill_keyword_screen",
+    "all_languages_final_match",
+    "ko_en_not_degraded"
+  ],
+  "metrics": {
+    "raw_keyword_hits": 8,
+    "raw_total": 48,
+    "english_language_match": 0.944,
+    "regression_pass_rate": 0.6667,
+    "int8_top1_agreement": 0.9749,
+    "flores_mean_chrf": 2.32
+  }
+}

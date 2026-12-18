@@ -1,0 +1,7 @@
+{
+  "note": "4: both candidates of the 50k SFT retry (32 validation batches)",
+  "runs": [
+    {"run_id": 50054285322, "artifact": "ml-continue-candidate-unapproved"},
+    {"run_id": 50054285322, "artifact": "ml-continue-candidate-unapproved-control"}
+  ]
+}

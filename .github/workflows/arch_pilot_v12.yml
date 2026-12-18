@@ -1,0 +1,138 @@
+name: Track B architecture pilot (100M candidates, small-scale, unapproved research)
+# Trains each candidate for the same small token budget on the same V12 corpus and
+# measures the int8 numpy runtime of each. Research only: nothing is released or
+# deployed, and no checkpoint is kept (pilots are too short to be useful models).
+# Independent of the 26.45M continuation (separate concurrency group).
+on:
+  push:
+    paths: ['ARCH_PILOT.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-arch-pilot-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.c.outputs.names }}
+      data_run: ${{ steps.c.outputs.data_run }}
+      args: ${{ steps.c.outputs.args }}
+      run_pilot: ${{ steps.c.outputs.run_pilot }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, shlex
+          c = json.load(open("ARCH_PILOT.json"))
+          print("names=" + json.dumps(c["candidates"] or ["none"]))
+          print("data_run=" + str(int(c["data_run_id"])))
+          print("run_pilot=" + ("true" if c.get("run_pilot", True) and c["candidates"] else "false"))
+          p = c.get("pilot", {})
+          args = [f"--steps {int(p.get('steps', 1200))}", f"--batch {int(p.get('batch', 4))}",
+                  f"--block {int(p.get('block', 1024))}", f"--lr {float(p.get('lr', 6e-4))}",
+                  f"--warmup {int(p.get('warmup', 100))}", f"--eval-every {int(p.get('eval_every', 200))}",
+                  f"--eval-batches {int(p.get('eval_batches', 32))}", f"--max-minutes {float(p.get('max_minutes', 300))}"]
+          print("args=" + " ".join(args))
+          PY
+
+  runtime:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentencepiece protobuf numpy
+          lscpu | grep -E "Model name|^CPU\(s\)"
+      - name: Tests
+        run: python -m unittest test_hgai12 -v
+      - name: Runtime memory and speed of every candidate (int8 numpy, 1 thread, native kernel)
+        run: |
+          python run_hgai11.py build-kernel
+          python scripts/arch_study_v12.py --kernel native --threads 1 --train-steps 3 --train-batch 4 --out reports/arch_study_runner.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arch-pilot-runtime
+          path: reports/arch_study_runner.json
+          retention-days: 90
+
+  pilot:
+    needs: config
+    if: needs.config.outputs.run_pilot == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.config.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentencepiece protobuf numpy
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ needs.config.outputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: Pilot pretraining
+        run: |
+          mkdir -p pilot
+          python -m hgai12.pilot --name "${{ matrix.name }}" --data work/build/pretrain ${{ needs.config.outputs.args }} --out "pilot/${{ matrix.name }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arch-pilot-${{ matrix.name }}
+          path: pilot/
+          retention-days: 90
+
+  summary:
+    needs: [pilot, runtime]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: arch-pilot-*
+          path: got
+      - name: Table
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, glob
+          print("| candidate | params | steps | tokens | val loss (final) | best | train tok/s | bf16 | cpu |")
+          print("|---|---|---|---|---|---|---|---|---|")
+          for f in sorted(glob.glob("got/arch-pilot-*/*.json")):
+              if f.endswith("arch_study_runner.json"):
+                  continue
+              r = json.load(open(f))
+              print(f"| {r['name']} | {r['params']:,} | {r['steps_done']}/{r['steps_planned']} | {r['tokens']:,} | {r['final_val_loss']} | {r['best_val_loss']} | {r['train_tokens_per_s']} | {r['bf16']} | {r.get('host_cpu')} |")
+          for f in glob.glob("got/arch-pilot-runtime/*.json"):
+              d = json.load(open(f))
+              print()
+              print(f"Runtime (int8 numpy, {d['host'].get('model')}, 1 thread; not a Raspberry Pi):")
+              print()
+              print("| candidate | params | int8 MB | RSS after load | peak RSS | prefill tok/s | decode tok/s | train tok/s |")
+              print("|---|---|---|---|---|---|---|---|")
+              for r in d["results"]:
+                  m = r.get("runtime_measured") or {}
+                  t = r.get("train_measured") or {}
+                  print(f"| {r['name']} | {r['params']:,} | {r['weights_mb']['int8']} | {m.get('rss_after_load_mb')} | {m.get('rss_peak_mb')} | {m.get('prefill_tokens_per_s')} | {m.get('decode_tokens_per_s')} | {t.get('tokens_per_s')} |")
+          PY

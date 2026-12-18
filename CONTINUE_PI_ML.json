@@ -1,0 +1,16 @@
+{
+  "mode": "pretrain+sft",
+  "source_run_id": 49825746619,
+  "data_run_id": 49777148926,
+  "sft_data_run_id": 50010274852,
+  "pretrain_run_id": 49825746619,
+  "pretrain_artifact": "ml-continue-pretrain-4",
+  "target_step": 100000,
+  "lr": 0.0003,
+  "warmup": 500,
+  "sft_steps": 5000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "sft_variants": ["default"],
+  "note": "V12 milestone 2: continue pretraining 50k -> 100k from the step-50,000 checkpoint (ml-continue-pretrain-4 of run 49825746619) in up to 8 sessions, then SFT the default set (personality included) with the settings of the best 50k candidate (run 50054285322: LR 2e-4, 32 validation batches) and evaluate Raw, Guarded and Hybrid against 25k. The earlier note's '6e-4' for the first 50k SFT was wrong; it used 2e-4. Unapproved; nothing is published or deployed."
+}

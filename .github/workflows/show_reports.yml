@@ -1,0 +1,57 @@
+name: Show reports of a run's artifact (read-only)
+# Prints the JSON reports inside an artifact to the job log, for reading without downloading
+# the artifact. Trains nothing, publishes nothing, deploys nothing.
+# Started by committing SHOW_REPORTS.json: {"runs": [{"run_id": ..., "artifact": "..."}]}
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['SHOW_REPORTS.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      runs: ${{ steps.c.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: python3 -c 'import json; print("runs=" + json.dumps(json.load(open("SHOW_REPORTS.json"))["runs"]))' >> "$GITHUB_OUTPUT"
+  show:
+    needs: config
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.config.outputs.runs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: got
+          run-id: ${{ matrix.run_id }}
+          github-token: ${{ github.token }}
+      - name: Print reports
+        run: |
+          find got -type f -printf '%s %p\n' | sort -k2
+          python3 - <<'PY'
+          import json, pathlib
+          for p in sorted(pathlib.Path("got").rglob("*.json")):
+              if p.stat().st_size > 3_000_000:
+                  print(f"=== {p} (skipped, {p.stat().st_size} bytes)")
+                  continue
+              d = json.loads(p.read_text(encoding="utf-8"))
+
+              def slim(x):
+                  # drop per-item rows (long lists of records), keep every summary
+                  if isinstance(x, dict):
+                      return {k: slim(v) for k, v in x.items()}
+                  if isinstance(x, list) and len(x) > 40 and all(isinstance(e, dict) for e in x):
+                      return f"<{len(x)} rows>"
+                  return [slim(e) for e in x] if isinstance(x, list) else x
+              d = slim(d)
+              print(f"=== {p}")
+              print(json.dumps(d, ensure_ascii=False, separators=(",", ":"))[:200000])
+          PY

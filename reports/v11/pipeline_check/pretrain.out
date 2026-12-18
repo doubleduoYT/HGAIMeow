@@ -1,0 +1,10 @@
+hgai-v11 pretrain params=20,306,304 block=512 device=cpu steps 0->120 tokens/step=4,096
+{"step": 40, "train_loss": 6.9098, "val_loss": 7.1919, "best_val": 7.1919, "lr": 0.0005533117550541315, "tokens_seen": 163840, "minutes": 1.71}
+{"step": 77, "train_loss": 6.8501, "val_loss": 6.9002, "best_val": 6.9002, "lr": 0.0002794070450618543, "tokens_seen": 315392, "minutes": 3.27}
+time budget reached at step 77; resume with --resume
+{"step": 77, "total_steps": 120, "best_val": 6.9001620054245, "last_loss": 6.8500518798828125, "tokens_seen": 315392, "params": 20306304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt"}
+resume from /home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.last.pt step=77
+hgai-v11 pretrain params=20,306,304 block=512 device=cpu steps 77->120 tokens/step=4,096
+{"step": 80, "train_loss": 7.1549, "val_loss": 6.8842, "best_val": 6.8842, "lr": 0.0002546724013694081, "tokens_seen": 327680, "minutes": 0.37}
+{"step": 120, "train_loss": 6.8459, "val_loss": 6.7519, "best_val": 6.7519, "lr": 6.0133228701252464e-05, "tokens_seen": 491520, "minutes": 2.02}
+{"step": 120, "total_steps": 120, "best_val": 6.751941680908203, "last_loss": 6.845949172973633, "tokens_seen": 491520, "params": 20306304, "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work/checkpoints/hgai11_pretrain.pt"}

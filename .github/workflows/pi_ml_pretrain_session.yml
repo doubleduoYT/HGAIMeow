@@ -1,0 +1,92 @@
+name: pi-ml pretraining session (called by continue_pi_ml.yml)
+on:
+  workflow_call:
+    inputs:
+      session: {type: number, required: true}
+      data_run: {type: string, required: true}
+      pretrain_run: {type: string, required: true}
+      pretrain_artifact: {type: string, required: true}
+      target_step: {type: string, required: true}
+      lr: {type: string, required: true}
+      warmup: {type: string, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32 training"
+          python -m pip install sentencepiece protobuf numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ inputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: Fetch the newest checkpoint (previous session of this run; session 1 from the source run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work/checkpoints work/reports prev
+          prev=$(( ${{ inputs.session }} - 1 ))
+          if [ "$prev" -ge 1 ]; then
+            # never fall back to an older checkpoint silently: that would discard progress
+            gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n "ml-continue-pretrain-$prev" -D prev
+            echo "from this run, session $prev"
+          else
+            gh run download ${{ inputs.pretrain_run }} -R "$GITHUB_REPOSITORY" -n "${{ inputs.pretrain_artifact }}" -D prev
+            echo "from run ${{ inputs.pretrain_run }} artifact ${{ inputs.pretrain_artifact }}"
+          fi
+          cp -a prev/. work/
+          ls -la work/checkpoints
+      - name: Continue pretraining toward the target step
+        run: |
+          TARGET=${{ inputs.target_step }}
+          ARGS=$(python - "$TARGET" <<'PY'
+          import sys, torch
+          c = torch.load("work/checkpoints/hgai11_pretrain.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          assert c["profile"] == "pi-ml" and c["config"]["vocab_size"] == 32000
+          step, total, target = int(c["step"]), int(c["total_steps"]), int(sys.argv[1])
+          if step >= target:
+              print("done")
+          elif step < total:
+              print(f"resume {total - step}")      # unfinished plan: keep its LR schedule
+          else:
+              print(f"extend {target - step}")     # finished plan: new LR segment up to the target
+          PY
+          )
+          echo "plan: $ARGS"
+          set -- $ARGS
+          if [ "$1" != "done" ]; then
+            python run_hgai11.py pretrain --profile pi-ml --preset pi --tokenizer work/build/hgai11_spm.model --data work/build/pretrain --out work/checkpoints/hgai11_pretrain.pt --log work/reports/pretrain_log.jsonl --resume --steps "$2" --lr ${{ inputs.lr }} --batch-size 8 --grad-accum 1 --threads 4 --warmup ${{ inputs.warmup }} --eval-every 250 --eval-batches 4 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+          fi
+          python - <<'PY'
+          import json, torch
+          c = torch.load("work/checkpoints/hgai11_pretrain.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          p = {k: c.get(k) for k in ("step", "total_steps", "tokens_seen", "tokens_by_lang", "best_val", "lr_seg_start")}
+          open("work/reports/pretrain_progress.json", "w").write(json.dumps(p, indent=2))
+          print(json.dumps(p, indent=2))
+          PY
+          cat work/reports/pretrain_progress.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ml-continue-pretrain-${{ inputs.session }}
+          path: |
+            work/checkpoints/hgai11_pretrain*.pt
+            work/reports/pretrain*
+          if-no-files-found: error
+          retention-days: 30
+

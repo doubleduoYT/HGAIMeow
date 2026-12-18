@@ -1,0 +1,600 @@
+{
+  "done": {
+    "wiki": {
+      "at": "2026-12-14T08:42:58+00:00",
+      "result": {
+        "bytes": 1447279822
+      }
+    },
+    "external": {
+      "at": "2026-12-14T08:47:52+00:00",
+      "result": {
+        "fetched": true,
+        "datasets": {
+          "flores200": {
+            "status": "ok",
+            "examples": null,
+            "reason": null
+          },
+          "dolly_ko": {
+            "status": "skipped",
+            "examples": null,
+            "reason": "optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)"
+          },
+          "dolly_en": {
+            "status": "ok",
+            "examples": 60,
+            "reason": null
+          },
+          "oasst2": {
+            "status": "ok",
+            "examples": 80,
+            "reason": null
+          },
+          "oasst2_ml": {
+            "status": "ok",
+            "examples": 120,
+            "reason": null
+          },
+          "mbpp": {
+            "status": "ok",
+            "examples": 12,
+            "reason": null
+          },
+          "aya": {
+            "status": "ok",
+            "examples": 240,
+            "reason": null
+          },
+          "kullm_v2_dolly": {
+            "status": "ok",
+            "examples": 120,
+            "reason": null
+          },
+          "gsm8k": {
+            "status": "ok",
+            "examples": 60,
+            "reason": null
+          },
+          "arc": {
+            "status": "ok",
+            "examples": 50,
+            "reason": null
+          },
+          "tatoeba": {
+            "status": "ok",
+            "examples": 120,
+            "reason": null
+          },
+          "wiktionary": {
+            "status": "ok",
+            "examples": 96,
+            "reason": null
+          },
+          "fineweb2": {
+            "status": "ok",
+            "examples": 5200,
+            "reason": null
+          },
+          "fineweb2_hq": {
+            "status": "ok",
+            "examples": 4400,
+            "reason": null
+          },
+          "fineweb_en": {
+            "status": "ok",
+            "examples": 600,
+            "reason": null
+          },
+          "gutenberg": {
+            "status": "ok",
+            "examples": 72,
+            "reason": null
+          },
+          "python_tutorial": {
+            "status": "ok",
+            "examples": 52,
+            "reason": null
+          }
+        }
+      }
+    },
+    "sft-data": {
+      "at": "2026-12-14T08:47:53+00:00",
+      "result": {
+        "train": 4380,
+        "val": 161,
+        "sources": {
+          "legacy": 1932,
+          "hgaim-ml": 139,
+          "stitched": 524,
+          "game-grounded": 230,
+          "external-zh-Hans": 67,
+          "external-ko": 117,
+          "external-science": 47,
+          "knowledge": 90,
+          "abstain": 66,
+          "external-math": 57,
+          "dialogue": 106,
+          "external-en": 167,
+          "external-pt": 49,
+          "knowledge-grounded": 158,
+          "external-lexicon": 89,
+          "concept": 78,
+          "concept-grounded": 131,
+          "external-es": 69,
+          "external-code": 10,
+          "external-translation": 115,
+          "identity": 18,
+          "external-ru": 38,
+          "external-zh-Hant": 32,
+          "external-ja": 51
+        },
+        "mix": {
+          "dialogue": 0.0947,
+          "knowledge": 0.0758,
+          "game": 0.0474,
+          "legacy": 0.0569,
+          "concept": 0.0237,
+          "stitched": 0.0237,
+          "external-ko": 0.0947,
+          "external-en": 0.0569,
+          "hgaim-ml": 0.1034,
+          "external-ja": 0.0517,
+          "external-zh-Hans": 0.0517,
+          "external-zh-Hant": 0.0258,
+          "external-ru": 0.0517,
+          "external-es": 0.0517,
+          "external-pt": 0.0517,
+          "external-math": 0.03,
+          "external-science": 0.02,
+          "external-translation": 0.0501,
+          "external-lexicon": 0.02,
+          "external-code": 0.0183
+        },
+        "dropped_by_cap": {
+          "legacy": 47,
+          "abstain": 54,
+          "stitched": 54
+        },
+        "profile": "pi-ml",
+        "removed_eval_overlap": 20,
+        "examples_by_lang": {
+          "ko": 2993,
+          "zh-Hans": 102,
+          "en": 769,
+          "pt": 113,
+          "ja": 130,
+          "es": 126,
+          "ru": 95,
+          "zh-Hant": 52
+        },
+        "after": {
+          "examples": 4380,
+          "assistant_turns": 5341,
+          "nyang_per_turn": 0.79,
+          "emoticon_share": 0.013,
+          "distinct_final_answers": 3149,
+          "max_sentence_repeats": 6
+        }
+      }
+    },
+    "corpus": {
+      "at": "2026-12-14T08:50:03+00:00",
+      "result": {
+        "path": "/home/runner/work/HGAIMeow/HGAIMeow/build_local_ml/corpus.jsonl",
+        "documents": 12903,
+        "characters": 31272331,
+        "by_lang": {
+          "en": {
+            "available_docs": 901,
+            "available_chars": 1778069,
+            "kept_docs": 901,
+            "kept_chars": 1778069,
+            "share": 0.0569,
+            "target_share": 0.15000000000000002
+          },
+          "es": {
+            "available_docs": 1606,
+            "available_chars": 4606891,
+            "kept_docs": 1349,
+            "kept_chars": 3870727,
+            "share": 0.1238,
+            "target_share": 0.10000000000000002
+          },
+          "ja": {
+            "available_docs": 1589,
+            "available_chars": 2544938,
+            "kept_docs": 1589,
+            "kept_chars": 2544938,
+            "share": 0.0814,
+            "target_share": 0.10000000000000002
+          },
+          "ko": {
+            "available_docs": 5193,
+            "available_chars": 15782973,
+            "kept_docs": 4213,
+            "kept_chars": 11612353,
+            "share": 0.3713,
+            "target_share": 0.30000000000000004
+          },
+          "pt": {
+            "available_docs": 1602,
+            "available_chars": 4305255,
+            "kept_docs": 1452,
+            "kept_chars": 3870549,
+            "share": 0.1238,
+            "target_share": 0.10000000000000002
+          },
+          "ru": {
+            "available_docs": 1602,
+            "available_chars": 5964968,
+            "kept_docs": 1029,
+            "kept_chars": 3870723,
+            "share": 0.1238,
+            "target_share": 0.10000000000000002
+          },
+          "zh-Hans": {
+            "available_docs": 1576,
+            "available_chars": 2549887,
+            "kept_docs": 1576,
+            "kept_chars": 2549887,
+            "share": 0.0815,
+            "target_share": 0.10000000000000002
+          },
+          "zh-Hant": {
+            "available_docs": 794,
+            "available_chars": 1175085,
+            "kept_docs": 794,
+            "kept_chars": 1175085,
+            "share": 0.0376,
+            "target_share": 0.05000000000000001
+          }
+        },
+        "kept_by_source": {
+          "hgaim-local": 1732,
+          "web:python_tutorial": 52,
+          "web:fineweb_en": 592,
+          "web:gutenberg": 63,
+          "web:fineweb2_hq": 3882,
+          "web:fineweb2": 4450,
+          "kowiki": 2132
+        }
+      }
+    },
+    "tokenizer": {
+      "at": "2026-12-14T08:51:09+00:00",
+      "result": {
+        "tokenizer": "/home/runner/work/HGAIMeow/HGAIMeow/build_local_ml/hgai11_spm.model",
+        "vocab_size": 32000,
+        "character_coverage": 0.9999,
+        "balanced": true,
+        "sentences_by_lang": {
+          "chars": {
+            "ko": 11612353,
+            "pt": 3870549,
+            "en": 1778069,
+            "zh-Hans": 2549887,
+            "ru": 3870723,
+            "ja": 2544938,
+            "es": 3870727,
+            "zh-Hant": 1175085
+          },
+          "quota": {
+            "ko": 456811,
+            "pt": 263732,
+            "en": 178751,
+            "zh-Hans": 214060,
+            "ru": 263737,
+            "ja": 213852,
+            "es": 263738,
+            "zh-Hant": 145315
+          },
+          "used": {
+            "ko": 61505,
+            "pt": 19975,
+            "en": 11188,
+            "zh-Hans": 31444,
+            "ru": 18754,
+            "ja": 35215,
+            "es": 19302,
+            "zh-Hant": 16251
+          }
+        },
+        "verdict": {
+          "/home/runner/work/HGAIMeow/HGAIMeow/build_local_ml/hgai11_spm.model": {
+            "ko": "ok",
+            "en": "ok",
+            "ja": "ok",
+            "zh-Hans": "ok",
+            "zh-Hant": "ok",
+            "ru": "ok",
+            "es": "ok",
+            "pt": "ok"
+          }
+        }
+      }
+    },
+    "pack": {
+      "at": "2026-12-14T08:51:12+00:00",
+      "result": {
+        "train_tokens": 14521935,
+        "val_tokens": 66023,
+        "vocab_size": 32000,
+        "tokenizer_sha256": "effc0deb0bacf2eee12a67fc52bb485f01b65351a9267dcaee36cf173aac9446",
+        "tokens_by_lang": {
+          "train": {
+            "ko": 6007774,
+            "pt": 1152183,
+            "en": 587009,
+            "zh-Hans": 1823704,
+            "ru": 1355251,
+            "ja": 1576967,
+            "es": 1126474,
+            "zh-Hant": 892573
+          },
+          "val": {
+            "ko": 11539,
+            "zh-Hans": 17396,
+            "ja": 12518,
+            "es": 5141,
+            "zh-Hant": 3574,
+            "ru": 6619,
+            "pt": 6542,
+            "en": 2694
+          }
+        },
+        "lang_codes": [
+          "ko",
+          "en",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "ru",
+          "es",
+          "pt"
+        ]
+      }
+    },
+    "pretrain": {
+      "at": "2026-12-14T08:58:27+00:00",
+      "result": {
+        "step": 120,
+        "total_steps": 120,
+        "best_val": 7.701226258277893,
+        "last_loss": 7.605036735534668,
+        "tokens_seen": 491520,
+        "params": 26450304,
+        "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_pretrain.pt"
+      }
+    },
+    "sft": {
+      "at": "2026-12-14T09:00:25+00:00",
+      "result": {
+        "step": 40,
+        "total_steps": 40,
+        "best_val": 7.637310886383057,
+        "last_loss": 7.3524603843688965,
+        "tokens_seen": 19157,
+        "params": 26450304,
+        "checkpoint": "/home/runner/work/HGAIMeow/HGAIMeow/work_ml/checkpoints/hgai11_sft.pt"
+      }
+    },
+    "eval": {
+      "at": "2026-12-14T09:12:07+00:00",
+      "result": {
+        "heldout_loss": 7.6613,
+        "eval_ml": {
+          "ko_en_regression": {
+            "baseline": "baseline/hgai11_fp16.pt",
+            "by_lang": {
+              "ko": {
+                "bits_per_char": {
+                  "candidate": 5.5761,
+                  "baseline": 5.8255,
+                  "change_pct": -4.28
+                },
+                "lang_match": {
+                  "candidate": 1.0,
+                  "baseline": 1.0
+                },
+                "neural_share": {
+                  "candidate": 0.0,
+                  "baseline": 0.393
+                }
+              },
+              "en": {
+                "bits_per_char": {
+                  "candidate": 3.8175,
+                  "baseline": 3.9489,
+                  "change_pct": -3.33
+                },
+                "lang_match": {
+                  "candidate": 1.0,
+                  "baseline": 1.0
+                },
+                "neural_share": {
+                  "candidate": 0.0,
+                  "baseline": 0.0
+                }
+              }
+            },
+            "regression_tests": {
+              "candidate": 0.8889,
+              "baseline": 0.8333
+            },
+            "degraded": false,
+            "degraded_reasons": []
+          },
+          "regression_pass_rate": 0.8889
+        }
+      }
+    },
+    "export": {
+      "at": "2026-12-14T09:12:11+00:00",
+      "result": {
+        "npz_bytes": 27514843,
+        "bench_x86_colab": {
+          "numpy_fp32": {
+            "backend": "numpy",
+            "weights": "fp32",
+            "load_s": 0.094,
+            "prompt_tokens": 79,
+            "first_token_s": 0.0251,
+            "new_tokens": 64,
+            "tokens_per_s": 189.07,
+            "weight_mb": 100.9,
+            "peak_rss_mb": 162.6,
+            "machine": "x86_64",
+            "numpy": "2.4.6"
+          },
+          "numpy_int8": {
+            "backend": "numpy",
+            "weights": "int8",
+            "load_s": 0.029,
+            "prompt_tokens": 79,
+            "first_token_s": 0.0404,
+            "new_tokens": 64,
+            "tokens_per_s": 84.95,
+            "weight_mb": 25.5,
+            "peak_rss_mb": 162.5,
+            "machine": "x86_64",
+            "numpy": "2.4.6"
+          }
+        }
+      }
+    },
+    "status": {
+      "at": "2026-12-14T09:12:12+00:00",
+      "result": {
+        "training_succeeded": true,
+        "approved": false,
+        "deploy_allowed": false
+      }
+    }
+  },
+  "history": [
+    {
+      "stage": "wiki",
+      "at": "2026-12-14T08:42:58+00:00"
+    },
+    {
+      "stage": "external",
+      "at": "2026-12-14T08:47:52+00:00"
+    },
+    {
+      "stage": "sft-data",
+      "at": "2026-12-14T08:47:53+00:00"
+    },
+    {
+      "stage": "corpus",
+      "at": "2026-12-14T08:50:03+00:00"
+    },
+    {
+      "stage": "tokenizer",
+      "at": "2026-12-14T08:51:09+00:00"
+    },
+    {
+      "stage": "pack",
+      "at": "2026-12-14T08:51:12+00:00"
+    },
+    {
+      "stage": "pretrain",
+      "at": "2026-12-14T08:58:27+00:00"
+    },
+    {
+      "stage": "sft",
+      "at": "2026-12-14T09:00:25+00:00"
+    },
+    {
+      "stage": "eval",
+      "at": "2026-12-14T09:12:07+00:00"
+    },
+    {
+      "stage": "export",
+      "at": "2026-12-14T09:12:11+00:00"
+    },
+    {
+      "stage": "status",
+      "at": "2026-12-14T09:12:12+00:00"
+    }
+  ],
+  "config": {
+    "profile": "pi-ml",
+    "preset": "pi",
+    "vocab": 32000,
+    "max_docs": 3000,
+    "data_seed": 0,
+    "external": true,
+    "block_size": 0,
+    "no_wiki": false,
+    "scale": 0.02
+  },
+  "releases": [
+    {
+      "at": "2026-12-14T09:12:13+00:00",
+      "repo": "doubleduoYT/HGAIMeow",
+      "tag": "v11.9.9-ml-pipeline-check",
+      "prerelease": true,
+      "target": "ccr-f27b1a57-lk8ug6",
+      "assets": [
+        {
+          "name": "hgai11_int8.npz",
+          "bytes": 27514843
+        },
+        {
+          "name": "hgai11_fp16.pt",
+          "bytes": 78636918
+        },
+        {
+          "name": "hgai11_spm.model",
+          "bytes": 761225
+        },
+        {
+          "name": "eval_report.json",
+          "bytes": 3930
+        },
+        {
+          "name": "questions.md",
+          "bytes": 12187
+        },
+        {
+          "name": "status.json",
+          "bytes": 1364
+        },
+        {
+          "name": "eval_ml_report.json",
+          "bytes": 12209
+        },
+        {
+          "name": "tokaudit.json",
+          "bytes": 4236
+        },
+        {
+          "name": "external_report.json",
+          "bytes": 32979
+        },
+        {
+          "name": "pretrain_log.jsonl",
+          "bytes": 1111
+        },
+        {
+          "name": "sft_log.jsonl",
+          "bytes": 251
+        },
+        {
+          "name": "bench_npz.json",
+          "bytes": 582
+        },
+        {
+          "name": "external_manifest.json",
+          "bytes": 4494
+        },
+        {
+          "name": "SHA256SUMS"
+        }
+      ],
+      "dry_run": true
+    }
+  ]
+}

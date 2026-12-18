@@ -1,0 +1,1 @@
+{"step": 40, "train_loss": 7.3525, "val_loss": 7.6373, "best_val": 7.6373, "lr": 8e-05, "tokens_seen": 19157, "minutes": 1.94, "tokens_by_lang": {"en": 4063, "ko": 6104, "es": 1602, "ru": 2559, "ja": 977, "zh-Hant": 371, "pt": 1639, "zh-Hans": 1842}}

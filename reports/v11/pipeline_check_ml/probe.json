@@ -1,0 +1,466 @@
+{
+  "profile": "pi-ml",
+  "scale": 1.0,
+  "time": "2026-12-14T08:37:47+00:00",
+  "hf_token": false,
+  "datasets": {
+    "dolly_ko": {
+      "hf_id": "nlpai-lab/databricks-dolly-15k-ko",
+      "expected_license": [
+        "cc-by-sa-3.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi",
+        "pi-ml"
+      ],
+      "original_source": "databricks-dolly-15k (written by Databricks employees), machine-translated to Korean by NLP&AI Lab, Korea University",
+      "commercial": "allowed under CC BY-SA 3.0 (attribution, share-alike for the data)",
+      "attribution": "Databricks Dolly 15k (Databricks, CC BY-SA 3.0), Korean translation by NLP&AI Lab, Korea University",
+      "optional": true,
+      "accessible": true,
+      "hub_license": "cc-by-sa-3.0",
+      "gated": "auto",
+      "last_modified": "2023-06-16 03:01:52+00:00",
+      "card_mentions": [
+        "chatgpt",
+        "deepl",
+        "non-commercial"
+      ],
+      "usable": false,
+      "skip_reason": "optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)"
+    },
+    "dolly_en": {
+      "hf_id": "databricks/databricks-dolly-15k",
+      "expected_license": [
+        "cc-by-sa-3.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi",
+        "pi-ml"
+      ],
+      "original_source": "written by Databricks employees (2023)",
+      "commercial": "allowed under CC BY-SA 3.0",
+      "attribution": "databricks-dolly-15k, Databricks, Inc. (CC BY-SA 3.0)",
+      "accessible": true,
+      "hub_license": "cc-by-sa-3.0",
+      "gated": false,
+      "last_modified": "2023-06-30 18:34:13+00:00",
+      "card_mentions": [
+        "chatgpt",
+        "non-commercial"
+      ],
+      "usable": true,
+      "skip_reason": null
+    },
+    "oasst2": {
+      "hf_id": "OpenAssistant/oasst2",
+      "expected_license": [
+        "apache-2.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi",
+        "pi-ml"
+      ],
+      "original_source": "volunteer-written conversations collected by the OpenAssistant project",
+      "commercial": "allowed under Apache-2.0",
+      "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2024-01-11 06:09:29+00:00",
+      "card_mentions": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "oasst2_ml": {
+      "hf_id": "OpenAssistant/oasst2",
+      "expected_license": [
+        "apache-2.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "volunteer-written conversations collected by the OpenAssistant project",
+      "commercial": "allowed under Apache-2.0",
+      "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2024-01-11 06:09:29+00:00",
+      "card_mentions": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "mbpp": {
+      "hf_id": "google-research-datasets/mbpp",
+      "expected_license": [
+        "cc-by-4.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi",
+        "pi-ml"
+      ],
+      "original_source": "crowd-sourced Python problems, Google Research",
+      "commercial": "allowed under CC BY 4.0",
+      "attribution": "MBPP, Google Research (CC BY 4.0)",
+      "accessible": true,
+      "hub_license": "cc-by-4.0",
+      "gated": false,
+      "last_modified": "2024-01-04 14:26:37+00:00",
+      "card_mentions": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "aya": {
+      "hf_id": "CohereLabs/aya_dataset",
+      "expected_license": [
+        "apache-2.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "prompts and completions written or re-annotated by volunteers of the Aya initiative (Cohere For AI)",
+      "commercial": "allowed under Apache-2.0",
+      "attribution": "Aya Dataset, Cohere For AI / Cohere Labs and Aya contributors (Apache-2.0)",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2025-04-15 08:51:55+00:00",
+      "card_mentions": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "kullm_v2_dolly": {
+      "hf_id": "nlpai-lab/kullm-v2",
+      "expected_license": [
+        "apache-2.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "Korean translation (DeepL per card) of Vicuna (ShareGPT), Alpaca and Dolly rows; only the Dolly rows are used",
+      "commercial": "Dolly rows: allowed under CC BY-SA 3.0. Vicuna and Alpaca rows are excluded: they are outputs of OpenAI models (ShareGPT, text-davinci-003) whose terms are unclear",
+      "attribution": "KULLM-v2, NLP&AI Lab, Korea University (Dolly-derived rows; Databricks Dolly 15k, CC BY-SA 3.0)",
+      "effective_license": "cc-by-sa-3.0 (the Dolly part inherits the Dolly license whatever the card says)",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2023-06-01 05:45:04+00:00",
+      "card_mentions": [
+        "deepl"
+      ],
+      "usable": true,
+      "skip_reason": null
+    },
+    "fineweb2": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "expected_license": [
+        "odc-by"
+      ],
+      "use": "pretrain",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "CommonCrawl web pages (2013-2024 dumps), filtered by Hugging Face",
+      "commercial": "ODC-By 1.0 permits commercial use of the database; the text stays the authors' and the CommonCrawl terms of use apply. Used only for pretraining, never redistributed",
+      "attribution": "FineWeb-2, Hugging Face (ODC-By 1.0), built from CommonCrawl",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-10-27 18:32:07+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "cmn_Hani",
+        "jpn_Jpan",
+        "kor_Hang",
+        "por_Latn",
+        "rus_Cyrl",
+        "spa_Latn"
+      ],
+      "configs_missing": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "fineweb2_hq": {
+      "hf_id": "epfml/FineWeb2-HQ",
+      "expected_license": [
+        "odc-by"
+      ],
+      "use": "pretrain",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "top-quality subset of FineWeb-2 selected by an EPFL classifier (CommonCrawl)",
+      "commercial": "ODC-By 1.0, same terms as FineWeb-2",
+      "attribution": "FineWeb2-HQ, EPFL (ODC-By 1.0), derived from FineWeb-2 / CommonCrawl",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-02-19 21:39:01+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "cmn_Hani",
+        "jpn_Jpan",
+        "por_Latn",
+        "rus_Cyrl",
+        "spa_Latn"
+      ],
+      "configs_missing": [
+        "kor_Hang"
+      ],
+      "usable": true,
+      "skip_reason": null
+    },
+    "fineweb_en": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "expected_license": [
+        "odc-by"
+      ],
+      "use": "pretrain",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "CommonCrawl web pages, filtered by Hugging Face (English)",
+      "commercial": "ODC-By 1.0, same terms as FineWeb-2",
+      "attribution": "FineWeb, Hugging Face (ODC-By 1.0), built from CommonCrawl",
+      "accessible": true,
+      "hub_license": "odc-by",
+      "gated": false,
+      "last_modified": "2025-07-11 20:16:53+00:00",
+      "card_mentions": [],
+      "configs_present": [
+        "sample-10BT"
+      ],
+      "configs_missing": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "gsm8k": {
+      "hf_id": "openai/gsm8k",
+      "expected_license": [
+        "mit"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "grade-school math word problems written by human problem writers (OpenAI, 2021)",
+      "commercial": "allowed under MIT",
+      "attribution": "GSM8K, Cobbe et al. 2021, OpenAI (MIT)",
+      "accessible": true,
+      "hub_license": "mit",
+      "gated": false,
+      "last_modified": "2026-03-23 10:18:13+00:00",
+      "card_mentions": [
+        "openai"
+      ],
+      "usable": true,
+      "skip_reason": null
+    },
+    "arc": {
+      "hf_id": "allenai/ai2_arc",
+      "expected_license": [
+        "cc-by-sa-4.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "grade-school science exam questions (Allen Institute for AI)",
+      "commercial": "allowed under CC BY-SA 4.0 (attribution, share-alike)",
+      "attribution": "AI2 Reasoning Challenge (ARC), Clark et al. 2018, Allen Institute for AI (CC BY-SA 4.0)",
+      "accessible": true,
+      "hub_license": "cc-by-sa-4.0",
+      "gated": false,
+      "last_modified": "2023-12-21 15:09:48+00:00",
+      "card_mentions": [],
+      "usable": true,
+      "skip_reason": null
+    },
+    "tatoeba": {
+      "source": "url",
+      "license_url": "https://tatoeba.org/en/terms_of_use",
+      "expected_license": [
+        "cc-by-2.0-fr"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "sentences and translations written by Tatoeba volunteers",
+      "commercial": "allowed under CC BY 2.0 FR (some sentences CC0)",
+      "attribution": "Tatoeba (https://tatoeba.org), sentence authors listed per sentence id, CC BY 2.0 FR",
+      "urls": {
+        "https://downloads.tatoeba.org/exports/per_language/kor/kor_sentences.tsv.bz2": {
+          "status": 200,
+          "bytes": 194742
+        },
+        "https://downloads.tatoeba.org/exports/links.tar.bz2": {
+          "status": 200,
+          "bytes": 151204706
+        }
+      },
+      "accessible": true,
+      "hub_license": "cc-by-2.0-fr",
+      "usable": true,
+      "skip_reason": null
+    },
+    "wiktionary": {
+      "source": "url",
+      "license_url": "https://kaikki.org/dictionary/",
+      "expected_license": [
+        "cc-by-sa-4.0"
+      ],
+      "use": "sft",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "English Wiktionary entries, extracted by kaikki.org (wiktextract, Tatu Ylonen)",
+      "commercial": "allowed under CC BY-SA 4.0 / GFDL (Wiktionary's dual license; share-alike)",
+      "attribution": "Wiktionary contributors (CC BY-SA 4.0, GFDL), via kaikki.org / wiktextract",
+      "urls": {
+        "https://kaikki.org/dictionary/Korean/kaikki.org-dictionary-Korean.jsonl": {
+          "status": 200,
+          "bytes": 207649961
+        }
+      },
+      "accessible": true,
+      "hub_license": "cc-by-sa-4.0",
+      "usable": true,
+      "skip_reason": null
+    },
+    "gutenberg": {
+      "source": "url",
+      "license_url": "https://www.gutenberg.org/policy/license.html",
+      "expected_license": [
+        "public-domain"
+      ],
+      "use": "pretrain",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "Project Gutenberg eBooks",
+      "commercial": "public domain: every author has a recorded death year of 1953 or earlier (life+70 everywhere, including Korea); Project Gutenberg header/footer (trademark license) removed",
+      "attribution": "Project Gutenberg (https://www.gutenberg.org); book ids, titles and authors in MANIFEST.json",
+      "urls": {
+        "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv": {
+          "status": 200,
+          "bytes": 21290329
+        }
+      },
+      "accessible": true,
+      "hub_license": "public-domain",
+      "usable": true,
+      "skip_reason": null
+    },
+    "python_tutorial": {
+      "source": "url",
+      "license_url": "https://docs.python.org/3/license.html",
+      "expected_license": [
+        "psf-2.0"
+      ],
+      "use": "pretrain",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "The Python Tutorial (CPython documentation, Doc/tutorial)",
+      "commercial": "allowed under the PSF License Agreement v2 (documentation text); code examples also 0BSD",
+      "attribution": "The Python Tutorial, Python Software Foundation (PSF License v2)",
+      "urls": {
+        "https://raw.githubusercontent.com/python/cpython/3.13/Doc/tutorial/introduction.rst": {
+          "status": 200,
+          "bytes": 18965
+        }
+      },
+      "accessible": true,
+      "hub_license": "psf-2.0",
+      "usable": true,
+      "skip_reason": null
+    },
+    "flores200": {
+      "source": "url",
+      "license_url": "https://github.com/facebookresearch/flores/tree/main/flores200",
+      "expected_license": [
+        "cc-by-sa-4.0"
+      ],
+      "use": "eval",
+      "profiles": [
+        "pi-ml"
+      ],
+      "original_source": "FLORES-200 (NLLB Team, Meta AI), professional translations of English Wikimedia sentences",
+      "commercial": "CC BY-SA 4.0",
+      "attribution": "FLORES-200, NLLB Team et al. 2022 (CC BY-SA 4.0)",
+      "urls": {
+        "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz": {
+          "status": 200,
+          "bytes": 25585843
+        }
+      },
+      "accessible": true,
+      "hub_license": "cc-by-sa-4.0",
+      "usable": true,
+      "skip_reason": null
+    }
+  },
+  "excluded": [
+    {
+      "name": "AI Hub conversation corpora",
+      "reason": "registration required; redistribution and model release terms restricted"
+    },
+    {
+      "name": "KorQuAD",
+      "reason": "CC BY-ND (no derivatives)"
+    },
+    {
+      "name": "Namuwiki dumps",
+      "reason": "CC BY-NC-SA (non-commercial); not used by default"
+    },
+    {
+      "name": "Translated Alpaca/ShareGPT style sets",
+      "reason": "outputs generated by commercial LLMs with terms that restrict training competing models, or unclear license"
+    },
+    {
+      "name": "nlpai-lab/kullm-v2 (Vicuna and Alpaca rows)",
+      "reason": "machine outputs of OpenAI models collected from ShareGPT; the Apache-2.0 card cannot grant rights the upstream terms do not; unclear, so excluded by default"
+    },
+    {
+      "name": "TinyStories (roneneldan/TinyStories)",
+      "reason": "stories generated by GPT-3.5/GPT-4 (dataset card); OpenAI's terms restrict using outputs to develop competing models, so the CDLA-Sharing label cannot settle training use. Same policy as the other LLM-output sets"
+    },
+    {
+      "name": "Tiny-Ko-Stories (psymon/Tiny-Ko-Stories) and derivatives (JosephLee/tiny-ko-stories-sft, -feedback)",
+      "reason": "CC BY 4.0, but the card says the stories were generated with Gemma 4 31B, GPT-5.5 and Claude Opus 4.7/4.8; commercial model outputs whose terms restrict training competing models: excluded by the same policy"
+    },
+    {
+      "name": "Korean TinyStories translations (g0ster/TinyStories-Korean, huggingno305/TinyStories-Korean, blueapple8259/TinyStories-korean-edu)",
+      "reason": "translations of GPT-generated TinyStories; the upstream restriction carries over"
+    },
+    {
+      "name": "TinyStoriesInstruct, KETI-NLP/kor_ai2_arc and other translated/derived benchmark copies",
+      "reason": "generation or translation method not documented; the originals are used instead where licensed"
+    },
+    {
+      "name": "HumanEval (openai/openai_humaneval)",
+      "reason": "an evaluation benchmark; kept out of training to avoid contaminating code evaluation"
+    },
+    {
+      "name": "APPS (codeparrot/apps), CodeContests (deepmind/code_contests)",
+      "reason": "competitive-programming problems scraped from contest sites (rights of the problem texts unclear) and far beyond what a 26M model can learn; MBPP and the Python tutorial cover basic programming"
+    },
+    {
+      "name": "bigcode/self-oss-instruct-sc2-exec-filter-50k",
+      "reason": "model-generated instructions/answers; left out to keep the code data human-written"
+    },
+    {
+      "name": "FLORES-200 for training",
+      "reason": "evaluation benchmark: used only for translation evaluation (eval-ml), never as training data"
+    }
+  ]
+}

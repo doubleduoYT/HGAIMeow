@@ -62,10 +62,10 @@ def detect_games(text: str):
     found = [game for game, patterns in GAME_ALIASES.items()
              if any(re.search(pattern, text, re.I) for pattern in patterns)]
     named_changed = bool(re.search(r"(?<![A-Za-z0-9])Changed(?![A-Za-z0-9])", text))
-    verb_changed = bool(re.search(r"\\bi\\s+changed\\b|\\bchanged\\s+(?:my|the|our|a|an)\\b", text, re.I))
-    game_context = bool(re.search(r"\\b(?:the\\s+game|game|puro|colin)\\b|게임|주인공", text, re.I))
+    verb_changed = bool(re.search(r"\bi\s+changed\b|\bchanged\s+(?:my|the|our|a|an)\b", text, re.I))
+    game_context = bool(re.search(r"\b(?:the\s+game|game|puro|colin)\b|게임|주인공", text, re.I))
     if ((named_changed and (not verb_changed or game_context)) or
-            (game_context and re.search(r"\\bchanged\\b", text, re.I))):
+            (game_context and re.search(r"\bchanged\b", text, re.I))):
         if "Changed" not in found:
             found.append("Changed")
     return found
@@ -107,7 +107,7 @@ def find_fact(question: str, *, facts_path: str = "game_facts_v13.json"):
         return None
     # Ignore intent mismatches that would confidently return the wrong fact.
     excluded=re.search(
-        r"성우|목소리|더빙|voice\s+actor|voice\s+of|발매일|출시일|release\s+date|price|가격|비용|나이|몇\s*살|생일|태어|\bage\b|\bbirthday\b|\bborn\b|"
+        r"성우|목소리|더빙|voice\s+actor|voice\s+of|발매일|출시일|release\s+date|price|가격|비용|나이|몇\s*살|생일|태어|\bage\b|how\s+old|\bbirthday\b|\bborn\b|"
         r"레벨\s*에디터.{0,18}(?:누가|만들|제작자|개발자)|level\s+editor.{0,28}(?:who|made|creator|developer)",
         question, re.I)
     # Mentioning a level editor is NOT evidence of who created that editor.
@@ -123,7 +123,7 @@ def find_fact(question: str, *, facts_path: str = "game_facts_v13.json"):
         # The presence of an item name alone does not prove that a generic
         # description answers a request for specific construction instructions.
         if (identifier == "redstone" and
-                re.search(r"회로도|회로\\s*설계|설치법|제작법|step.by.step|tutorial|wiring|배선", question, re.I)):
+                re.search(r"회로도|회로\s*설계|설치법|제작법|step.by.step|tutorial|wiring|배선", question, re.I)):
             continue
         item=registry.get((game,identifier))
         if item:return item

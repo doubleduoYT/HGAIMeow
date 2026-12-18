@@ -1,0 +1,981 @@
+{
+  "search": {
+    "TinyStories": [
+      "roneneldan/TinyStories",
+      "touati-kamel/TinyStories-Algerian-Darija",
+      "roneneldan/TinyStoriesInstruct",
+      "Seungho702/Cultural-TinyStories-EN-ES",
+      "noanabeshima/TinyStoriesV2",
+      "152334H/tinystories",
+      "g0ster/TinyStories-Korean",
+      "micmacfree/tinystories-camfranglish"
+    ],
+    "Tiny-Ko-Stories": [
+      "psymon/Tiny-Ko-Stories",
+      "JosephLee/tiny-ko-stories-sft",
+      "JosephLee/tiny-ko-stories-feedback"
+    ],
+    "TinyStories Korean": [
+      "g0ster/TinyStories-Korean",
+      "huggingno305/TinyStories-Korean",
+      "blueapple8259/TinyStories-korean-edu"
+    ],
+    "tiny ko stories": [
+      "psymon/Tiny-Ko-Stories",
+      "JosephLee/tiny-ko-stories-sft",
+      "JosephLee/tiny-ko-stories-feedback"
+    ],
+    "gsm8k": [
+      "openai/gsm8k",
+      "ellamind/gsm8k-platinum-multilingual",
+      "madrylab/gsm8k-platinum",
+      "LazyAGI/GSM8K_Deepseek_R1_Distill-Data-7148",
+      "Eurolingua/gsm8kx",
+      "N8Programs/gsm8k-r1",
+      "verl-team/gsm8k-v0.4.1",
+      "lorn666/maxrl_smollm2_360m_gsm8k_rollouts_topk32"
+    ],
+    "ai2_arc": [
+      "allenai/ai2_arc",
+      "jiyounglee0523/TransEnV_ai2_arc",
+      "ai4bharat/ai2_arc-hi",
+      "marlosb/ai2_arc-pt",
+      "KETI-NLP/kor_ai2_arc",
+      "RiTA-nlp/ai2_arc_ita",
+      "marcov/ai2_arc_ARC-Easy_promptsource",
+      "jeggers/ai2_arc_easy_formatted"
+    ],
+    "tatoeba": [
+      "Helsinki-NLP/tatoeba_mt",
+      "ZomiLearner/English-Zomi-OPUS_Tatoeba_v20230412",
+      "Helsinki-NLP/tatoeba",
+      "michal-stefanik/tatoeba_mt_ces-x",
+      "mteb/tatoeba-bitext-mining",
+      "sentence-transformers/parallel-sentences-tatoeba",
+      "SevenAIGmbH/tatoeba_mt_parquet",
+      "wecover/OPUS_Tatoeba"
+    ],
+    "flores": [
+      "openlanguagedata/flores_plus",
+      "mteb/FloresBitextMining",
+      "facebook/flores",
+      "severo/flores_101",
+      "yileitu/DCO_FLORES101_ALL_MODELS_EVAL_RESULTS",
+      "facebook/2M-Flores-ASL",
+      "gsarti/flores_101",
+      "mteb/flores"
+    ],
+    "flores_plus": [
+      "openlanguagedata/flores_plus",
+      "alexei-v-ivanov-amd/flores_plus",
+      "darkaIO/flores-plus-translation-eval",
+      "seanpoyner/flores-plus-layer-agnosticism",
+      "israel/flores_plus",
+      "locailabs/flores_plus",
+      "AdleBenSalem/flores-plus-doc-level",
+      "HiTZ/flores_plus_gender"
+    ],
+    "wiktionary": [
+      "Reza2kn/wiktionary-ipa-audio-en",
+      "jake-anto/wiktionary",
+      "cluesurf/wiktionary-english",
+      "shb777/wiktionary-en",
+      "cstr/en-wiktionary-extracted",
+      "akpsahan/wiktionary",
+      "MichaelR207/wiktionary_pronunciations-final",
+      "cstr/en-wiktionary-extracted-all"
+    ],
+    "gutenberg": [
+      "sedthh/gutenberg_english",
+      "manu/project_gutenberg",
+      "common-pile/project_gutenberg",
+      "common-pile/project_gutenberg_filtered",
+      "open-llm-leaderboard/Triangle104__Pans_Gutenbergum_V0.2-details",
+      "SaylorTwift/the_pile_books3_minus_gutenberg",
+      "ChristophSchuhmann/1-sentence-level-gutenberg-en_arxiv_pubmed_soda",
+      "argilla/gutenberg_spacy-ner"
+    ],
+    "mbpp": [
+      "google-research-datasets/mbpp",
+      "evalplus/mbppplus",
+      "ellamind/mbpp-multilingual",
+      "allenai/multilingual_mbpp",
+      "lmarena-ai/PPE-MBPP-Plus-Best-of-K",
+      "Muennighoff/mbpp",
+      "RL-Forgetting-Experiments-3/mbpp-code-rl-artifacts",
+      "redwoodresearch/mbpp_extended"
+    ],
+    "python code exercises": [
+      "anubrag/Python-CodeExercises-Evol"
+    ]
+  },
+  "datasets": {
+    "Helsinki-NLP/tatoeba": {
+      "license": [
+        "cc-by-2.0"
+      ],
+      "gated": false,
+      "downloads": 5856,
+      "tags": [
+        "language:ab",
+        "language:acm",
+        "language:ady",
+        "language:af",
+        "language:afb",
+        "language:afh",
+        "language:aii",
+        "language:ain",
+        "language:ajp",
+        "language:akl",
+        "language:aln",
+        "language:am",
+        "language:an",
+        "language:ang",
+        "language:aoz",
+        "language:apc",
+        "language:ar",
+        "language:arq",
+        "language:ary",
+        "language:arz"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "tatoeba.py"
+      ],
+      "card_mentions": [],
+      "card_lines": [
+        "source_datasets:",
+        "translation:",
+        "translation:",
+        "translation:",
+        "translation:",
+        "translation:",
+        "Tatoeba is a collection of sentences and translations.",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "### Licensing Information"
+      ]
+    },
+    "Helsinki-NLP/tatoeba_mt": {
+      "license": [
+        "cc-by-2.0"
+      ],
+      "gated": "auto",
+      "downloads": 14906,
+      "tags": [
+        "language:acm",
+        "language:afb",
+        "language:afr",
+        "language:ain",
+        "language:aln",
+        "language:apc",
+        "language:ara",
+        "language:arq",
+        "language:ary",
+        "language:arz",
+        "language:asm",
+        "language:avk",
+        "language:awa",
+        "language:ayl",
+        "language:aze",
+        "language:bel",
+        "language:ben",
+        "language:ber",
+        "language:bjn",
+        "language:bos"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/dev/tatoeba-dev.acm-eng.tsv",
+        "data/dev/tatoeba-dev.afb-deu.tsv",
+        "data/dev/tatoeba-dev.afb-eng.tsv",
+        "data/dev/tatoeba-dev.afr-eng.tsv",
+        "data/dev/tatoeba-dev.apc-deu.tsv",
+        "data/dev/tatoeba-dev.apc-eng.tsv",
+        "data/dev/tatoeba-dev.apc-spa.tsv",
+        "data/dev/tatoeba-dev.ara-ber_Latn.tsv",
+        "data/dev/tatoeba-dev.ara-ber_Tfng.tsv",
+        "data/dev/tatoeba-dev.ara-deu.tsv",
+        "data/dev/tatoeba-dev.ara-eng.tsv",
+        "data/dev/tatoeba-dev.ara-epo.tsv",
+        "data/dev/tatoeba-dev.ara-fra.tsv",
+        "data/dev/tatoeba-dev.ara-heb.tsv",
+        "data/dev/tatoeba-dev.ara-lad.tsv",
+        "data/dev/tatoeba-dev.ara-lad_Latn.tsv",
+        "data/dev/tatoeba-dev.ara-rus.tsv",
+        "data/dev/tatoeba-dev.ara-spa.tsv",
+        "data/dev/tatoeba-dev.ara-tur.tsv",
+        "data/dev/tatoeba-dev.ara-yid.tsv",
+        "data/dev/tatoeba-dev.arq-ber_Latn.tsv",
+        "data/dev/tatoeba-dev.arq-deu.tsv",
+        "data/dev/tatoeba-dev.arq-eng.tsv"
+      ],
+      "card_mentions": [
+        "machine translation",
+        "translated"
+      ],
+      "card_lines": [
+        "pretty_name: The Tatoeba Translation Challenge",
+        "source_datasets:",
+        "# Dataset Card for The Tatoeba Translation Challenge",
+        "The Tatoeba Translation Challenge is a multilingual data set of machine translation benchmarks derived from user-contributed translations collected by [Tatoeba.org](https://tatoeba.org/) and provided as parallel corpus from [OPUS](https://o",
+        "The translation task is described in detail in the [Tatoeba-Challenge repository](https://github.com/Helsinki-NLP/Tatoeba-Challenge) and covers various sub-tasks with different data coverage and resources. [Training data](https://github.com",
+        "Data instances are given as translation units in TAB-separated files with four columns: source and target language ISO-639-3 codes, source language text and target language text. Note that we do not imply a translation direction and conside",
+        "Test and development data sets are disjoint with respect to sentence pairs but may include overlaps in individual source or target language sentences. Development data should not be used in training directly. The goal of the data splits is ",
+        "### Source Data",
+        "The Tatoeba data sets are collected from user-contributed translations submitted to [Tatoeba.org](https://tatoeba.org/) and compiled into a multi-parallel corpus in [OPUS](https://opus.nlpl.eu/Tatoeba.php). The test and development sets are",
+        "#### Who are the source language producers?",
+        "The data sets come from [Tatoeba.org](https://tatoeba.org/), which provides a large database of sentences and their translations into a wide varity of languages. Its content is constantly growing as a result of voluntary contributions of th",
+        "The original project was founded by Trang Ho in 2006, hosted on Sourceforge under the codename of multilangdict."
+      ]
+    },
+    "JosephLee/tiny-ko-stories-feedback": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 21,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:n<1K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train.parquet"
+      ],
+      "card_mentions": [
+        "llm"
+      ],
+      "card_lines": []
+    },
+    "JosephLee/tiny-ko-stories-sft": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 42,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train-00000-of-00001.parquet",
+        "data/validation-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "llm"
+      ],
+      "card_lines": [
+        "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))를 가공한 것입니다."
+      ]
+    },
+    "allenai/ai2_arc": {
+      "license": [
+        "cc-by-sa-4.0"
+      ],
+      "gated": false,
+      "downloads": 681546,
+      "tags": [
+        "language:en",
+        "license:cc-by-sa-4.0",
+        "size_categories:1K<n<10K"
+      ],
+      "files": [
+        ".gitattributes",
+        "ARC-Challenge/test-00000-of-00001.parquet",
+        "ARC-Challenge/train-00000-of-00001.parquet",
+        "ARC-Challenge/validation-00000-of-00001.parquet",
+        "ARC-Easy/test-00000-of-00001.parquet",
+        "ARC-Easy/train-00000-of-00001.parquet",
+        "ARC-Easy/validation-00000-of-00001.parquet",
+        "README.md"
+      ],
+      "card_mentions": [
+        "generated"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "\"text\": [\"Shady areas increased.\", \"Food sources increased.\", \"Oxygen levels increased.\", \"Available water increased.\"]",
+        "\"text\": [\"Shady areas increased.\", \"Food sources increased.\", \"Oxygen levels increased.\", \"Available water increased.\"]",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "### Licensing Information"
+      ]
+    },
+    "bigcode/self-oss-instruct-sc2-exec-filter-50k": {
+      "license": "odc-by",
+      "gated": false,
+      "downloads": 48180,
+      "tags": [
+        "license:odc-by",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "generated"
+      ],
+      "card_lines": []
+    },
+    "blueapple8259/TinyStories-korean-edu": {
+      "license": "cdla-sharing-1.0",
+      "gated": false,
+      "downloads": 31,
+      "tags": [
+        "language:ko",
+        "license:cdla-sharing-1.0",
+        "size_categories:100K<n<1M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data.json"
+      ],
+      "card_mentions": [],
+      "card_lines": []
+    },
+    "codeparrot/apps": {
+      "license": [
+        "mit"
+      ],
+      "gated": false,
+      "downloads": 42549,
+      "tags": [
+        "language:code",
+        "license:mit"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "apps.py",
+        "test.jsonl",
+        "train.jsonl"
+      ],
+      "card_mentions": [
+        "generated"
+      ],
+      "card_lines": [
+        "source_datasets: []",
+        "[APPS](https://arxiv.org/abs/2105.09938) is a benchmark for code generation with 10000 problems. It can be used to evaluate the ability of language models to generate code from natural language specifications.",
+        "Each sample consists of a programming problem formulation in English, some ground truth Python solutions, test cases that are defined by their inputs and outputs and function name if provided, as well as some metadata regarding the difficul",
+        "|url|string|url of the source of the problem|",
+        "In [AlphaCode](https://arxiv.org/pdf/2203.07814v1.pdf) the authors found that this dataset can generate many false positives during evaluation, where incorrect submissions are marked as correct due to lack of test coverage."
+      ]
+    },
+    "deepmind/code_contests": {
+      "license": [
+        "cc-by-4.0"
+      ],
+      "gated": false,
+      "downloads": 107920,
+      "tags": [
+        "language:en",
+        "license:cc-by-4.0",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/test-00000-of-00001-9c49eeff30aacaa8.parquet",
+        "data/train-00000-of-00039-e991a271dbfa9925.parquet",
+        "data/train-00001-of-00039-e092fe56fda18715.parquet",
+        "data/train-00002-of-00039-9cea23812e920e41.parquet",
+        "data/train-00003-of-00039-e3822fccad6e083a.parquet",
+        "data/train-00004-of-00039-cefe355b4667b27e.parquet",
+        "data/train-00005-of-00039-b7580d2d846c2136.parquet",
+        "data/train-00006-of-00039-65184bb9f7d61fde.parquet",
+        "data/train-00007-of-00039-05785de21e8b8429.parquet",
+        "data/train-00008-of-00039-7246e6b7423b404f.parquet",
+        "data/train-00009-of-00039-b8c920f6629b57b2.parquet",
+        "data/train-00010-of-00039-6de28ba20654f69b.parquet",
+        "data/train-00011-of-00039-5de236be5188959d.parquet",
+        "data/train-00012-of-00039-da9476a39a1bdbb7.parquet",
+        "data/train-00013-of-00039-30b8c3829ee3b962.parquet",
+        "data/train-00014-of-00039-dc3ebb07a3cba8e4.parquet",
+        "data/train-00015-of-00039-19ccd7331d695677.parquet",
+        "data/train-00016-of-00039-bf38b0908b322307.parquet",
+        "data/train-00017-of-00039-ae5533a2f822e6ef.parquet",
+        "data/train-00018-of-00039-8c793837880f5507.parquet",
+        "data/train-00019-of-00039-d688fad5ee604390.parquet",
+        "data/train-00020-of-00039-5d59387098675b73.parquet",
+        "data/train-00021-of-00039-b257bf03d6876780.parquet"
+      ],
+      "card_mentions": [
+        "generated",
+        "translated"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "It consists of programming problems, from a variety of sources:",
+        "Site        | URL                         | Source",
+        "'generated_tests': {'input': ['7 11 10 5\\n'",
+        "'source': 2,",
+        "'is_description_translated': False,",
+        "'untranslated_description': '',",
+        "> Models pre-trained on GitHub can generate good code and solve simple programming problems, but",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "Same as the source data creators.",
+        "### Licensing Information"
+      ]
+    },
+    "facebook/flores": {
+      "license": [
+        "cc-by-sa-4.0"
+      ],
+      "gated": "auto",
+      "downloads": 9944,
+      "tags": [
+        "language:ace",
+        "language:acm",
+        "language:acq",
+        "language:aeb",
+        "language:af",
+        "language:ajp",
+        "language:ak",
+        "language:als",
+        "language:am",
+        "language:apc",
+        "language:ar",
+        "language:ars",
+        "language:ary",
+        "language:arz",
+        "language:as",
+        "language:ast",
+        "language:awa",
+        "language:ayr",
+        "language:azb",
+        "language:azj"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/all/dev-00000-of-00001.parquet",
+        "data/all/devtest-00000-of-00001.parquet",
+        "data/language/ace_Arab/dev-00000-of-00001.parquet",
+        "data/language/ace_Arab/devtest-00000-of-00001.parquet",
+        "data/language/ace_Latn/dev-00000-of-00001.parquet",
+        "data/language/ace_Latn/devtest-00000-of-00001.parquet",
+        "data/language/acm_Arab/dev-00000-of-00001.parquet",
+        "data/language/acm_Arab/devtest-00000-of-00001.parquet",
+        "data/language/acq_Arab/dev-00000-of-00001.parquet",
+        "data/language/acq_Arab/devtest-00000-of-00001.parquet",
+        "data/language/aeb_Arab/dev-00000-of-00001.parquet",
+        "data/language/aeb_Arab/devtest-00000-of-00001.parquet",
+        "data/language/afr_Latn/dev-00000-of-00001.parquet",
+        "data/language/afr_Latn/devtest-00000-of-00001.parquet",
+        "data/language/ajp_Arab/dev-00000-of-00001.parquet",
+        "data/language/ajp_Arab/devtest-00000-of-00001.parquet",
+        "data/language/aka_Latn/dev-00000-of-00001.parquet",
+        "data/language/aka_Latn/devtest-00000-of-00001.parquet",
+        "data/language/als_Latn/dev-00000-of-00001.parquet",
+        "data/language/als_Latn/devtest-00000-of-00001.parquet",
+        "data/language/amh_Ethi/dev-00000-of-00001.parquet",
+        "data/language/amh_Ethi/devtest-00000-of-00001.parquet",
+        "data/language/apc_Arab/dev-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "generated",
+        "machine translation",
+        "translated"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "FLORES is a benchmark dataset for machine translation between English and low-resource languages.",
+        "more specialized professional translations, the verification process became more complex.",
+        "This required modifications to the translation workflow. FLORES-200 has several languages",
+        "which were not translated from English. Specifically, several languages were translated",
+        "includes two script alternatives for four languages. FLORES-200 consists of translations",
+        "**Disclaimer**: *The Flores-200 dataset is hosted by the Facebook and licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/).",
+        "#### Multilingual Machine Translation",
+        "Refer to the [Dynabench leaderboard](https://dynabench.org/flores/Flores%20MT%20Evaluation%20(FULL)) for additional details on model evaluation on FLORES-101 in the context of the WMT2021 shared task on [Large-Scale Multilingual Machine Tra",
+        "Please refer to the original article [No Language Left Behind: Scaling Human-Centered Machine Translation](https://arxiv.org/abs/2207.04672) for additional information on dataset creation.",
+        "### Licensing Information",
+        "Licensed with Creative Commons Attribution Share Alike 4.0. License available [here](https://creativecommons.org/licenses/by-sa/4.0/)."
+      ]
+    },
+    "g0ster/TinyStories-Korean": {
+      "license": "mit",
+      "gated": false,
+      "downloads": 1084,
+      "tags": [
+        "language:ko",
+        "language:en",
+        "license:mit",
+        "size_categories:10M<n<100M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "TinyStories-Korean-train.txt",
+        "TinyStories-Korean-valid.txt"
+      ],
+      "card_mentions": [
+        "translated"
+      ],
+      "card_lines": [
+        "This dataset is a translated version of [roneneldan](https://huggingface.co/roneneldan)'s [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset.",
+        "to translate, and I changed it back to a txt file.",
+        "title={TinyStories Korean translations},"
+      ]
+    },
+    "google-research-datasets/mbpp": {
+      "license": [
+        "cc-by-4.0"
+      ],
+      "gated": false,
+      "downloads": 485179,
+      "tags": [
+        "language:en",
+        "license:cc-by-4.0",
+        "size_categories:1K<n<10K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "full/prompt-00000-of-00001.parquet",
+        "full/test-00000-of-00001.parquet",
+        "full/train-00000-of-00001.parquet",
+        "full/validation-00000-of-00001.parquet",
+        "sanitized/prompt-00000-of-00001.parquet",
+        "sanitized/test-00000-of-00001.parquet",
+        "sanitized/train-00000-of-00001.parquet",
+        "sanitized/validation-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "generated"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "The benchmark consists of around 1,000 crowd-sourced Python programming problems, designed to be solvable by entry level programmers, covering programming fundamentals, standard library functionality, and so on. Each problem consists of a t",
+        "This dataset is used to evaluate code generations.",
+        "features: ['source_file', 'task_id', 'prompt', 'code', 'test_imports', 'test_list'],",
+        "'source_file': 'Benchmark Questions Verification V2.ipynb',",
+        "In order to evaluate code generation functions a set of simple programming tasks as well as solutions is necessary which this dataset provides.",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "Make sure you execute generated Python code in a safe environment when evauating against this dataset as generated code could be harmful.",
+        "With this dataset code generating models can be better evaluated which leads to fewer issues introduced when using such models.",
+        "### Licensing Information"
+      ]
+    },
+    "huggingno305/TinyStories-Korean": {
+      "license": "mit",
+      "gated": false,
+      "downloads": 60,
+      "tags": [
+        "language:ko",
+        "language:en",
+        "license:mit",
+        "size_categories:10M<n<100M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "TinyStories-Korean-train.txt",
+        "TinyStories-Korean-valid.txt"
+      ],
+      "card_mentions": [
+        "translated"
+      ],
+      "card_lines": [
+        "This dataset is a translated version of [roneneldan](https://huggingface.co/roneneldan)'s [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset.",
+        "to translate, and I changed it back to a txt file.",
+        "title={TinyStories Korean translations},"
+      ]
+    },
+    "kaist-ai/tiny-ko-stories": {
+      "error": "RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1fa61d-74f8e6b07d611d4a45e8164d;f6116209-2a8f-439c-aa01-b3cba0628a22)\n\nRepository Not Found for url: https://huggingface.co/api/datasets/kaist-ai/tiny-ko-storie"
+    },
+    "manu/project_gutenberg": {
+      "license": null,
+      "gated": false,
+      "downloads": 30125,
+      "tags": [
+        "language:fr",
+        "language:en",
+        "language:zh",
+        "language:pt",
+        "language:pl",
+        "language:nl",
+        "language:ru",
+        "language:sv",
+        "language:it",
+        "language:de",
+        "language:es",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/de-00000-of-00003-f8e581c008ccc7f2.parquet",
+        "data/de-00001-of-00003-44c9c3b458e2eef3.parquet",
+        "data/de-00002-of-00003-084edb3f286e612c.parquet",
+        "data/en-00000-of-00052-7cda8f63c262acf8.parquet",
+        "data/en-00001-of-00052-5c2b3fd5e60f0124.parquet",
+        "data/en-00002-of-00052-835bd07d97f52cbd.parquet",
+        "data/en-00003-of-00052-3827386b583e4d76.parquet",
+        "data/en-00004-of-00052-a2f24c4fe858fe0f.parquet",
+        "data/en-00005-of-00052-2a13fc98474cabed.parquet",
+        "data/en-00006-of-00052-81d2618caede0093.parquet",
+        "data/en-00007-of-00052-de0de442f370b789.parquet",
+        "data/en-00008-of-00052-a83055e8ef415c07.parquet",
+        "data/en-00009-of-00052-f2f126633fa25668.parquet",
+        "data/en-00010-of-00052-2226b3722aa696eb.parquet",
+        "data/en-00011-of-00052-6c9ae05ed451701f.parquet",
+        "data/en-00012-of-00052-2de5b14941be3266.parquet",
+        "data/en-00013-of-00052-a66a5e317603bb21.parquet",
+        "data/en-00014-of-00052-e976ff9fa7c0a4c2.parquet",
+        "data/en-00015-of-00052-9a9fd49be8a70a6c.parquet",
+        "data/en-00016-of-00052-5006e8c00e35ad72.parquet",
+        "data/en-00017-of-00052-c37121d3035604a6.parquet",
+        "data/en-00018-of-00052-76fc57ebfaac39a2.parquet",
+        "data/en-00019-of-00052-05068b06d8a4ffb7.parquet"
+      ],
+      "card_mentions": [],
+      "card_lines": [
+        "### License",
+        "Full license is available here:",
+        "https://www.gutenberg.org/policy/license.html",
+        "For nearly all uses, in nearly all parts of the world, the opening words of all of our eBooks apply: This eBook is for the use of anyone anywhere in the United States and most other parts of the world at no cost and with almost no restricti",
+        "If you don’t agree with any of the above mentioned restrictions, you may not use the Project Gutenberg trademark. You may still distribute the ebooks if you strip the Project Gutenberg license and all references to Project Gutenberg."
+      ]
+    },
+    "openai/gsm8k": {
+      "license": [
+        "mit"
+      ],
+      "gated": false,
+      "downloads": 1788802,
+      "tags": [
+        "language:en",
+        "license:mit",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "eval.yaml",
+        "main/test-00000-of-00001.parquet",
+        "main/train-00000-of-00001.parquet",
+        "socratic/test-00000-of-00001.parquet",
+        "socratic/train-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "llm",
+        "openai"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "### Licensing Information",
+        "The GSM8K dataset is licensed under the [MIT License](https://opensource.org/licenses/MIT)."
+      ]
+    },
+    "openai/openai_humaneval": {
+      "license": [
+        "mit"
+      ],
+      "gated": false,
+      "downloads": 325432,
+      "tags": [
+        "language:en",
+        "license:mit",
+        "size_categories:n<1K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "openai_humaneval/test-00000-of-00001.parquet"
+      ],
+      "card_mentions": [
+        "generated",
+        "openai"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "The HumanEval dataset released by OpenAI includes 164 programming problems with a function sig- nature, docstring, body, and several unit tests. They were handwritten to ensure not to be included in the training set of code generation model",
+        "Since code generation models are often trained on dumps of GitHub a dataset not included in the dump was necessary to properly evaluate the model. However, since this dataset was published on GitHub it is likely to be included in future dum",
+        "### Source Data",
+        "#### Who are the source language producers?",
+        "Make sure you execute generated Python code in a safe environment when evauating against this dataset as generated code could be harmful.",
+        "With this dataset code generating models can be better evaluated which leads to fewer issues introduced when using such models.",
+        "### Licensing Information",
+        "MIT License"
+      ]
+    },
+    "openlanguagedata/flores_plus": {
+      "license": [
+        "cc-by-sa-4.0"
+      ],
+      "gated": "auto",
+      "downloads": 35940,
+      "tags": [
+        "language:ace",
+        "language:acm",
+        "language:acq",
+        "language:aeb",
+        "language:af",
+        "language:ajp",
+        "language:ak",
+        "language:als",
+        "language:am",
+        "language:apc",
+        "language:apd",
+        "language:ar",
+        "language:ars",
+        "language:ary",
+        "language:arz",
+        "language:as",
+        "language:ast",
+        "language:awa",
+        "language:ayr",
+        "language:azb"
+      ],
+      "files": [
+        ".gitattributes",
+        ".gitignore",
+        "CHANGELOG.md",
+        "DCO",
+        "README.md",
+        "bibliography.bib",
+        "convert_parquet_to_jsonl.py",
+        "dataset_cards/apd_Arab.md",
+        "dataset_cards/arg_Latn.md",
+        "dataset_cards/ast_Latn.md",
+        "dataset_cards/cat_Latn_vale1252.md",
+        "dataset_cards/ccp_Cakm.md",
+        "dataset_cards/chv_Cyrl.md",
+        "dataset_cards/cmn_Hans.md",
+        "dataset_cards/cmn_Hant.md",
+        "dataset_cards/dar_Cyrl.md",
+        "dataset_cards/fil_Latn.md",
+        "dataset_cards/frp_Latn.md",
+        "dataset_cards/kaa_Latn.md",
+        "dataset_cards/khk_Mong.md",
+        "dataset_cards/kjh_Cyrl.md",
+        "dataset_cards/lij_Latn.md",
+        "dataset_cards/lld_Latn.md",
+        "dataset_cards/lld_Latn_gard1241.md",
+        "dataset_cards/lmo_Latn_east2276.md"
+      ],
+      "card_mentions": [
+        "generated",
+        "machine translation"
+      ],
+      "card_lines": [
+        "source_datasets:",
+        "# all configs below were generated automatically based on the filenames of the dataset contents",
+        "FLORES+ is an evaluation benchmark dataset for multilingual machine translation.",
+        "FLORES+ is a multilingual machine translation benchmark released under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This dataset was originally released by FAIR researchers at Meta under the name FLORES. Further informat",
+        "The data consists of translations primarily from English into over 200 language varieties. The original English sentences were sampled in equal amounts from [Wikinews](https://en.wikinews.org/) (an international news source), [Wikijunior](h",
+        "FLORES+ is based on FLORES-200, described in the paper [Scaling neural machine translation to 200 languages](https://www.nature.com/articles/s41586-024-07335-x).",
+        "FLORES+ is intended to be used to evaluate multilingual NLP applications like machine translation. It should not be used as training data.",
+        "After contributing new translations or modifying existing ones, you can check that the data format is OK.",
+        "If any of them fails, please inspect the translations, following the hints in the test output."
+      ]
+    },
+    "psymon/Tiny-Ko-Stories": {
+      "license": "cc-by-4.0",
+      "gated": false,
+      "downloads": 757,
+      "tags": [
+        "language:ko",
+        "license:cc-by-4.0",
+        "size_categories:1M<n<10M"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train.jsonl"
+      ],
+      "card_mentions": [
+        "synthetic",
+        "translated"
+      ],
+      "card_lines": [
+        "최종 공개본은 여러 모델과 여러 단계의 품질 점검을 거쳐 만들었습니다. 주요 생성 모델은 Gemma 4 31B, GPT-5.5, Claude Opus 4.7/4.8입니다.",
+        "A translated dataset was not enough for that question. To study Korean names, sentence rhythm, mimetic and ideophonic words, color expressions, and small story structures, we needed stories written in Korean from the start. Tiny-Ko-Stories ",
+        "| License | CC BY 4.0 |",
+        "## Generation Direction",
+        "## Generation Models",
+        "The final release was produced through multiple models and quality review passes. The main generation models were Gemma 4 31B, GPT-5.5, and Claude Opus 4.7/4.8.",
+        "The public file contains only the story `text`. It does not include internal generation metadata.",
+        "## License",
+        "The dataset is released under the **Creative Commons Attribution 4.0 International (CC BY 4.0)** license. You may freely use it in any form, but please provide visible attribution to **Tiny-Ko-Stories**."
+      ]
+    },
+    "roneneldan/TinyStories": {
+      "license": "cdla-sharing-1.0",
+      "gated": false,
+      "downloads": 377773,
+      "tags": [
+        "language:en",
+        "license:cdla-sharing-1.0",
+        "size_categories:1M<n<10M"
+      ],
+      "files": [
+        ".gitattributes",
+        "Evaluation prompts.yaml",
+        "MLP_input_output.npy",
+        "README.md",
+        "TinyStories-train.txt",
+        "TinyStories-valid.txt",
+        "TinyStoriesV2-GPT4-train.txt",
+        "TinyStoriesV2-GPT4-valid.txt",
+        "TinyStories_all_data.tar.gz",
+        "data/train-00000-of-00004-2d5a1467fff1081b.parquet",
+        "data/train-00001-of-00004-5852b56a2bd28fd9.parquet",
+        "data/train-00002-of-00004-a26307300439e943.parquet",
+        "data/train-00003-of-00004-d243063613e5a057.parquet",
+        "data/validation-00000-of-00001-869c898b519ad725.parquet"
+      ],
+      "card_mentions": [
+        "generated",
+        "gpt-3.5",
+        "gpt-4",
+        "gpt4",
+        "synthetic"
+      ],
+      "card_lines": [
+        "Dataset containing synthetically generated (by GPT-3.5 and GPT-4) short stories that only use a small vocabulary.",
+        "Additional resources:",
+        "TinyStoriesV2-GPT4-train.txt - Is a new version of the dataset that is based on generations by GPT-4 only (the original dataset also has generations by GPT-3.5 which are of lesser quality). It contains all the examples in TinyStories.txt wh"
+      ]
+    },
+    "sedthh/gutenberg_english": {
+      "license": "mit",
+      "gated": false,
+      "downloads": 38705,
+      "tags": [
+        "language:en",
+        "license:mit",
+        "size_categories:10K<n<100K"
+      ],
+      "files": [
+        ".gitattributes",
+        "README.md",
+        "data/train-00000-of-00037-f5fce855b93d2d02.parquet",
+        "data/train-00001-of-00037-9f227d74fc154ce9.parquet",
+        "data/train-00002-of-00037-bea1b37be317e1da.parquet",
+        "data/train-00003-of-00037-04e66b9f8137658b.parquet",
+        "data/train-00004-of-00037-f6c07110175b63c4.parquet",
+        "data/train-00005-of-00037-ba4d58fedca00030.parquet",
+        "data/train-00006-of-00037-7b789f01c0c22b60.parquet",
+        "data/train-00007-of-00037-6bbe2fa08aa33167.parquet",
+        "data/train-00008-of-00037-033888fa3848dd16.parquet",
+        "data/train-00009-of-00037-8b793451f276e572.parquet",
+        "data/train-00010-of-00037-316f04ddc46599fe.parquet",
+        "data/train-00011-of-00037-099dbd5b328cdaf9.parquet",
+        "data/train-00012-of-00037-4f4740996a047290.parquet",
+        "data/train-00013-of-00037-db4f861f78cdda53.parquet",
+        "data/train-00014-of-00037-be958e077450074e.parquet",
+        "data/train-00015-of-00037-3e422fddf4a02b68.parquet",
+        "data/train-00016-of-00037-45b3a0df26130cfb.parquet",
+        "data/train-00017-of-00037-116da6a2fc3d46d8.parquet",
+        "data/train-00018-of-00037-3669e1517089c76d.parquet",
+        "data/train-00019-of-00037-8b2f1a8fec0a2108.parquet",
+        "data/train-00020-of-00037-3d99168fa7b0edf8.parquet",
+        "data/train-00021-of-00037-8ab80417e78ceb52.parquet",
+        "data/train-00022-of-00037-0944fc61fb4ac30c.parquet"
+      ],
+      "card_mentions": [
+        "generated"
+      ],
+      "card_lines": [
+        "## Source data",
+        "**How was the data generated?**",
+        "re-use it under the terms of the Project Gutenberg License included with this"
+      ]
+    }
+  },
+  "urls": {
+    "tatoeba_sentences": {
+      "url": "https://downloads.tatoeba.org/exports/sentences.tar.bz2",
+      "status": 200,
+      "bytes": 220517068,
+      "type": "application/octet-stream"
+    },
+    "tatoeba_links": {
+      "url": "https://downloads.tatoeba.org/exports/links.tar.bz2",
+      "status": 200,
+      "bytes": 151204706,
+      "type": "application/octet-stream"
+    },
+    "tatoeba_kor": {
+      "url": "https://downloads.tatoeba.org/exports/per_language/kor/kor_sentences.tsv.bz2",
+      "status": 200,
+      "bytes": 194742,
+      "type": "application/octet-stream"
+    },
+    "tatoeba_licenses": {
+      "url": "https://downloads.tatoeba.org/exports/sentences_CC0.tar.bz2",
+      "status": 200,
+      "bytes": 7965115,
+      "type": "application/octet-stream"
+    },
+    "flores200_tarball": {
+      "url": "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz",
+      "status": 200,
+      "bytes": 25585843,
+      "type": "application/x-tar"
+    },
+    "kaikki_korean": {
+      "url": "https://kaikki.org/dictionary/Korean/kaikki.org-dictionary-Korean.jsonl",
+      "status": 200,
+      "bytes": 207649961,
+      "type": "application/octet-stream"
+    },
+    "kaikki_japanese": {
+      "url": "https://kaikki.org/dictionary/Japanese/kaikki.org-dictionary-Japanese.jsonl",
+      "status": 200,
+      "bytes": 387569265,
+      "type": "application/octet-stream"
+    },
+    "wiktionary_dump_ko": {
+      "url": "https://dumps.wikimedia.org/kowiktionary/latest/kowiktionary-latest-pages-articles.xml.bz2",
+      "status": 200,
+      "bytes": 49613004,
+      "type": "application/octet-stream"
+    },
+    "gutenberg_catalog": {
+      "url": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv",
+      "status": 200,
+      "bytes": 21290329,
+      "type": "text/csv"
+    },
+    "gutenberg_sample_book": {
+      "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+      "status": 200,
+      "bytes": 772386,
+      "type": "text/plain; charset=utf-8"
+    },
+    "python_docs_text": {
+      "url": "https://docs.python.org/3/archives/python-3.13-docs-text.zip",
+      "error": "HTTPError: HTTP Error 404: Not Found"
+    },
+    "python_docs_text_314": {
+      "url": "https://docs.python.org/3/archives/python-3.14-docs-text.zip",
+      "error": "HTTPError: HTTP Error 404: Not Found"
+    },
+    "python_docs_archives": {
+      "url": "https://docs.python.org/3/download.html",
+      "status": 200,
+      "bytes": 11476,
+      "type": "text/html"
+    },
+    "python_tutorial_src": {
+      "url": "https://raw.githubusercontent.com/python/cpython/main/Doc/tutorial/introduction.rst",
+      "status": 200,
+      "bytes": 19188,
+      "type": "text/plain; charset=utf-8"
+    }
+  }
+}

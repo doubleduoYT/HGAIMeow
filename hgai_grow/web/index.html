@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HGAI Grow</title>
+<style>
+  :root { color-scheme: light dark; --b: #8884; --muted: #888; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4em; margin: .2em 0; } h2 { font-size: 1.1em; margin-top: 1.6em; }
+  section { border: 1px solid var(--b); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  textarea, input, select { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; margin: 4px 0 10px; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  .muted { color: var(--muted); font-size: .9em; } .err { color: #c33; } .ok { color: #2a2; }
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  td, th { border-bottom: 1px solid var(--b); padding: 4px 6px; text-align: left; vertical-align: top; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; } .hide { display: none; }
+</style>
+</head>
+<body>
+<h1>HGAI Grow</h1>
+<p class="muted" data-t="intro"></p>
+
+<section id="who"><span id="who-text"></span></section>
+
+<section>
+  <h2 data-t="new"></h2>
+  <label><span data-t="kind"></span>
+    <select id="kind"><option value="example" data-t="kex"></option><option value="correction" data-t="kcorr"></option><option value="persona" data-t="kper"></option></select></label>
+  <label><span data-t="lang"></span>
+    <select id="lang"><option>ko</option><option>en</option><option>ja</option><option>zh-Hans</option><option>zh-Hant</option><option>ru</option><option>es</option><option>pt</option></select></label>
+  <label><span data-t="prompt"></span><textarea id="prompt" rows="3" maxlength="2000"></textarea></label>
+  <label id="model-box" class="hide"><span data-t="model"></span><textarea id="model_answer" rows="3" maxlength="4000"></textarea></label>
+  <label><span data-t="answer"></span><textarea id="answer" rows="4" maxlength="4000"></textarea></label>
+  <label><span data-t="attrib"></span><input id="attribution" maxlength="64"></label>
+  <p id="consent-text" class="muted"></p>
+  <label class="row"><input type="checkbox" id="consent" style="flex:0"><span data-t="agree"></span></label>
+  <label class="row"><input type="checkbox" id="license" style="flex:0"><span data-t="lic"></span></label>
+  <button id="send" data-t="send"></button> <span id="send-msg"></span>
+</section>
+
+<section>
+  <h2 data-t="history"></h2>
+  <p class="muted" data-t="hnote"></p>
+  <table><thead><tr><th>#</th><th data-t="text"></th><th data-t="status"></th><th></th></tr></thead><tbody id="hist"></tbody></table>
+  <p id="hist-msg"></p>
+</section>
+
+<section id="withdraw-box" class="hide">
+  <h2 data-t="wtitle"></h2>
+  <p class="muted" data-t="wnote"></p>
+  <button id="withdraw" data-t="wbtn"></button> <span id="withdraw-msg"></span>
+</section>
+
+<script>
+"use strict";
+const API = "/grow/v1";
+const T = {
+  ko: { intro: "HGAIM이 더 잘 배우도록 질문과 답변을 보내 주세요. 모든 글은 사람이 검토한 뒤에만 학습에 쓰이며, 언제든 철회할 수 있습니다.",
+        anon: "로그인하지 않은 상태입니다. 제출 영수증은 이 브라우저에만 저장됩니다.", signed: "HG Account로 연결됨: 제출 내역이 계정에 기록됩니다.",
+        new: "새 기여", kind: "종류", kex: "질문과 답변", kcorr: "답변 고치기", kper: "HGAIM 말투 예시", model: "HGAIM이 한 답변",
+        lic: "직접 쓴 글(또는 공유 권한이 있는 글)이며 학습용 라이선스에 동의합니다.", lang: "언어", prompt: "질문", answer: "답변", attrib: "표시 이름 (선택)",
+        agree: "위 내용에 동의합니다.", send: "보내기", history: "내 기여 내역", hnote: "검토 상태와 포함된 데이터셋 버전을 보여 줍니다.",
+        text: "내용", status: "상태", del: "철회", wtitle: "학습 동의 철회", wbtn: "모든 기여 철회",
+        wnote: "계정에 연결된 모든 기여를 삭제하고, 이미 데이터셋에 포함된 항목은 이후 모든 데이터셋과 학습에서 제외합니다.",
+        wconfirm: "모든 기여를 철회할까요? 되돌릴 수 없습니다.", dconfirm: "이 기여를 철회할까요?", sent: "접수되었습니다. 번호 ",
+        empty: "아직 기여가 없습니다.", st: { pending: "검토 대기", approved: "승인", rejected: "반려" }, inset: "데이터셋 ", done: "철회되었습니다." },
+  en: { intro: "Send questions and answers to help HGAIM learn. Everything is reviewed by a person before training, and you can withdraw at any time.",
+        anon: "Not signed in. Your receipts are kept in this browser only.", signed: "Linked to HG Account: your contributions are recorded on the account.",
+        new: "New contribution", kind: "Kind", kex: "Question and answer", kcorr: "Correct an answer", kper: "HGAIM style example", model: "HGAIM's answer",
+        lic: "I wrote this (or may share it) and license it for training.", lang: "Language", prompt: "Question", answer: "Answer", attrib: "Display name (optional)",
+        agree: "I agree to the text above.", send: "Send", history: "My contributions", hnote: "Review status and the dataset version each item is in.",
+        text: "Text", status: "Status", del: "Withdraw", wtitle: "Withdraw training consent", wbtn: "Withdraw everything",
+        wnote: "Deletes every contribution linked to the account; items already in a dataset are excluded from every later dataset and from training.",
+        wconfirm: "Withdraw all contributions? This cannot be undone.", dconfirm: "Withdraw this contribution?", sent: "Received. Number ",
+        empty: "No contributions yet.", st: { pending: "Pending review", approved: "Approved", rejected: "Rejected" }, inset: "dataset ", done: "Withdrawn." },
+};
+const L = (navigator.language || "en").toLowerCase().startsWith("ko") ? "ko" : "en";
+const t = k => T[L][k];
+document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
+const $ = id => document.getElementById(id);
+
+// Account token: the website opens /grow/#hga=<token>; the fragment never reaches a server log.
+const m = location.hash.match(/hga=([A-Za-z0-9._-]+)/);
+if (m) { sessionStorage.setItem("hga", m[1]); history.replaceState(null, "", location.pathname); }
+// opened again with a token while the page is already showing: only the fragment changed
+window.addEventListener("hashchange", () => { if (/hga=/.test(location.hash)) location.reload(); });
+const token = sessionStorage.getItem("hga");
+$("who-text").textContent = token ? t("signed") : t("anon");
+if (token) $("withdraw-box").classList.remove("hide");
+
+const receipts = () => JSON.parse(localStorage.getItem("grow-receipts") || "[]");
+const saveReceipts = r => localStorage.setItem("grow-receipts", JSON.stringify(r.slice(-200)));
+
+async function call(method, path, body, extra) {
+  const h = Object.assign({}, extra || {});
+  if (token) h["X-HG-Account"] = token;
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  const r = await fetch(API + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || r.status);
+  return d;
+}
+function msg(el, text, cls) { el.textContent = text; el.className = cls || ""; }
+
+let consentVersion = null;
+$("kind").onchange = () => $("model-box").classList.toggle("hide", $("kind").value !== "correction");
+call("GET", "/consent").then(c => {
+  consentVersion = c.version;
+  $("consent-text").textContent = (c.text[L] || c.text.en) + " (" + c.license + ", " + c.version + ")";
+}).catch(e => msg($("send-msg"), String(e.message), "err"));
+
+$("send").onclick = async () => {
+  const name = $("attribution").value.trim();
+  const body = { kind: $("kind").value, lang: $("lang").value, consent: $("consent").checked, consent_version: consentVersion,
+                 license_confirmed: $("license").checked, prompt: $("prompt").value.trim(), answer: $("answer").value.trim(),
+                 attribution: !!name, display_name: name };
+  if (body.kind === "correction") body.model_answer = $("model_answer").value.trim();
+  try {
+    const d = await call("POST", "/submissions", body);
+    const r = receipts(); r.push({ id: d.id, receipt: d.receipt }); saveReceipts(r);
+    if (token) await call("POST", "/me/claim", { id: d.id, receipt: d.receipt }).catch(() => {});
+    msg($("send-msg"), t("sent") + d.id, "ok"); $("prompt").value = ""; $("answer").value = "";
+    load();
+  } catch (e) { msg($("send-msg"), String(e.message), "err"); }
+};
+
+function row(item, onDelete) {
+  const tr = document.createElement("tr");
+  const c = txt => { const td = document.createElement("td"); td.textContent = txt; tr.appendChild(td); return td; };
+  c(String(item.id));
+  c(item.prompt ? (item.prompt.slice(0, 60) + (item.prompt.length > 60 ? "…" : "")) : "");
+  c((t("st")[item.status] || item.status) + (item.exported_in ? " · " + t("inset") + item.exported_in : ""));
+  const b = document.createElement("button"); b.textContent = t("del");
+  b.onclick = async () => { if (!confirm(t("dconfirm"))) return; try { await onDelete(); load(); } catch (e) { msg($("hist-msg"), String(e.message), "err"); } };
+  c("").appendChild(b);
+  return tr;
+}
+
+async function load() {
+  const tb = $("hist"); tb.textContent = ""; msg($("hist-msg"), "");
+  try {
+    let items = [];
+    if (token) {
+      // link receipts from this browser to the account, then read the account history
+      for (const r of receipts()) await call("POST", "/me/claim", r).catch(() => {});
+      items = (await call("GET", "/me/submissions")).items.map(i => [i, () => call("DELETE", "/me/submissions/" + i.id)]);
+    } else {
+      const keep = [];
+      for (const r of receipts()) {
+        try {
+          const s = await call("GET", "/submissions/" + r.id, undefined, { "X-Grow-Receipt": r.receipt });
+          keep.push(r);
+          items.push([Object.assign({ id: r.id }, s), async () => {
+            await call("DELETE", "/submissions/" + r.id, undefined, { "X-Grow-Receipt": r.receipt });
+            saveReceipts(receipts().filter(x => x.id !== r.id));
+          }]);
+        } catch (e) { /* withdrawn or unknown: drop the stale receipt */ }
+      }
+      saveReceipts(keep);
+    }
+    if (!items.length) msg($("hist-msg"), t("empty"), "muted");
+    for (const [i, del] of items) tb.appendChild(row(i, del));
+  } catch (e) { msg($("hist-msg"), String(e.message), "err"); }
+}
+
+$("withdraw").onclick = async () => {
+  if (!confirm(t("wconfirm"))) return;
+  try { await call("POST", "/me/withdraw-consent", { confirm: true }); saveReceipts([]); msg($("withdraw-msg"), t("done"), "ok"); load(); }
+  catch (e) { msg($("withdraw-msg"), String(e.message), "err"); }
+};
+load();
+</script>
+</body>
+</html>

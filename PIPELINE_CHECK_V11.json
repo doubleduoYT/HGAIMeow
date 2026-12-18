@@ -1,0 +1,13 @@
+{
+  "run": 2,
+  "purpose": "plumbing check of scripts/colab_train.py on a CPU runner (not a training run)",
+  "preset": "pi",
+  "vocab": 16000,
+  "max_docs": 20000,
+  "pre_steps": 120,
+  "sft_steps": 40,
+  "batch": 8,
+  "eval_every": 40,
+  "keep_every": 60,
+  "interrupt_minutes": 3
+}

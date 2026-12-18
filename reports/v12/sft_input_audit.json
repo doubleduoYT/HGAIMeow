@@ -1,0 +1,1387 @@
+{
+ "v12 default SFT train (data run 49777148926, sha256 5f07b8db...)": {
+  "rows": 49999,
+  "user_kinds": {
+   "normal": 44608,
+   "short_other": 5062,
+   "greeting": 139,
+   "jamo_only": 78,
+   "emotion_short": 64,
+   "single_char": 43,
+   "punctuation": 5
+  },
+  "user_kind_examples": {
+   "short_other": [
+    {
+     "user": "7かける11は？",
+     "assistant": "答えは77です。",
+     "source": "v12-math"
+    },
+    {
+     "user": "それに8を足すと？",
+     "assistant": "38+8=46です。",
+     "source": "v12-multiturn"
+    },
+    {
+     "user": "과적합란",
+     "assistant": "훈련 문제만 외워서 새 문제에 약해지는 상태다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "17jq",
+     "assistant": "I'm not sure what you mean. Could you tell me a bit more?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "g07ck",
+     "assistant": "I'm not sure what you mean. Could you tell me a bit more?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "不要解釋，只寫227。",
+     "assistant": "227",
+     "source": "v12-instruction"
+    },
+    {
+     "user": "46减39等于多少？",
+     "assistant": "46 - 39=7。",
+     "source": "v12-math"
+    },
+    {
+     "user": "108割る12は？",
+     "assistant": "9ですにゃ。",
+     "source": "v12-math"
+    }
+   ],
+   "greeting": [
+    {
+     "user": "hi, is there a way to get past the \"at capacity\" message, I ",
+     "assistant": "Hi there, unfortunately  there is no way to go around limitations such as \"at capacity\" due to it be",
+     "source": "external-en"
+    },
+    {
+     "user": "你好",
+     "assistant": "你好，我是你的智能助手Open Assistant，请问你需要什么帮助？",
+     "source": "external-zh-Hans"
+    },
+    {
+     "user": "Hello, I need some help please.",
+     "assistant": "Of course! What can I help you with?",
+     "source": "external-en"
+    },
+    {
+     "user": "Hello",
+     "assistant": "Hello! Nice to meet you, meow :3",
+     "source": "legacy"
+    },
+    {
+     "user": "Hola, podrías decirme como estará el clima en los próximos 7",
+     "assistant": "Durante los primeros días de la semana se espera un tiempo nublado. La temperatura media será de 24 ",
+     "source": "external-es"
+    },
+    {
+     "user": "Hello, I want to practise my improvisation skills in a conve",
+     "assistant": "Yo, I bought these eggs just a few minutes ago and when I got home and opened the package I saw that",
+     "source": "external-en"
+    },
+    {
+     "user": "こんにちは！あなたは、日本語を使えますか？",
+     "assistant": "使えます！",
+     "source": "external-ja"
+    },
+    {
+     "user": "Hi, how are you",
+     "assistant": "As an AI language model, I don't have feelings, but I am functioning properly and ready to assist yo",
+     "source": "external-en"
+    }
+   ],
+   "jamo_only": [
+    {
+     "user": "ㅕㄷㄹ",
+     "assistant": "글자만으로는 무엇을 원하는지 알기 어려워. 궁금한 걸 문장으로 물어봐 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㅌㄹㅣ",
+     "assistant": "무슨 뜻인지 잘 모르겠어. 조금 더 자세히 말해 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㅍㅂ",
+     "assistant": "오타일까? 하고 싶은 말을 조금 더 적어 줘.",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㅜㅛㅜ",
+     "assistant": "오타일까? 하고 싶은 말을 조금 더 적어 줘.",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㄷ",
+     "assistant": "오타일까? 하고 싶은 말을 조금 더 적어 줘.",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㆍㅌ",
+     "assistant": "무슨 뜻인지 잘 모르겠어. 조금 더 자세히 말해 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ㅠ",
+     "assistant": "울지 마라냥 내가 옆에 있겠다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㄱ",
+     "assistant": "ㄱㄱ 준비됐다냥",
+     "source": "legacy"
+    }
+   ],
+   "emotion_short": [
+    {
+     "user": "힘들어",
+     "assistant": "많이 힘들었나 보다...",
+     "source": "legacy"
+    },
+    {
+     "user": "우울해",
+     "assistant": "내가 여기 있다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "Pretty good",
+     "assistant": "Glad to hear it, meow! Anything fun happen today?",
+     "source": "dialogue"
+    },
+    {
+     "user": "나 지금 우울해",
+     "assistant": "울고 싶으면 울어도 된다냥 내가 옆에서 고로롱 해줄게",
+     "source": "legacy"
+    },
+    {
+     "user": "지금 우울해 어떡해",
+     "assistant": "마음이 흐린 날이다냥 혼자 참지 마라냥 ;w;",
+     "source": "legacy"
+    },
+    {
+     "user": "HTTPS가 뭐야?",
+     "assistant": "HTTPS는 HTTP 통신을 TLS로 암호화해 도청과 변조 위험을 줄이는 방식이다냥",
+     "source": "concept-grounded"
+    },
+    {
+     "user": "나 오늘 우울해",
+     "assistant": "오늘은 마음이 흐린 날인가 보다냥 내가 곁에 있겠다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "HTTP는 뭐야",
+     "assistant": "HTTP는 웹에서 브라우저와 서버가 데이터를 주고받는 규칙이다냥",
+     "source": "legacy"
+    }
+   ],
+   "single_char": [
+    {
+     "user": "턠",
+     "assistant": "오타일까? 하고 싶은 말을 조금 더 적어 줘.",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ヵ",
+     "assistant": "どういう意味か、よく分かりません。もう少し詳しく教えてくれますか？",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "웚",
+     "assistant": "오타일까? 하고 싶은 말을 조금 더 적어 줘.",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "ヶ",
+     "assistant": "打ち間違いでしょうか？聞きたいことをもう一度書いてください。",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "탧",
+     "assistant": "무슨 뜻인지 잘 모르겠어. 조금 더 자세히 말해 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "륷",
+     "assistant": "무슨 뜻인지 잘 모르겠어. 조금 더 자세히 말해 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "冬",
+     "assistant": "冬ですね。どんなことが知りたいですかにゃ？",
+     "source": "v12-conversation"
+    },
+    {
+     "user": "촎",
+     "assistant": "글자만으로는 무엇을 원하는지 알기 어려워. 궁금한 걸 문장으로 물어봐 줄래?",
+     "source": "v12-uncertainty"
+    }
+   ],
+   "punctuation": [
+    {
+     "user": "??",
+     "assistant": "어떤 걸 말하려는 건지 잘 모르겠어. 다시 한 번 알려 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": ".....",
+     "assistant": "어떤 걸 말하려는 건지 잘 모르겠어. 다시 한 번 알려 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "👏👏👏",
+     "assistant": "非常感谢您的掌声和肯定!我会继续努力,提高自己在政治和法律方面的知识与理解。",
+     "source": "external-zh-Hans"
+    },
+    {
+     "user": "!?",
+     "assistant": "글자만으로는 무엇을 원하는지 알기 어려워. 궁금한 걸 문장으로 물어봐 줄래?",
+     "source": "v12-uncertainty"
+    },
+    {
+     "user": "…",
+     "assistant": "어떤 걸 말하려는 건지 잘 모르겠어. 다시 한 번 알려 줄래?",
+     "source": "v12-uncertainty"
+    }
+   ]
+  },
+  "reply_flag_share": {
+   "new_number": 0.4473,
+   "formula": 0.2279,
+   "numbered_list": 0.0338,
+   "year": 0.0267,
+   "code": 0.0185
+  },
+  "by_source_category": {
+   "v12-math/math": {
+    "rows": 7479,
+    "new_number": 0.933,
+    "formula": 0.282,
+    "code": 0.0,
+    "numbered_list": 0.083,
+    "year": 0.0
+   },
+   "hgaim-gen/math": {
+    "rows": 7117,
+    "new_number": 0.977,
+    "formula": 0.936,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.007
+   },
+   "v12-instruction/instruction": {
+    "rows": 4559,
+    "new_number": 0.166,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-en/None": {
+    "rows": 3716,
+    "new_number": 0.277,
+    "formula": 0.036,
+    "code": 0.029,
+    "numbered_list": 0.047,
+    "year": 0.082
+   },
+   "external-ko/None": {
+    "rows": 3027,
+    "new_number": 0.476,
+    "formula": 0.031,
+    "code": 0.001,
+    "numbered_list": 0.23,
+    "year": 0.124
+   },
+   "external-translation/None": {
+    "rows": 2839,
+    "new_number": 0.015,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/coding": {
+    "rows": 2091,
+    "new_number": 0.247,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-lexicon/None": {
+    "rows": 1945,
+    "new_number": 0.008,
+    "formula": 0.001,
+    "code": 0.001,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "legacy/None": {
+    "rows": 1910,
+    "new_number": 0.058,
+    "formula": 0.011,
+    "code": 0.002,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-es/None": {
+    "rows": 1594,
+    "new_number": 0.341,
+    "formula": 0.025,
+    "code": 0.014,
+    "numbered_list": 0.028,
+    "year": 0.117
+   },
+   "external-zh-Hans/None": {
+    "rows": 1342,
+    "new_number": 0.196,
+    "formula": 0.016,
+    "code": 0.009,
+    "numbered_list": 0.057,
+    "year": 0.045
+   },
+   "v12-uncertainty/uncertainty": {
+    "rows": 1303,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-science/None": {
+    "rows": 1193,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/translation": {
+    "rows": 1112,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-math/None": {
+    "rows": 1093,
+    "new_number": 1.0,
+    "formula": 0.952,
+    "code": 0.001,
+    "numbered_list": 0.0,
+    "year": 0.055
+   },
+   "external-pt/None": {
+    "rows": 1030,
+    "new_number": 0.332,
+    "formula": 0.016,
+    "code": 0.002,
+    "numbered_list": 0.016,
+    "year": 0.14
+   },
+   "v12-multiturn/multiturn": {
+    "rows": 1018,
+    "new_number": 0.931,
+    "formula": 0.931,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-ja/None": {
+    "rows": 965,
+    "new_number": 0.228,
+    "formula": 0.002,
+    "code": 0.001,
+    "numbered_list": 0.008,
+    "year": 0.026
+   },
+   "external-zh-Hant/None": {
+    "rows": 661,
+    "new_number": 0.218,
+    "formula": 0.008,
+    "code": 0.002,
+    "numbered_list": 0.012,
+    "year": 0.073
+   },
+   "v12-translation/translation": {
+    "rows": 640,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-ru/None": {
+    "rows": 610,
+    "new_number": 0.354,
+    "formula": 0.051,
+    "code": 0.036,
+    "numbered_list": 0.075,
+    "year": 0.089
+   },
+   "v12-programming/programming": {
+    "rows": 462,
+    "new_number": 0.703,
+    "formula": 0.305,
+    "code": 1.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "v12-knowledge/knowledge": {
+    "rows": 354,
+    "new_number": 0.11,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-code/None": {
+    "rows": 285,
+    "new_number": 0.733,
+    "formula": 0.386,
+    "code": 1.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "game-grounded/None": {
+    "rows": 230,
+    "new_number": 0.096,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.017
+   },
+   "hgaim-gen/daily": {
+    "rows": 171,
+    "new_number": 0.012,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "knowledge-grounded/None": {
+    "rows": 149,
+    "new_number": 0.389,
+    "formula": 0.027,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.094
+   },
+   "hgaim-gen/logic": {
+    "rows": 141,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "concept-grounded/None": {
+    "rows": 131,
+    "new_number": 0.038,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "dialogue/None": {
+    "rows": 103,
+    "new_number": 0.107,
+    "formula": 0.01,
+    "code": 0.01,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/knowledge": {
+    "rows": 92,
+    "new_number": 0.239,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "v12-conversation/conversation": {
+    "rows": 89,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "knowledge/None": {
+    "rows": 86,
+    "new_number": 0.384,
+    "formula": 0.023,
+    "code": 0.012,
+    "numbered_list": 0.0,
+    "year": 0.07
+   },
+   "concept/None": {
+    "rows": 78,
+    "new_number": 0.077,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/emotion": {
+    "rows": 77,
+    "new_number": 0.039,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "v12-identity/identity": {
+    "rows": 71,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "abstain/None": {
+    "rows": 66,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/daily": {
+    "rows": 29,
+    "new_number": 0.069,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/identity": {
+    "rows": 27,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/identity": {
+    "rows": 25,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   }
+  },
+  "top_openings": [
+   [
+    "N + N",
+    1618,
+    0.0324
+   ],
+   [
+    "N",
+    1570,
+    0.0314
+   ],
+   [
+    "The answer is",
+    1384,
+    0.0277
+   ],
+   [
+    "N × N",
+    1188,
+    0.0238
+   ],
+   [
+    "N - N",
+    1027,
+    0.0205
+   ],
+   [
+    "N ÷ N",
+    1015,
+    0.0203
+   ],
+   [
+    "[N, N, N,",
+    728,
+    0.0146
+   ],
+   [
+    "N, N, N,",
+    674,
+    0.0135
+   ],
+   [
+    "N.",
+    448,
+    0.009
+   ],
+   [
+    "N. Cada número",
+    318,
+    0.0064
+   ],
+   [
+    "答案是N。",
+    300,
+    0.006
+   ],
+   [
+    "N+N=N。",
+    230,
+    0.0046
+   ],
+   [
+    "先算 N ×",
+    217,
+    0.0043
+   ],
+   [
+    "N, N, N",
+    199,
+    0.004
+   ],
+   [
+    "La respuesta es",
+    167,
+    0.0033
+   ],
+   [
+    "答案是N喵。",
+    160,
+    0.0032
+   ],
+   [
+    "N. Каждое число",
+    159,
+    0.0032
+   ],
+   [
+    "No",
+    158,
+    0.0032
+   ],
+   [
+    "答えはNです。",
+    156,
+    0.0031
+   ],
+   [
+    "等于N。",
+    156,
+    0.0031
+   ],
+   [
+    "不是",
+    156,
+    0.0031
+   ],
+   [
+    "是N。每次增加N。",
+    153,
+    0.0031
+   ],
+   [
+    "A resposta é",
+    145,
+    0.0029
+   ],
+   [
+    "N. Each number",
+    145,
+    0.0029
+   ],
+   [
+    "Here you go:",
+    142,
+    0.0028
+   ],
+   [
+    "Nです。",
+    140,
+    0.0028
+   ],
+   [
+    "Ответ: N.",
+    140,
+    0.0028
+   ],
+   [
+    "先加起來 N +",
+    127,
+    0.0025
+   ],
+   [
+    "It's N.",
+    123,
+    0.0025
+   ],
+   [
+    "Складываем: N +",
+    122,
+    0.0024
+   ]
+  ]
+ },
+ "v12 control SFT train (sha256 6c7c40bf...)": {
+  "rows": 34377,
+  "user_kinds": {
+   "normal": 32718,
+   "short_other": 1432,
+   "emotion_short": 64,
+   "greeting": 140,
+   "jamo_only": 21,
+   "single_char": 1,
+   "punctuation": 1
+  },
+  "user_kind_examples": {
+   "short_other": [
+    {
+     "user": "“偏好”是什么意思？",
+     "assistant": "“偏好”的意思是英语的 \"it so happened that\"。",
+     "source": "external-lexicon"
+    },
+    {
+     "user": "“枯死”用英语怎么说？",
+     "assistant": "“枯死”的意思是英语的 \"to wither and die\"。",
+     "source": "external-lexicon"
+    },
+    {
+     "user": "星巴克如何冲泡咖啡？",
+     "assistant": "答：星巴克使用专门的冲泡方法和设备来制作咖啡，包括手冲法、滴漏法和意式咖啡机等。",
+     "source": "external-zh-Hans"
+    },
+    {
+     "user": "게임하자",
+     "assistant": "좋다냥 바로 간다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "17단",
+     "assistant": "17단: 17x1=17, 17x2=34, 17x3=51, 17x4=68, 17x5=85, 17x6=102, 17x7=119, 17x8=136, 17x9=153냥",
+     "source": "legacy"
+    },
+    {
+     "user": "香港有什麼藍籌股？",
+     "assistant": "即恒生指數成分股，共有80檔藍籌股，例如小米集團、匯豐控股、騰訊控股、阿里巴巴、中銀香港等。",
+     "source": "external-zh-Hant"
+    },
+    {
+     "user": "屎殼螂為什麼要滾糞球？",
+     "assistant": "屎殼螂滾糞球，是為產卵作準備。產卵後，用土把糞球埋起來，不久糞球內孵出白色的幼蟲，它靠吃糞球長大，也像父母一樣滾糞球。",
+     "source": "external-zh-Hant"
+    },
+    {
+     "user": "뭐 먹을까",
+     "assistant": "치킨은 상상만 해도 바삭하다 침 고인다냥",
+     "source": "legacy"
+    }
+   ],
+   "emotion_short": [
+    {
+     "user": "what is dark matter",
+     "assistant": "Dark matter is an hypothetical form of matter, which does not interact with the electromagnetic fiel",
+     "source": "external-en"
+    },
+    {
+     "user": "우울해",
+     "assistant": "슬픈 생각은 멀리 던져버려라냥 내가 곁에 있겠다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "HTTP랑 HTTPS 차이",
+     "assistant": "HTTPS는 HTTP에 암호화를 더해서 더 안전하게 통신한다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "나 힘들어",
+     "assistant": "많이 힘들었나 보다냥 잠깐 쉬어도 된다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "힘들어",
+     "assistant": "많이 힘들었나 보다...",
+     "source": "legacy"
+    },
+    {
+     "user": "HTTPS가 뭐야?",
+     "assistant": "HTTPS는 HTTP 통신을 TLS로 암호화해 도청과 변조 위험을 줄이는 방식이다냥",
+     "source": "concept-grounded"
+    },
+    {
+     "user": "Pretty good",
+     "assistant": "Glad to hear it, meow! Anything fun happen today?",
+     "source": "dialogue"
+    },
+    {
+     "user": "요즘 힘들어",
+     "assistant": "버틴 것만으로도 대단하다냥 너무 몰아붙이지 마라냥",
+     "source": "legacy"
+    }
+   ],
+   "greeting": [
+    {
+     "user": "hello, how to learn AI?",
+     "assistant": "Hello, what specific area of AI are you interested in? AI is a broad field that encompasses many sub",
+     "source": "external-en"
+    },
+    {
+     "user": "Olá, como você foi treinada?",
+     "assistant": "Olá!\nFui treinado usando um dataset que passou por um processo de Crowdsourcing, onde usuários compl",
+     "source": "external-pt"
+    },
+    {
+     "user": "Hello Assistant. Monovision contact lenses are usually fitte",
+     "assistant": "Yes, it is possible to use monovision contact lenses with only one lens if you only need help with r",
+     "source": "external-en"
+    },
+    {
+     "user": "Hello, could you introduce yourself?",
+     "assistant": "Hi, I am Open Assistant, an open source language model trained by volunteers to answer questions and",
+     "source": "external-en"
+    },
+    {
+     "user": "Hi! How are you?",
+     "assistant": "Hello, I'm doing well! 😊\n\nIs there anything that I can help you with today?",
+     "source": "external-en"
+    },
+    {
+     "user": "Hello, I need some help please.",
+     "assistant": "Of course! What can I help you with?",
+     "source": "external-en"
+    },
+    {
+     "user": "hi",
+     "assistant": "Hi 한국어도 영어도 조금씩 받아준다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "Hello",
+     "assistant": "Hello! Nice to meet you, meow :3",
+     "source": "legacy"
+    }
+   ],
+   "jamo_only": [
+    {
+     "user": "ㅋ",
+     "assistant": "ㅋㅋ 분위기 풀렸다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㅋㅋㅋㅋ",
+     "assistant": "뭐가 그렇게 웃겨냥? 나도 같이 웃고 싶다냥 ㅋㅋ",
+     "source": "dialogue"
+    },
+    {
+     "user": "ㅠ",
+     "assistant": "속상했구나 천천히 말해봐라냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㅎㅇ",
+     "assistant": "왔구나냥 기다리고 있었다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㅋ",
+     "assistant": "웃겼냐냥 나도 고로롱 웃겠다냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㅠㅠ",
+     "assistant": "왜 울어... 무슨 일인지 천천히 말해줘. 들어줄게냥.",
+     "source": "dialogue"
+    },
+    {
+     "user": "ㆍㆍ",
+     "assistant": "? 의미를 모르겠다 조금 더 말해줘라냥",
+     "source": "legacy"
+    },
+    {
+     "user": "ㅋㅋ",
+     "assistant": "재밌나 보다냥 나도 꼬리 흔들겠다냥",
+     "source": "legacy"
+    }
+   ],
+   "single_char": [
+    {
+     "user": "집",
+     "assistant": "좋다냥! 처음엔 나무랑 돌로 튼튼하게 짓고, 창문이랑 조명을 넉넉히 달면 밤에도 안전하다냥. 지붕은 계단 블록으로 경사를 주면 훨씬 예쁘다냥.",
+     "source": "dialogue"
+    }
+   ],
+   "punctuation": [
+    {
+     "user": "👏👏👏",
+     "assistant": "非常感谢您的掌声和肯定!我会继续努力,提高自己在政治和法律方面的知识与理解。",
+     "source": "external-zh-Hans"
+    }
+   ]
+  },
+  "reply_flag_share": {
+   "new_number": 0.3958,
+   "formula": 0.243,
+   "year": 0.0388,
+   "code": 0.0136,
+   "numbered_list": 0.0311
+  },
+  "by_source_category": {
+   "hgaim-gen/math": {
+    "rows": 7169,
+    "new_number": 0.977,
+    "formula": 0.937,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.007
+   },
+   "external-en/None": {
+    "rows": 3725,
+    "new_number": 0.276,
+    "formula": 0.036,
+    "code": 0.029,
+    "numbered_list": 0.046,
+    "year": 0.081
+   },
+   "external-ko/None": {
+    "rows": 3028,
+    "new_number": 0.476,
+    "formula": 0.031,
+    "code": 0.001,
+    "numbered_list": 0.23,
+    "year": 0.124
+   },
+   "external-translation/None": {
+    "rows": 2843,
+    "new_number": 0.015,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/coding": {
+    "rows": 2235,
+    "new_number": 0.285,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-lexicon/None": {
+    "rows": 1945,
+    "new_number": 0.008,
+    "formula": 0.001,
+    "code": 0.001,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "legacy/None": {
+    "rows": 1911,
+    "new_number": 0.058,
+    "formula": 0.011,
+    "code": 0.002,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-es/None": {
+    "rows": 1601,
+    "new_number": 0.34,
+    "formula": 0.025,
+    "code": 0.014,
+    "numbered_list": 0.028,
+    "year": 0.116
+   },
+   "external-zh-Hans/None": {
+    "rows": 1348,
+    "new_number": 0.196,
+    "formula": 0.016,
+    "code": 0.009,
+    "numbered_list": 0.057,
+    "year": 0.045
+   },
+   "external-math/None": {
+    "rows": 1205,
+    "new_number": 1.0,
+    "formula": 0.95,
+    "code": 0.001,
+    "numbered_list": 0.0,
+    "year": 0.05
+   },
+   "external-science/None": {
+    "rows": 1193,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/translation": {
+    "rows": 1112,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "external-pt/None": {
+    "rows": 1042,
+    "new_number": 0.33,
+    "formula": 0.015,
+    "code": 0.003,
+    "numbered_list": 0.015,
+    "year": 0.138
+   },
+   "external-ja/None": {
+    "rows": 967,
+    "new_number": 0.229,
+    "formula": 0.002,
+    "code": 0.001,
+    "numbered_list": 0.008,
+    "year": 0.026
+   },
+   "external-zh-Hant/None": {
+    "rows": 661,
+    "new_number": 0.218,
+    "formula": 0.008,
+    "code": 0.002,
+    "numbered_list": 0.012,
+    "year": 0.073
+   },
+   "external-ru/None": {
+    "rows": 613,
+    "new_number": 0.352,
+    "formula": 0.051,
+    "code": 0.036,
+    "numbered_list": 0.075,
+    "year": 0.088
+   },
+   "external-code/None": {
+    "rows": 285,
+    "new_number": 0.733,
+    "formula": 0.386,
+    "code": 1.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "game-grounded/None": {
+    "rows": 230,
+    "new_number": 0.096,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.017
+   },
+   "hgaim-gen/daily": {
+    "rows": 171,
+    "new_number": 0.012,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "knowledge-grounded/None": {
+    "rows": 149,
+    "new_number": 0.389,
+    "formula": 0.027,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.094
+   },
+   "hgaim-gen/logic": {
+    "rows": 141,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "concept-grounded/None": {
+    "rows": 131,
+    "new_number": 0.038,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "dialogue/None": {
+    "rows": 103,
+    "new_number": 0.107,
+    "formula": 0.01,
+    "code": 0.01,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/knowledge": {
+    "rows": 92,
+    "new_number": 0.239,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "knowledge/None": {
+    "rows": 86,
+    "new_number": 0.384,
+    "formula": 0.023,
+    "code": 0.012,
+    "numbered_list": 0.0,
+    "year": 0.07
+   },
+   "concept/None": {
+    "rows": 78,
+    "new_number": 0.077,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/emotion": {
+    "rows": 77,
+    "new_number": 0.039,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "abstain/None": {
+    "rows": 66,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/daily": {
+    "rows": 29,
+    "new_number": 0.069,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/identity": {
+    "rows": 27,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-gen/identity": {
+    "rows": 25,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/mathcode": {
+    "rows": 22,
+    "new_number": 0.818,
+    "formula": 0.545,
+    "code": 0.091,
+    "numbered_list": 0.0,
+    "year": 0.045
+   },
+   "hgaim-ml/switch": {
+    "rows": 19,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/unknown": {
+    "rows": 17,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/context": {
+    "rows": 12,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "identity/None": {
+    "rows": 11,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   },
+   "hgaim-ml/project": {
+    "rows": 8,
+    "new_number": 0.0,
+    "formula": 0.0,
+    "code": 0.0,
+    "numbered_list": 0.0,
+    "year": 0.0
+   }
+  },
+  "top_openings": [
+   [
+    "The answer is",
+    1198,
+    0.0348
+   ],
+   [
+    "N × N",
+    1025,
+    0.0298
+   ],
+   [
+    "N ÷ N",
+    872,
+    0.0254
+   ],
+   [
+    "N + N",
+    845,
+    0.0246
+   ],
+   [
+    "N - N",
+    792,
+    0.023
+   ],
+   [
+    "[N, N, N,",
+    728,
+    0.0212
+   ],
+   [
+    "先算 N ×",
+    217,
+    0.0063
+   ],
+   [
+    "(-N, N)",
+    137,
+    0.004
+   ],
+   [
+    "先加起來 N +",
+    127,
+    0.0037
+   ],
+   [
+    "Складываем: N +",
+    122,
+    0.0035
+   ],
+   [
+    "Somamos: N +",
+    120,
+    0.0035
+   ],
+   [
+    "[N, N, N]",
+    119,
+    0.0035
+   ],
+   [
+    "[(N, N), (N,",
+    111,
+    0.0032
+   ],
+   [
+    "Sumamos: N +",
+    109,
+    0.0032
+   ],
+   [
+    "先加起来 N +",
+    109,
+    0.0032
+   ],
+   [
+    "[-N, N, N,",
+    109,
+    0.0032
+   ],
+   [
+    "Primero, N ×",
+    108,
+    0.0031
+   ],
+   [
+    "먼저 N ×",
+    107,
+    0.0031
+   ],
+   [
+    "まず合計 N +",
+    105,
+    0.0031
+   ],
+   [
+    "N : N",
+    102,
+    0.003
+   ],
+   [
+    "Primeiro, N ×",
+    101,
+    0.0029
+   ],
+   [
+    "まず N ×",
+    100,
+    0.0029
+   ],
+   [
+    "First, N ×",
+    95,
+    0.0028
+   ],
+   [
+    "N",
+    91,
+    0.0026
+   ],
+   [
+    "먼저 다 더하면",
+    87,
+    0.0025
+   ],
+   [
+    "N − N",
+    79,
+    0.0023
+   ],
+   [
+    "Add them: N",
+    78,
+    0.0023
+   ],
+   [
+    "[N, N, -N,",
+    76,
+    0.0022
+   ],
+   [
+    "[-N, -N, -N,",
+    73,
+    0.0021
+   ],
+   [
+    "[-N, -N, N,",
+    72,
+    0.0021
+   ]
+  ]
+ }
+}

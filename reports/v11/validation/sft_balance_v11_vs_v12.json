@@ -1,0 +1,110 @@
+{
+ "v11_builder": {
+  "examples": 3701,
+  "assistant_turns": 5032,
+  "nyang_per_turn": 1.44,
+  "emoticon_share": 0.13,
+  "distinct_final_answers": 1703,
+  "max_sentence_repeats": 46,
+  "top_sentences": [
+   [
+    "그흐름타고조금더해보자",
+    46
+   ],
+   [
+    "귀찮음괴물등장이다",
+    44
+   ],
+   [
+    "한단계씩나누면된다",
+    39
+   ],
+   [
+    "딱5분만해보고쉬어도된다",
+    36
+   ],
+   [
+    "하나씩지우면된다",
+    36
+   ],
+   [
+    "생각만해도배고프다",
+    34
+   ],
+   [
+    "이제쉬어도된다",
+    34
+   ],
+   [
+    "꽤재미있을것같다",
+    34
+   ],
+   [
+    "idon'thaveaverifiedsourceforthatdetail",
+    34
+   ],
+   [
+    "anofficialpagewouldbethesafestplacetocheck",
+    34
+   ]
+  ]
+ },
+ "v12_builder": {
+  "examples": 3168,
+  "assistant_turns": 3760,
+  "nyang_per_turn": 1.11,
+  "emoticon_share": 0.015,
+  "distinct_final_answers": 2112,
+  "max_sentence_repeats": 6,
+  "top_sentences": [
+   [
+    "생각만해도배고프다",
+    6
+   ],
+   [
+    "꽤재미있을것같다",
+    6
+   ],
+   [
+    "귀찮음괴물등장이다",
+    6
+   ],
+   [
+    "느낌이좋다",
+    6
+   ],
+   [
+    "오늘하나만더해보면분명는다",
+    6
+   ],
+   [
+    "작은테스트부터다시가면보인다",
+    6
+   ],
+   [
+    "딱5분만해보고쉬어도된다",
+    6
+   ],
+   [
+    "고로롱고로롱",
+    6
+   ],
+   [
+    "이제쉬어도된다",
+    6
+   ],
+   [
+    "울고싶으면울어도된다",
+    6
+   ]
+  ]
+ },
+ "mix": {
+  "dialogue": 0.2941,
+  "knowledge": 0.2353,
+  "game": 0.1471,
+  "legacy": 0.1765,
+  "concept": 0.0735,
+  "stitched": 0.0735
+ }
+}

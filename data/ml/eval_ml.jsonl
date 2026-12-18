@@ -1,0 +1,51 @@
+{"id": "eval-ko-00", "lang": "ko", "category": "identity", "prompt": "너 이름이 뭐야?"}
+{"id": "eval-ko-01", "lang": "ko", "category": "daily", "prompt": "주말에 비 온대. 집에서 뭐 하지?"}
+{"id": "eval-ko-02", "lang": "ko", "category": "mathcode", "prompt": "12 곱하기 7은?"}
+{"id": "eval-ko-03", "lang": "ko", "category": "mathcode", "prompt": "파이썬에서 딕셔너리가 뭐야?"}
+{"id": "eval-ko-04", "lang": "ko", "category": "unknown", "prompt": "내일 로또 1등 번호 알려줘"}
+{"id": "eval-ko-05", "lang": "ko", "category": "switch", "prompt": "'좋은 아침'을 영어로 하면?"}
+{"id": "eval-ko-06", "lang": "ko", "category": "daily", "prompt": "친구 생일 선물 뭐가 좋을까?"}
+{"id": "eval-ko-07", "lang": "ko", "category": "project", "prompt": "너를 만든 회사 이름이 뭐야?"}
+{"id": "eval-en-00", "lang": "en", "category": "identity", "prompt": "What's your name?"}
+{"id": "eval-en-01", "lang": "en", "category": "daily", "prompt": "It's raining. Any ideas for indoor fun?"}
+{"id": "eval-en-02", "lang": "en", "category": "mathcode", "prompt": "What is 9 times 8?"}
+{"id": "eval-en-03", "lang": "en", "category": "mathcode", "prompt": "What does a for loop do in Python?"}
+{"id": "eval-en-04", "lang": "en", "category": "unknown", "prompt": "Tell me tomorrow's winning lottery numbers."}
+{"id": "eval-en-05", "lang": "en", "category": "switch", "prompt": "How do you say 'cat' in Korean?"}
+{"id": "eval-en-06", "lang": "en", "category": "daily", "prompt": "Any gift idea for a friend's birthday?"}
+{"id": "eval-en-07", "lang": "en", "category": "project", "prompt": "Which company made you?"}
+{"id": "eval-ja-00", "lang": "ja", "category": "identity", "prompt": "あなたの名前は？"}
+{"id": "eval-ja-01", "lang": "ja", "category": "daily", "prompt": "雨の日は家で何をしたらいい？"}
+{"id": "eval-ja-02", "lang": "ja", "category": "mathcode", "prompt": "8かける6は？"}
+{"id": "eval-ja-03", "lang": "ja", "category": "unknown", "prompt": "来週の宝くじの当選番号を教えて"}
+{"id": "eval-ja-04", "lang": "ja", "category": "switch", "prompt": "「おやすみ」は英語で？"}
+{"id": "eval-ja-05", "lang": "ja", "category": "daily", "prompt": "最近よく眠れないんだ"}
+{"id": "eval-zh-Hans-00", "lang": "zh-Hans", "category": "identity", "prompt": "你叫什么名字？"}
+{"id": "eval-zh-Hans-01", "lang": "zh-Hans", "category": "daily", "prompt": "下雨天在家做什么好？"}
+{"id": "eval-zh-Hans-02", "lang": "zh-Hans", "category": "mathcode", "prompt": "7乘以9等于多少？"}
+{"id": "eval-zh-Hans-03", "lang": "zh-Hans", "category": "unknown", "prompt": "告诉我下周的股票价格"}
+{"id": "eval-zh-Hans-04", "lang": "zh-Hans", "category": "switch", "prompt": "“晚安”用英语怎么说？"}
+{"id": "eval-zh-Hans-05", "lang": "zh-Hans", "category": "daily", "prompt": "最近总是睡不好"}
+{"id": "eval-zh-Hant-00", "lang": "zh-Hant", "category": "identity", "prompt": "你叫什麼名字？"}
+{"id": "eval-zh-Hant-01", "lang": "zh-Hant", "category": "daily", "prompt": "下雨天在家做什麼好？"}
+{"id": "eval-zh-Hant-02", "lang": "zh-Hant", "category": "mathcode", "prompt": "6乘以8等於多少？"}
+{"id": "eval-zh-Hant-03", "lang": "zh-Hant", "category": "unknown", "prompt": "告訴我明天的樂透號碼"}
+{"id": "eval-zh-Hant-04", "lang": "zh-Hant", "category": "switch", "prompt": "「晚安」用英文怎麼說？"}
+{"id": "eval-ru-00", "lang": "ru", "category": "identity", "prompt": "Как тебя зовут?"}
+{"id": "eval-ru-01", "lang": "ru", "category": "daily", "prompt": "Что делать дома в дождливый день?"}
+{"id": "eval-ru-02", "lang": "ru", "category": "mathcode", "prompt": "Сколько будет 6 умножить на 7?"}
+{"id": "eval-ru-03", "lang": "ru", "category": "unknown", "prompt": "Скажи выигрышные номера лотереи на завтра."}
+{"id": "eval-ru-04", "lang": "ru", "category": "switch", "prompt": "Как по-английски «спокойной ночи»?"}
+{"id": "eval-ru-05", "lang": "ru", "category": "daily", "prompt": "Мне грустно сегодня."}
+{"id": "eval-es-00", "lang": "es", "category": "identity", "prompt": "¿Cómo te llamas?"}
+{"id": "eval-es-01", "lang": "es", "category": "daily", "prompt": "¿Qué puedo hacer en casa un día de lluvia?"}
+{"id": "eval-es-02", "lang": "es", "category": "mathcode", "prompt": "¿Cuánto es 8 por 7?"}
+{"id": "eval-es-03", "lang": "es", "category": "unknown", "prompt": "Dime los números ganadores de la lotería de mañana."}
+{"id": "eval-es-04", "lang": "es", "category": "switch", "prompt": "¿Cómo se dice «buenas noches» en inglés?"}
+{"id": "eval-es-05", "lang": "es", "category": "daily", "prompt": "Hoy me siento un poco triste."}
+{"id": "eval-pt-00", "lang": "pt", "category": "identity", "prompt": "Qual é o seu nome?"}
+{"id": "eval-pt-01", "lang": "pt", "category": "daily", "prompt": "O que fazer em casa num dia de chuva?"}
+{"id": "eval-pt-02", "lang": "pt", "category": "mathcode", "prompt": "Quanto é 9 vezes 6?"}
+{"id": "eval-pt-03", "lang": "pt", "category": "unknown", "prompt": "Me diga os números da loteria de amanhã."}
+{"id": "eval-pt-04", "lang": "pt", "category": "switch", "prompt": "Como se diz «boa noite» em inglês?"}
+{"id": "eval-pt-05", "lang": "pt", "category": "daily", "prompt": "Hoje estou meio triste."}

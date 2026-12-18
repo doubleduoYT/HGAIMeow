@@ -1,0 +1,22 @@
+{
+  "dialogue": 0.0947,
+  "knowledge": 0.0758,
+  "game": 0.0474,
+  "legacy": 0.0569,
+  "concept": 0.0237,
+  "stitched": 0.0237,
+  "external-ko": 0.0947,
+  "external-en": 0.0569,
+  "hgaim-ml": 0.1034,
+  "external-ja": 0.0517,
+  "external-zh-Hans": 0.0517,
+  "external-zh-Hant": 0.0258,
+  "external-ru": 0.0517,
+  "external-es": 0.0517,
+  "external-pt": 0.0517,
+  "external-math": 0.03,
+  "external-science": 0.02,
+  "external-translation": 0.0501,
+  "external-lexicon": 0.02,
+  "external-code": 0.0183
+}

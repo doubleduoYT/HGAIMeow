@@ -1,0 +1,24 @@
+{
+  "note": "Pilot 1 (run 50185062125) trained every candidate; its runtime job failed on a missing local tokenizer file (fixed in ddcbd20). This entry re-runs only the runtime measurement: int8 numpy, 1 thread, native kernel, on a GitHub runner (not a Raspberry Pi).",
+  "data_run_id": 49777148926,
+  "candidates": [
+    "A-mha-768x12",
+    "B-gqa3-768x12",
+    "C-gqa5-640x16",
+    "D-gqa4-512x24",
+    "E-gqa7-896x10",
+    "F-untied-640x14",
+    "v11-pi-26M"
+  ],
+  "pilot": {
+    "steps": 1200,
+    "batch": 4,
+    "block": 1024,
+    "lr": 0.0006,
+    "warmup": 100,
+    "eval_every": 200,
+    "eval_batches": 32,
+    "max_minutes": 300
+  },
+  "run_pilot": false
+}

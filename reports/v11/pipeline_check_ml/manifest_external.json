@@ -1,0 +1,167 @@
+{
+  "dolly_ko": {
+    "hf_id": "nlpai-lab/databricks-dolly-15k-ko",
+    "expected_license": [
+      "cc-by-sa-3.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi",
+      "pi-ml"
+    ],
+    "original_source": "databricks-dolly-15k (written by Databricks employees), machine-translated to Korean by NLP&AI Lab, Korea University",
+    "commercial": "allowed under CC BY-SA 3.0 (attribution, share-alike for the data)",
+    "attribution": "Databricks Dolly 15k (Databricks, CC BY-SA 3.0), Korean translation by NLP&AI Lab, Korea University",
+    "optional": true,
+    "fetched": "2026-12-14T08:42:59+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "nlpai-lab/databricks-dolly-15k-ko",
+      "accessible": true,
+      "hub_license": "cc-by-sa-3.0",
+      "gated": "auto",
+      "last_modified": "2023-06-16 03:01:52+00:00",
+      "card_mentions": [
+        "chatgpt",
+        "deepl",
+        "non-commercial"
+      ]
+    },
+    "status": "skipped",
+    "reason": "optional dataset skipped: HF_TOKEN is not set (it is gated on the Hub)"
+  },
+  "dolly_en": {
+    "hf_id": "databricks/databricks-dolly-15k",
+    "expected_license": [
+      "cc-by-sa-3.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi",
+      "pi-ml"
+    ],
+    "original_source": "written by Databricks employees (2023)",
+    "commercial": "allowed under CC BY-SA 3.0",
+    "attribution": "databricks-dolly-15k, Databricks, Inc. (CC BY-SA 3.0)",
+    "fetched": "2026-12-14T08:42:59+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "databricks/databricks-dolly-15k",
+      "accessible": true,
+      "hub_license": "cc-by-sa-3.0",
+      "gated": false,
+      "last_modified": "2023-06-30 18:34:13+00:00",
+      "card_mentions": [
+        "chatgpt",
+        "non-commercial"
+      ]
+    },
+    "status": "ok",
+    "examples": 60,
+    "chars_by_lang": {
+      "en": 19156
+    },
+    "filter": {
+      "kept": {
+        "en": 60
+      },
+      "kept_total": 60,
+      "dropped": {
+        "repetitive": 1,
+        "truncated": 3,
+        "near_duplicate": 1,
+        "wrong_language": 1
+      },
+      "dropped_total": 6
+    },
+    "converted": 10574,
+    "file": "data/external/dolly_en.jsonl",
+    "sha256": "ba9909543f353b58cb29cbec0a7322d43d4ea6675785158a0bfd417c728a2d98"
+  },
+  "oasst2": {
+    "hf_id": "OpenAssistant/oasst2",
+    "expected_license": [
+      "apache-2.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi",
+      "pi-ml"
+    ],
+    "original_source": "volunteer-written conversations collected by the OpenAssistant project",
+    "commercial": "allowed under Apache-2.0",
+    "attribution": "OpenAssistant Conversations (oasst2), LAION / OpenAssistant contributors (Apache-2.0)",
+    "fetched": "2026-12-14T08:43:00+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "OpenAssistant/oasst2",
+      "accessible": true,
+      "hub_license": "apache-2.0",
+      "gated": false,
+      "last_modified": "2024-01-11 06:09:29+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 80,
+    "chars_by_lang": {
+      "en": 58838
+    },
+    "filter": {
+      "kept": {
+        "en": 80
+      },
+      "kept_total": 80,
+      "dropped": {
+        "pii": 2,
+        "low_letters": 1,
+        "truncated": 5,
+        "near_duplicate": 2,
+        "repetitive": 2
+      },
+      "dropped_total": 12
+    },
+    "converted": 1850,
+    "file": "data/external/oasst2.jsonl",
+    "sha256": "61e421cb45e32c37504c96d18e4331dc996327920ee601cc855637f4553bbbb8"
+  },
+  "mbpp": {
+    "hf_id": "google-research-datasets/mbpp",
+    "expected_license": [
+      "cc-by-4.0"
+    ],
+    "use": "sft",
+    "profiles": [
+      "pi",
+      "pi-ml"
+    ],
+    "original_source": "crowd-sourced Python problems, Google Research",
+    "commercial": "allowed under CC BY 4.0",
+    "attribution": "MBPP, Google Research (CC BY 4.0)",
+    "fetched": "2026-12-14T08:43:18+00:00",
+    "scale": 0.02,
+    "probe": {
+      "hf_id": "google-research-datasets/mbpp",
+      "accessible": true,
+      "hub_license": "cc-by-4.0",
+      "gated": false,
+      "last_modified": "2024-01-04 14:26:37+00:00",
+      "card_mentions": []
+    },
+    "status": "ok",
+    "examples": 12,
+    "chars_by_lang": {
+      "en": 3520
+    },
+    "filter": {
+      "kept": {
+        "en": 12
+      },
+      "kept_total": 12,
+      "dropped": {},
+      "dropped_total": 0
+    },
+    "converted": 370,
+    "file": "data/external/mbpp.jsonl",
+    "sha256": "ccf217344ec46dc9e5995a70a7c754d782d62f5519edea2dd63d86042e8dbe5a"
+  }
+}

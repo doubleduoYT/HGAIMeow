@@ -1,0 +1,119 @@
+{
+  "mix": {
+    "dialogue": 0.2,
+    "knowledge": 0.16,
+    "game": 0.1,
+    "legacy": 0.12,
+    "concept": 0.05,
+    "stitched": 0.05,
+    "external-ko": 0.2,
+    "external-en": 0.12
+  },
+  "dropped_by_cap": {
+    "legacy": 52,
+    "abstain": 54,
+    "identity": 1,
+    "external-en": 65,
+    "stitched": 83
+  },
+  "before": {
+    "examples": 8187,
+    "assistant_turns": 9030,
+    "nyang_per_turn": 0.46,
+    "emoticon_share": 0.04,
+    "distinct_final_answers": 7130,
+    "max_sentence_repeats": 29,
+    "top_sentences": [
+      [
+        "hello",
+        29
+      ],
+      [
+        "you'rewelcome",
+        27
+      ],
+      [
+        "귀찮음괴물등장이다",
+        24
+      ],
+      [
+        "이제쉬어도된다",
+        24
+      ],
+      [
+        "딱5분만해보고쉬어도된다",
+        22
+      ],
+      [
+        "한단계씩나누면된다",
+        22
+      ],
+      [
+        "아직완전히망한건아니다",
+        22
+      ],
+      [
+        "그흐름타고조금더해보자",
+        22
+      ],
+      [
+        "하나씩지우면된다",
+        22
+      ],
+      [
+        "처음부터다시보면보일때가있다",
+        22
+      ]
+    ]
+  },
+  "after": {
+    "examples": 8727,
+    "assistant_turns": 11052,
+    "nyang_per_turn": 0.39,
+    "emoticon_share": 0.006,
+    "distinct_final_answers": 6948,
+    "max_sentence_repeats": 6,
+    "top_sentences": [
+      [
+        "나는hgai다",
+        6
+      ],
+      [
+        "맛있었겠다",
+        6
+      ],
+      [
+        "조금씩만해도대단하다",
+        6
+      ],
+      [
+        "조급해하지마라",
+        6
+      ],
+      [
+        "you'rewelcome",
+        6
+      ],
+      [
+        "혼자참지마라",
+        6
+      ],
+      [
+        "나도기쁘다",
+        6
+      ],
+      [
+        "동물을의인화한캐릭터또는그런것들에끌리는취향을말한다",
+        6
+      ],
+      [
+        "하나씩지우면된다",
+        6
+      ],
+      [
+        "한단계씩나누면된다",
+        6
+      ]
+    ]
+  }
+}

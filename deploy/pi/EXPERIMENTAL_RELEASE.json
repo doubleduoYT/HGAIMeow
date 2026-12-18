@@ -1,0 +1,19 @@
+{
+  "tag": "v11-pi-ml-25k-experimental-49477336808-rt4",
+  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt3",
+  "channel": "experimental",
+  "model": {
+    "run_id": 49477336808,
+    "artifact_id": 16899812724,
+    "artifact_archive_sha256": "cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef",
+    "int8_npz_sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af",
+    "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0"
+  },
+  "checkpoint": {
+    "step": 3000,
+    "mode": "sft",
+    "profile": "pi-ml"
+  },
+  "authorization_file": "reports/v11/experimental/49477336808-owner-authorization.json",
+  "note": "Runtime revision 4 of the same owner-authorized experimental model (model bytes unchanged): rt3 (cancellable chunked prefill, prefix KV cache, JSONL streaming with validated Hybrid output, finish_reason, cancellation on disconnect, stateless requests without a session id, per-session memory with TTL, 99-hgaim-experimental.conf installer with ExecStart/PID/readiness checks) plus stricter Hybrid checks (repeated CJK words, foreign-script contamination such as Korean inside Japanese) and a smaller prefix cache (384 tokens, about 9.4 MB). Not production-approved; the automatic quality gate failed."
+}

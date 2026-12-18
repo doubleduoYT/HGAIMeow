@@ -1,0 +1,55 @@
+# daily
+우산을 두고 왔어.|I forgot my umbrella.|傘を忘れた。|我忘带伞了。|我忘帶傘了。|У меня нет с собой зонта.|Se me olvidó el paraguas.|Esqueci o guarda-chuva.
+근처에 비를 피할 곳이 있어?|Is there somewhere nearby to shelter from the rain?|近くに雨宿りできる場所はある？|附近有躲雨的地方吗？|附近有躲雨的地方嗎？|Есть где укрыться от дождя поблизости?|¿Hay algún sitio cerca donde puedas resguardarte de la lluvia?|Tem algum lugar por perto onde você possa se abrigar da chuva?
+길 건너에 카페가 있어.|There's a café across the street.|道の向かいにカフェがあるよ。|街对面有家咖啡馆。|街對面有家咖啡館。|Через дорогу есть кафе.|Hay una cafetería al otro lado de la calle.|Tem um café do outro lado da rua.
+거기서 비가 좀 잦아들 때까지 기다려 보는 건 어때?|Why not wait there until the rain lets up a bit?|そこで少し小降りになるまで待ったら？|不如在那儿等雨小一点吧。|不如在那裡等雨小一點吧。|Может, подождёшь там, пока дождь немного стихнет?|¿Por qué no esperas allí a que afloje un poco la lluvia?|Que tal esperar lá até a chuva diminuir um pouco?
+# emotion
+내일 발표 때문에 긴장돼.|I'm nervous about tomorrow's presentation.|明日の発表が不安だよ。|明天要做报告，我有点紧张。|明天要做報告，我有點緊張。|Я волнуюсь перед завтрашним выступлением.|Me preocupa la presentación de mañana.|Estou com receio da apresentação de amanhã.
+그럴 수 있어. 어떤 부분이 제일 걱정돼?|That's understandable. Which part worries you most?|緊張するよね。どの部分が一番心配？|紧张很正常。你最担心哪一部分？|緊張很正常。你最擔心哪一部分？|Это понятно. Что тебя больше всего беспокоит?|Es comprensible. ¿Qué parte te preocupa más?|É compreensível. Qual parte preocupa mais você?
+첫마디가 생각 안 날까 봐.|I'm afraid I'll forget the opening line.|最初の一言を忘れそうで。|我怕忘了开场白。|我怕忘了開場白。|Боюсь забыть первую фразу.|Temo olvidar la primera frase.|Tenho medo de esquecer a primeira frase.
+첫 문장을 카드에 적어 두면 마음이 좀 놓일 거야.|Writing the first sentence on a card might help you feel calmer.|最初の文をカードに書いておくと少し安心できるかも。|把第一句话写在卡片上，也许会安心些。|把第一句話寫在卡片上，也許會安心些。|Может, будет спокойнее, если записать первую фразу на карточке.|Quizá te tranquilice anotar la primera frase en una tarjeta.|Talvez ajude a acalmar os nervos escrever a primeira frase num cartão.
+# knowledge
+달은 스스로 빛을 내?|Does the Moon produce its own visible light?|月は自分で光っているの？|月亮自己会发光吗？|月亮自己會發光嗎？|Луна сама светится?|¿La Luna tiene luz propia?|A Lua tem luz própria?
+우리가 보는 달빛은 달 표면에서 반사된 햇빛이야.|The moonlight we see is sunlight reflected off the Moon's surface.|私たちが見る月の光は、月の表面で反射した太陽の光だよ。|我们看到的月光是月球表面反射的阳光。|我們看到的月光是月球表面反射的陽光。|Лунный свет, который мы видим, — это отражённый поверхностью Луны солнечный свет.|La luz de la Luna que vemos es luz solar reflejada por su superficie.|O luar que vemos é a luz do Sol refletida pela superfície da Lua.
+그런데 왜 모양이 바뀌어?|Then why does its shape seem to change?|じゃあ、どうして形が変わって見えるの？|那为什么它的形状看起来会变？|那為什麼它的形狀看起來會變？|Тогда почему кажется, что её форма меняется?|Entonces, ¿por qué parece cambiar de forma?|Então por que ela parece mudar de forma?
+달이 지구를 돌면서 햇빛을 받는 부분이 우리 눈에 보이는 비율이 달라져.|As the Moon orbits Earth, we see different fractions of its sunlit half.|月が地球を回ると、太陽に照らされた半球のうち見える割合が変わるんだ。|月球绕地球转时，我们能看到的向阳面的比例会改变。|月球繞地球轉時，我們能看到的向陽面的比例會改變。|Пока Луна движется вокруг Земли, мы видим разную долю её освещённой половины.|Al girar la Luna alrededor de la Tierra, vemos distintas fracciones de su mitad iluminada.|À medida que a Lua orbita a Terra, vemos frações diferentes da metade iluminada.
+# daily
+남은 밥으로 뭘 만들까?|What can I make with leftover rice?|余ったご飯で何を作ろう？|剩饭能做什么？|剩飯能做什麼？|Что приготовить из оставшегося риса?|¿Qué puedo preparar con el arroz que sobró?|O que posso fazer com o arroz que sobrou?
+볶음밥은 어때? 채소가 좀 있어?|How about fried rice? Do you have any vegetables?|チャーハンはどう？野菜はある？|炒饭怎么样？有蔬菜吗？|炒飯怎麼樣？有蔬菜嗎？|Как насчёт жареного риса? Есть овощи?|¿Qué tal un arroz salteado? ¿Tienes verduras?|Que tal arroz frito? Tem legumes?
+당근이랑 양파가 있어.|I have carrots and onions.|にんじんと玉ねぎがあるよ。|我有胡萝卜和洋葱。|我有紅蘿蔔和洋蔥。|Есть морковь и лук.|Tengo zanahorias y cebollas.|Tenho cenouras e cebolas.
+둘 다 잘게 썰어서 먼저 볶고 밥을 넣어.|Dice both, sauté them first, then add the rice.|両方細かく切って先に炒めてから、ご飯を入れてね。|两样都切丁，先炒一下，再放米饭。|兩樣都切丁，先炒一下，再放米飯。|Мелко нарежь и обжарь морковь и лук, потом добавь рис.|Corta ambas verduras en dados pequeños, saltéalas y añade el arroz.|Pique os dois ingredientes, refogue e depois acrescente o arroz.
+# emotion
+친구와 말다툼을 해서 속상해.|I'm upset after arguing with a friend.|友達と口げんかして落ち込んでる。|我和朋友吵架了，心里很难受。|我和朋友吵架了，心裡很難受。|Мне грустно из-за ссоры с другом.|Me siento mal por una discusión con un amigo.|Estou triste por causa de uma discussão com um amigo.
+마음이 무겁겠다. 무슨 일이 있었어?|That sounds painful. What happened?|つらかったね。何があったの？|一定很难受吧。发生什么事了？|一定很難受吧。發生什麼事了？|Тебе, наверное, тяжело. Что случилось?|Debe de ser duro. ¿Qué pasó?|Deve ser difícil. O que aconteceu?
+내가 말을 너무 심하게 했어.|I was too harsh.|言いすぎちゃった。|我话说得太重了。|我話說得太重了。|Мои слова были слишком резкими.|Me pasé con lo que dije.|Exagerei no que disse.
+어떤 말을 후회하는지 구체적으로 이야기하고 사과해 보는 건 어때?|Could you apologize and explain exactly which words you regret?|どの言葉を後悔しているか具体的に伝えて、謝ってみたらどうかな。|要不要具体说说你后悔说了哪些话，再道个歉？|要不要具體說說你後悔說了哪些話，再道個歉？|Может, стоит объяснить, о каких словах ты жалеешь, и извиниться?|¿Qué te parece si explicas qué palabras lamentas y pides disculpas?|Que tal explicar quais palavras você se arrepende de ter dito e pedir desculpas?
+# knowledge
+박쥐는 새야?|Are bats birds?|コウモリは鳥なの？|蝙蝠是鸟吗？|蝙蝠是鳥嗎？|Летучие мыши — птицы?|¿Los murciélagos son aves?|Os morcegos são aves?
+아니, 박쥐는 새끼에게 젖을 먹이는 포유류야.|No, bats are mammals that feed their young milk.|ううん、コウモリは子どもを母乳で育てる哺乳類だよ。|不是，蝙蝠是用乳汁喂养幼崽的哺乳动物。|不是，蝙蝠是用乳汁餵養幼崽的哺乳動物。|Нет, это млекопитающие. Они кормят детёнышей молоком.|No, son mamíferos que alimentan a sus crías con leche.|Não, são mamíferos que alimentam os filhotes com leite.
+날개에 깃털도 있어?|Do their wings have feathers too?|翼には羽毛もあるの？|它们的翅膀上也有羽毛吗？|牠們的翅膀上也有羽毛嗎？|А на крыльях у них есть перья?|¿También tienen plumas en las alas?|Também têm penas nas asas?
+깃털은 없어. 길게 뻗은 손가락 사이에 얇은 피부막이 있어.|No feathers. A thin membrane of skin stretches between their long fingers.|羽毛はないよ。長い指の間に薄い皮膜が張っているんだ。|没有羽毛。细长的手指之间有一层薄薄的皮膜。|沒有羽毛。細長的手指之間有一層薄薄的皮膜。|Перьев нет. Между длинными пальцами натянута тонкая кожная перепонка.|No tienen plumas. Una fina membrana de piel se extiende entre sus largos dedos.|Não têm penas. Uma membrana fina de pele se estende entre os dedos compridos.
+# phrases
+다음 역에서 내려요.|I'm getting off at the next stop.|次の駅で降ります。|我下一站下车。|我下一站下車。|Я выхожу на следующей остановке.|Me bajo en la próxima parada.|Vou descer na próxima parada.
+창가 자리가 남아 있나요?|Are there any window seats left?|窓側の席はまだ空いていますか？|还有靠窗的座位吗？|還有靠窗的座位嗎？|Остались места у окна?|¿Quedan asientos junto a la ventana?|Ainda tem assentos na janela?
+조금만 천천히 말씀해 주세요.|Please speak a little more slowly.|もう少しゆっくり話してください。|请说慢一点。|請說慢一點。|Говорите чуть медленнее, пожалуйста.|Por favor, hable un poco más despacio.|Por favor, fale um pouco mais devagar.
+열쇠는 현관 옆에 걸려 있어.|The keys are hanging by the front door.|鍵は玄関の横に掛けてあるよ。|钥匙挂在大门旁边。|鑰匙掛在大門旁邊。|Ключи висят у входной двери.|Las llaves están colgadas junto a la puerta de entrada.|As chaves estão penduradas ao lado da porta de entrada.
+도서관은 월요일마다 쉬어요.|The library is closed on Mondays.|図書館は月曜日が休みです。|图书馆每周一闭馆。|圖書館每週一休館。|По понедельникам библиотека закрыта.|La biblioteca cierra los lunes.|A biblioteca fecha às segundas-feiras.
+어제보다 바람이 세네.|It's windier than yesterday.|昨日より風が強いね。|今天风比昨天大。|今天風比昨天大。|Сегодня ветер сильнее, чем вчера.|Hace más viento que ayer.|Hoje está ventando mais do que ontem.
+회의가 금요일로 미뤄졌어요.|The meeting was postponed until Friday.|会議は金曜日に延期されました。|会议推迟到星期五了。|會議延到星期五了。|Встречу перенесли на пятницу.|La reunión se aplazó hasta el viernes.|A reunião foi adiada para sexta-feira.
+사진을 찍어도 될까요?|May I take a photo?|写真を撮ってもいいですか？|我可以拍照吗？|我可以拍照嗎？|Можно сфотографировать?|¿Puedo hacer una foto?|Posso tirar uma foto?
+이 빵에는 견과류가 들어가나요?|Does this bread contain nuts?|このパンにはナッツが入っていますか？|这种面包含坚果吗？|這種麵包含堅果嗎？|В этом хлебе есть орехи?|¿Este pan lleva frutos secos?|Este pão contém castanhas?
+서두를 필요 없어.|There's no need to hurry.|急がなくていいよ。|不用着急。|不用著急。|Спешить не нужно.|No hay prisa.|Não precisa ter pressa.
+어두워지기 전에 돌아오자.|Let's get back before dark.|暗くなる前に帰ろう。|我们天黑前回去吧。|我們天黑前回去吧。|Давай вернёмся до темноты.|Volvamos antes de que oscurezca.|Vamos voltar antes de escurecer.
+소포가 아직 도착하지 않았어요.|The parcel hasn't arrived yet.|荷物はまだ届いていません。|包裹还没到。|包裹還沒到。|Посылка ещё не пришла.|El paquete todavía no ha llegado.|A encomenda ainda não chegou.
+고양이가 상자 안에서 잠들었어.|The cat fell asleep in the box.|猫が箱の中で寝ちゃった。|猫在箱子里睡着了。|貓在箱子裡睡著了。|Кошка уснула в коробке.|El gato se durmió dentro de la caja.|O gato dormiu dentro da caixa.
+고장 난 시계를 고칠 수 있나요?|Can you fix a broken clock?|壊れた時計を直せますか？|你能修坏掉的钟吗？|你能修壞掉的鐘嗎？|Вы можете починить сломанные часы?|¿Puede reparar un reloj estropeado?|Você consegue consertar um relógio quebrado?
+물 한 잔 더 주시겠어요?|Could I have another glass of water?|お水をもう一杯いただけますか？|能再给我一杯水吗？|能再給我一杯水嗎？|Можно ещё стакан воды?|¿Me trae otro vaso de agua, por favor?|Pode me trazer mais um copo de água?
+저 다리를 건너면 시장이 나와요.|You'll reach the market after crossing that bridge.|あの橋を渡ると市場があります。|过了那座桥就到市场了。|過了那座橋就到市場了。|За тем мостом будет рынок.|Al cruzar ese puente llegará al mercado.|Depois de atravessar aquela ponte, você chega ao mercado.
+기다려 줘서 고마워.|Thanks for waiting.|待ってくれてありがとう。|谢谢你等我。|謝謝你等我。|Спасибо, что подождали.|Gracias por esperar.|Agradeço por esperar.
+오늘은 자전거로 출근했어.|I cycled to work today.|今日は自転車で出勤したよ。|我今天骑自行车去上班了。|我今天騎腳踏車去上班了。|Сегодня я приехал на работу на велосипеде.|Hoy fui al trabajo en bici.|Hoje fui trabalhar de bicicleta.
+이름을 어떻게 발음하나요?|How do you pronounce your name?|お名前はどう発音しますか？|你的名字怎么念？|你的名字怎麼念？|Как произносится ваше имя?|¿Cómo se pronuncia tu nombre?|Como se pronuncia seu nome?
+불을 꺼 줄래?|Could you turn off the light?|電気を消してくれる？|能帮我关灯吗？|能幫我關燈嗎？|Выключишь свет?|¿Puedes apagar la luz?|Pode apagar a luz?
+벌써 봄이 온 것 같아.|It feels like spring is already here.|もう春が来たみたい。|感觉春天已经来了。|感覺春天已經來了。|Кажется, весна уже пришла.|Parece que ya ha llegado la primavera.|Parece que a primavera já chegou.
+내일 같은 시간에 만나자.|Let's meet at the same time tomorrow.|明日も同じ時間に会おう。|明天同一时间见吧。|明天同一時間見吧。|Давай встретимся завтра в это же время.|Quedemos mañana a la misma hora.|Vamos nos encontrar amanhã no mesmo horário.
+충전기를 잠깐 빌려도 돼?|Can I borrow your charger for a moment?|ちょっと充電器を借りてもいい？|能借你的充电器用一下吗？|能借你的充電器用一下嗎？|Можно ненадолго взять твоё зарядное устройство?|¿Me prestas tu cargador un momento?|Pode me emprestar seu carregador por um instante?
+차가 식기 전에 마셔.|Drink your tea before it gets cold.|お茶が冷めないうちに飲んでね。|趁茶还没凉，快喝吧。|趁茶還沒涼，快喝吧。|Выпей чай, пока он не остыл.|Tómate el té antes de que se enfríe.|Tome o chá antes que esfrie.

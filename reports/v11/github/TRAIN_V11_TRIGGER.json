@@ -1,0 +1,13 @@
+{
+  "run": 1,
+  "purpose": "First real HGAI v11 training on GitHub Actions: Korean Wikipedia pretraining + chat SFT + question report",
+  "preset": "tiny",
+  "vocab": 12000,
+  "block": 256,
+  "batch": 16,
+  "max_docs": 300000,
+  "corpus_minutes": 35,
+  "job_minutes": 340,
+  "reserve_minutes": 35,
+  "sft_steps": 1500
+}
