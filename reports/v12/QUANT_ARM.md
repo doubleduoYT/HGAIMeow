@@ -86,6 +86,11 @@ Correctness only: QEMU user emulation makes every speed number meaningless (2-3 
 - 100M candidate C loads and generates as INT8 (RSS after load 164.6 MB) and INT4 (135.9 MB) in a
   32-bit process; under QEMU the Python interpreter itself adds ~30 MB compared with ARM64.
 
+Integer decode on 32-bit (rerun 50256188261, ARM_COMPAT rev 2; act kernel v1, before the 4-row
+kernel): the 6 tests including `IntegerDecode` and `Threads` pass; 25k INT8 integer decode top-1
+0.9844 (KL 0.0009), INT4 integer decode 0.9479 (KL 0.0122): the same as on ARM64. RSS after a
+generation 107.8 MB (INT8) / 102.4 MB (INT4), unchanged by the option.
+
 The Raspberry Pi 3B runs Raspberry Pi OS in either 32-bit (armv7l) or 64-bit (aarch64): both builds
 are now covered for correctness. Speed, temperature and memory on the board still come only from
 `deploy/pi/measure_pi.sh`.
@@ -122,3 +127,36 @@ x86 (this container): integer decode is slower than AVX float there (INT8 70 vs 
 not meant for it; agreement INT8 0.990, INT4 0.958. Kernel results are exact against the rounded
 activations on x86 and on aarch64/armv7 builds under QEMU (C test), and threaded integer decode is
 bit-identical to one thread.
+
+## Measuring on the Pi itself: `deploy/pi/pi_bench.sh`
+
+Everything above is x86, a Neoverse-N2 server core or QEMU: none of it is Raspberry Pi 3B validation.
+`deploy/pi/pi_bench.sh` measures on the board, without touching the service:
+
+- the model hgaim-v11 is serving (from its `--checkpoint`, else `/opt/hgaim-v11/models/current.npz`),
+  and an INT4 copy made from it with numpy (`run_hgai11.py requant-int4`; 25k: top-1 vs FP32 0.958);
+- decode threads 1/2/3/4 × float decode (the current service) / integer decode (`HGAI_ACT_Q8`):
+  tok/s, prefill, RSS, SoC temperature;
+- **impact on neighbours**: a probe process (the bots' stand-in) does fixed CPU work and 5 ms sleeps
+  during each configuration; its work rate and wake-up lateness are compared with an idle baseline
+  (optionally also the latency of a local web page, `PROBE_URL`);
+- top-1 agreement of INT4 and integer decode against the current INT8 float output (prompts from the
+  repository, not user data).
+
+Safety: nice 10, idle I/O priority, no sudo, no service restart, no package install; each configuration
+starts only with MemAvailable ≥ model + 200 MB and SoC < 78 °C; 45-minute limit; the INT4 copy and the
+compiled kernel are deleted at the end. Output: `/tmp/hgaim-bench-<time>/` and a `.tar.gz` of it.
+
+One line (replace `<commit>` with the commit to measure; the archive is ~1.7 MB from codeload.github.com):
+
+```
+S=<commit>; cd /tmp && curl -fsSL https://codeload.github.com/doubleduoYT/HGAIMeow/tar.gz/$S | tar -xz && echo $S > HGAIMeow-$S/.bench_commit && bash HGAIMeow-$S/deploy/pi/pi_bench.sh
+```
+
+Turning either option on is a separate decision after these numbers: set `HGAI_DECODE_THREADS` /
+`HGAI_ACT_Q8=1` in `/etc/hgaim-v11.conf` (commented examples in `deploy/pi/hgaim-v11.conf.example`)
+only if decode is faster **and** the neighbour probe loses little; three threads leave one core free.
+
+Cortex-A53 specific kernel: `dot4_q8a` / `dot4_q4a` process 4 weight rows per pass of the activation
+block (activations loaded once per 4 rows, one accumulator per row so the result is the same for any
+thread count). Its effect on the A53 is what `pi_bench.sh` reports; on x86/QEMU it is exact (C test).
