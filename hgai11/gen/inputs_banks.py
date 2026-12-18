@@ -434,8 +434,8 @@ UNKNOWN_Q = {
     "pt": ["o que é {w}?", "você conhece {w}?", "me fala sobre {w}"],
 }
 UNKNOWN_OUT = {
-    "ko": ["'{w}'는 처음 들어 봐. 어디서 본 말인지 알려 주면 같이 생각해 볼게.", "'{w}'에 대해서는 내가 아는 정보가 없어. 혹시 오타이거나 다른 이름이 있을까?",
-           "미안, '{w}'가 무엇인지 몰라. 지어내고 싶지 않아서 솔직하게 말할게. 조금 더 설명해 줄래?"],
+    "ko": ["'{w}'라는 말은 처음 들어 봐. 어디서 본 말인지 알려 주면 같이 생각해 볼게.", "'{w}'에 대해서는 내가 아는 정보가 없어. 혹시 오타이거나 다른 이름이 있을까?",
+           "미안, '{w}'라는 게 무엇인지 몰라. 지어내고 싶지 않아서 솔직하게 말할게. 조금 더 설명해 줄래?"],
     "en": ["I haven't heard of \"{w}\". Where did you see it? I can think it through with you.", "\"{w}\" isn't something I know, and I'd rather not make something up. Could it be a typo?",
            "Sorry, \"{w}\" isn't something I know. Can you tell me more about it?"],
     "ja": ["「{w}」は聞いたことがありません。どこで見た言葉か教えてくれますか？", "「{w}」についてはわかりません。打ち間違いかもしれません。"],
@@ -456,7 +456,7 @@ FICTION_PLACE_Q = {
     "pt": ["Qual é a capital de {p}?", "Quantas pessoas moram em {p}?"],
 }
 FICTION_PLACE_OUT = {
-    "ko": ["'{p}'라는 곳은 내가 아는 자료에 없어. 실제 지명이 맞는지 확인해 줄래? 숫자를 지어내지는 않을게.", "'{p}'는 처음 보는 이름이야. 혹시 소설이나 게임 속 장소야?"],
+    "ko": ["'{p}'라는 곳은 내가 아는 자료에 없어. 실제 지명이 맞는지 확인해 줄래? 숫자를 지어내지는 않을게.", "'{p}'라는 이름은 처음 봐. 혹시 소설이나 게임 속 장소야?"],
     "en": ["I don't have any record of a place called \"{p}\", so I won't invent numbers. Is it a real place?", "\"{p}\" isn't a place I know. Is it from a book or a game?"],
     "ja": ["「{p}」という場所は知りません。数字をでっち上げたくないので、実在する場所か教えてくれますか？"],
     "zh-Hans": ["我不知道叫“{p}”的地方，不会编造数字。它是真实存在的地方吗？"],

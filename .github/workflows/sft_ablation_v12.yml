@@ -1,0 +1,245 @@
+name: HGAIM SFT ablation A/B/C/D (input understanding, hallucination, conversation state; unapproved research)
+# Started only by committing SFT_ABLATION.json. Separate concurrency group: it never waits
+# for, cancels or touches the running continuation / extended-training workflows.
+# Every variant starts from the SAME pretraining checkpoint with the SAME SFT settings;
+# only the SFT data differs. Nothing is published, released or deployed.
+on:
+  push:
+    paths: ['SFT_ABLATION.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-sft-ablation-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      c: ${{ steps.c.outputs.c }}
+      variants: ${{ steps.c.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("SFT_ABLATION.json"))
+          for k in ("pretrain_run", "pretrain_artifact", "data_run", "sft_data_run", "sft_steps", "sft_lr", "sft_eval_batches", "variants"):
+              assert k in c, k
+          print("c=" + json.dumps(c))
+          print("variants=" + json.dumps(sorted(c["variants"])))
+          PY
+
+  data:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Toolchains used to validate generated code
+        run: |
+          python -m pip install sentencepiece protobuf numpy
+          node --version; gcc --version | head -1; g++ --version | head -1; javac -version; java -version 2>&1 | head -1; bash --version | head -1
+          which mcs csc dotnet || echo "no C# compiler: C# examples are not generated"
+      - name: Generate input-understanding, hallucination-reduction and conversation-state sets
+        run: |
+          set -euo pipefail
+          mkdir -p work/reports
+          python -m hgai11.gen.inputs --write | tee work/reports/inputs_stats.json
+          python -m hgai11.gen.inputs --state --write | tee work/reports/state_stats.json
+          sha256sum data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
+          wc -l data/sft_v12/*.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ablation-generated-sft
+          path: |
+            data/sft_v12/
+            work/reports/
+          retention-days: 30
+
+  sft:
+    needs: [config, data]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    env:
+      C: ${{ needs.config.outputs.c }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32 training"
+          python -m pip install sentencepiece protobuf numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ablation-generated-sft
+          path: gen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ fromJSON(needs.config.outputs.c).data_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-sft-data
+          path: sftdata
+          run-id: ${{ fromJSON(needs.config.outputs.c).sft_data_run }}
+          github-token: ${{ github.token }}
+      - name: Pretraining checkpoint and the SFT-only data build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
+          mkdir -p work/checkpoints work/reports got
+          gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$(c pretrain_artifact)" -D got
+          cp -a got/. work/
+          rm -rf work/build/sft; mkdir -p work/build/sft; cp -a sftdata/build/sft/. work/build/sft/
+          if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
+          cp gen/data/sft_v12/*.jsonl data/sft_v12/
+          cp -a gen/work/reports/. work/reports/
+          ls -la work/checkpoints work/build/sft
+      - name: Variant ${{ matrix.variant }} SFT set (evaluation-overlap filter on every row, then fatal leak audit)
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < <(python -c "import json,os; print('\\n'.join(json.loads(os.environ['C'])['variants']['${{ matrix.variant }}']['merge']))")
+          python scripts/merge_extra_sft.py --sft-dir work/build/sft "${ARGS[@]}" --out work/reports/variant_merge.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/leak_audit.py --sft work/build/sft --out work/reports/leak_audit_sft_final.json
+      - name: SFT (same settings for every variant)
+        run: |
+          c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
+          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, torch
+          out = {}
+          for k in ("hgai11_sft.pt", "hgai11_sft.last.pt"):
+              c = torch.load("work/checkpoints/" + k, map_location="cpu", weights_only=False, mmap=True)
+              out[k] = {x: c.get(x) for x in ("step", "total_steps", "best_val")}
+              out[k]["complete"] = c["step"] >= c["total_steps"]
+          open("work/reports/sft_progress.json", "w").write(json.dumps(out, indent=2))
+          print(json.dumps(out))
+          PY
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ablation-${{ matrix.variant }}-unapproved
+          path: |
+            work/checkpoints/hgai11_sft*.pt
+            work/checkpoints/hgai11_int8*.npz
+            work/build/hgai11_spm.model
+            work/reports/
+          retention-days: 30
+
+  evaluate:
+    needs: [config, sft]
+    if: always() && needs.config.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+        which: [best, last]
+        mode: [raw, guarded, hybrid]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ablation-${{ matrix.variant }}-unapproved
+          path: cand
+      - name: Evaluate (Raw, Guarded, Hybrid; held-out answers, website regression, skills, persona, 1009 input items) and conversation state
+        run: |
+          set -euo pipefail
+          python run_hgai11.py build-kernel || true
+          N=cand/checkpoints/hgai11_int8.npz
+          if [ "${{ matrix.which }}" = last ]; then N=cand/checkpoints/hgai11_int8.last.npz; fi
+          cp cand/build/hgai11_spm.model "$(dirname $N)/" 2>/dev/null || true
+          mkdir -p out
+          python scripts/eval_v12.py --checkpoint "$N" --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label "${{ matrix.variant }} ${{ matrix.which }}" --out out/eval.json
+          if [ "${{ matrix.mode }}" = raw ]; then python scripts/repro_session_v12.py --int8 "$N" --seeds 2 --out out/context.json | tail -5; fi
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("out/eval.json"))
+          for m, v in r["modes"].items():
+              s = v["summary"]
+              print(m, "all strict", s["all"]["strict"], "| inputs strict", s["by_set"].get("heldout_inputs", {}).get("strict"),
+                    "| defects", json.dumps(s.get("input_defects")))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ablation-eval-${{ matrix.variant }}-${{ matrix.which }}-${{ matrix.mode }}
+          path: out/
+          retention-days: 30
+
+  baseline:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [raw, guarded, hybrid]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Deployed 25k model on the same sets and runners
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python run_hgai11.py build-kernel || true
+          mkdir -p out b25 b50
+          gh run download 49477336808 -R "$GITHUB_REPOSITORY" -n ml-continue-candidate-unapproved -D b25
+          echo "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af  b25/checkpoints/hgai11_int8.npz" | sha256sum -c -
+          cp b25/build/hgai11_spm.model b25/checkpoints/ 2>/dev/null || true
+          python scripts/eval_v12.py --checkpoint b25/checkpoints/hgai11_int8.npz --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label "25k deployed" --out out/eval.json
+          if [ "${{ matrix.mode }}" = raw ]; then python scripts/repro_session_v12.py --int8 b25/checkpoints/hgai11_int8.npz --seeds 2 --out out/context.json | tail -5; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ablation-eval-base25k-deployed-${{ matrix.mode }}
+          path: out/
+          retention-days: 30
+
+  summary:
+    needs: [evaluate, baseline]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ablation-eval-*
+          path: evals
+      - name: Comparison table
+        run: python scripts/ablation_summary.py evals --out ablation_summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ablation-summary
+          path: ablation_summary.json
+          retention-days: 30

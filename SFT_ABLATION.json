@@ -1,0 +1,21 @@
+{
+  "purpose": "Controlled SFT ablation: same 50k pretraining checkpoint, same SFT settings, only the SFT data differs. Research only: nothing is released, approved or deployed.",
+  "pretrain_run": 49825746619,
+  "pretrain_artifact": "ml-continue-pretrain-4",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 5000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "variants": {
+    "A": {"note": "existing SFT data (+ the versioned personality set, as in the 50k retry)",
+          "merge": ["--add", "data/sft_v12/persona_20261216.jsonl"]},
+    "B": {"note": "A + input understanding + conversation state",
+          "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:25000", "--add", "data/sft_v12/state_20261218.jsonl:8000"]},
+    "C": {"note": "A + hallucination reduction",
+          "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl"]},
+    "D": {"note": "balanced mix, math share capped, other-assistant identity claims dropped",
+          "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000", "--add", "data/sft_v12/halluc_20261218.jsonl:6000",
+                    "--add", "data/sft_v12/state_20261218.jsonl:6000", "--math-share", "0.15", "--drop-foreign-identity"]}
+  }
+}

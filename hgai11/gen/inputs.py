@@ -655,5 +655,135 @@ def main(argv=None):
     print(json.dumps(stats, ensure_ascii=False, indent=1, sort_keys=True))
 
 
+
+
+# ------------------------------------------------------------------ conversation state (multi-turn)
+
+STATE_PATH = ROOT / "data" / "sft_v12" / "state_20261218.jsonl"
+RESET_IN = {"ko": ["다른 얘기 하자", "새 주제로 가자", "아까 건 잊어줘", "처음부터 다시"], "en": ["let's change the topic", "new topic", "forget that", "let's start over"],
+            "ja": ["話題を変えよう", "さっきのは忘れて"], "zh-Hans": ["换个话题吧", "刚才的忘了吧"], "zh-Hant": ["換個話題吧", "剛才的忘了吧"],
+            "ru": ["давай сменим тему", "забудь это"], "es": ["cambiemos de tema", "olvida eso"], "pt": ["vamos mudar de assunto", "esquece isso"]}
+RESET_OUT = {"ko": "좋아, 새로 시작하자! 무엇이 궁금해?", "en": "Sure, fresh start! What would you like to talk about?", "ja": "いいよ、新しく始めよう！何が知りたい？",
+             "zh-Hans": "好的，重新开始吧！你想聊什么？", "zh-Hant": "好的，重新開始吧！你想聊什麼？", "ru": "Хорошо, начнём заново! О чём поговорим?",
+             "es": "¡Claro, empecemos de nuevo! ¿De qué quieres hablar?", "pt": "Claro, vamos recomeçar! Sobre o que quer conversar?"}
+ASK_ASSISTANT_NAME = {"ko": "너 이름은 뭐야?", "en": "And what's your name?", "ja": "あなたの名前は？", "zh-Hans": "那你叫什么？", "zh-Hant": "那你叫什麼？",
+                      "ru": "А тебя как зовут?", "es": "¿Y tú cómo te llamas?", "pt": "E qual é o seu nome?"}
+SELF_NAME = {"ko": ["나는 HGAIM이야. 덥듀(DoubDu)가 만든 고양이 AI지.", "내 이름은 HGAIM이야!"], "en": ["I'm HGAIM, a cat AI made by DoubDu.", "My name is HGAIM!"],
+             "ja": ["わたしはHGAIMです。DoubDu（덥듀）が作った猫のAIです。"], "zh-Hans": ["我是HGAIM，DoubDu（덥듀）开发的猫咪AI。"],
+             "zh-Hant": ["我是HGAIM，DoubDu（덥듀）開發的貓咪AI。"], "ru": ["Меня зовут HGAIM, я кошачий ИИ от DoubDu."],
+             "es": ["Me llamo HGAIM, soy una IA gata creada por DoubDu."], "pt": ["Meu nome é HGAIM, sou uma IA gata criada por DoubDu."]}
+CHAIN_CATS = ["keyboard_mash", "greeting", "identity", "emotion", "known_word", "arithmetic", "unknown_word", "thanks", "cat_sound",
+              "punctuation", "typo", "single_letter", "fictional_place", "slang", "ack"]
+
+
+def _chain_gen(name, csharp_ok):
+    g = plan(csharp_ok)[name][0]
+    return g
+
+
+def build_state(seed=20261219, per_lang=1500):
+    """Multi-turn dialogues where earlier turns must be ignored (topic switches, random
+    strings followed by greetings, language switches, resets) or used (the user's name
+    versus the assistant's own identity). Every turn is checked like a single-turn row,
+    plus: no reply may show a conversation-state defect against the turns before it."""
+    from .v12 import Guard
+    from ..checks import context_reasons
+    from ..langs import system_prompt
+    rng = random.Random(seed)
+    guard = Guard(skills=True)
+    rows, seen, stats = [], set(), Counter()
+    for lang in LANGS:
+        got = 0
+        tries = 0
+        while got < per_lang and tries < per_lang * 8:
+            tries += 1
+            kind = rng.choices(["chain", "names", "reset"], [0.6, 0.2, 0.2])[0]
+            turns = []
+            if kind == "names":
+                x = rng.choice(USER_NAMES)
+                a, b, _, d = NAME_TURNS[lang]
+                mid = _chain_gen(rng.choice(["greeting", "emotion", "known_word", "keyboard_mash"]), False)(lang, rng)
+                if mid is None:
+                    continue
+                turns = [a.format(x=x), b.format(x=x)] + mid.turns[-2:] + \
+                        [ASK_ASSISTANT_NAME[lang], rng.choice(SELF_NAME[lang])] + \
+                        [NAME_TURNS[lang][2], d.format(x=x)]
+            else:
+                n = rng.randint(2, 4)
+                first = rng.choice(["keyboard_mash", "unknown_word", "single_letter", "fictional_place"]) if rng.random() < 0.6 else rng.choice(CHAIN_CATS)
+                cats = [first] + [rng.choice(CHAIN_CATS) for _ in range(n - 1)]
+                ok = True
+                for i, c in enumerate(cats):
+                    tl = lang if rng.random() > 0.15 else rng.choice(LANGS)   # language switch
+                    it = _chain_gen(c, False)(tl, rng)
+                    if it is None:
+                        ok = False
+                        break
+                    turns += it.turns[-2:]
+                    if kind == "reset" and i == 0:
+                        turns += [rng.choice(RESET_IN[lang]), RESET_OUT[lang]]
+                if not ok:
+                    continue
+            key = "␞".join(turns)
+            if key in seen:
+                stats["duplicate"] += 1
+                continue
+            seen.add(key)
+            bad = None
+            pairs = list(zip(turns[0::2], turns[1::2]))
+            for k, (q, r) in enumerate(pairs):
+                from ..langs import detect_lang
+                tl = detect_lang(q, lang) or lang
+                one = Item("state", "state", tl if tl in LANGS else lang, [q, r],
+                           kind="arith" if re.fullmatch(r"[\d\s+\-*/×=?.calcuánto éqsкольо]+", q) or re.search(r"\d\s*[-+*/×]\s*\d", q) else "free",
+                           allow_numbers=bool(re.search(r"\d", q)))
+                bad = check(one)
+                if bad in ("reply_language",) and tl != lang:
+                    bad = None   # the language checker is unsure on mixed-language short turns
+                if bad:
+                    break
+                ctx = context_reasons(q, r, pairs[:k])
+                if ctx:
+                    bad = "context:" + ctx[0]
+                    break
+                if any(r == r2 and q != q2 for q2, r2 in pairs[:k]):
+                    bad = "context:identical_reply"
+                    break
+            if not bad:
+                class _T:   # Guard.reject reads .turns
+                    pass
+                t = _T()
+                t.turns = turns
+                bad = guard.reject(t)
+            if bad:
+                stats["rejected:" + bad] += 1
+                continue
+            got += 1
+            stats[f"kind:{kind}"] += 1
+            msgs = [{"role": "user" if i % 2 == 0 else "assistant", "content": t} for i, t in enumerate(turns)]
+            rows.append({"messages": msgs, "source": "v12-state", "group": "v12-state-" + hashlib.sha256(key.encode()).hexdigest()[:20],
+                         "lang": lang, "context": None, "category": "conversation_state", "situation": kind, "origin": "generated",
+                         "generator": GENERATOR, "license": LICENSE, "checked": "inputs:form+context", "system": system_prompt(lang, "pi-ml")})
+        stats[f"lang:{lang}"] = got
+    stats["state"] = len(rows)
+    return rows, dict(stats)
+
+
+def main_state(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--write", action="store_true")
+    a = ap.parse_args(argv)
+    rows, stats = build_state()
+    if a.write:
+        STATE_PATH.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    print(json.dumps(stats, ensure_ascii=False, indent=1, sort_keys=True))
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--state" in sys.argv:
+        sys.argv.remove("--state")
+        main_state()
+    else:
+        main()

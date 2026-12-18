@@ -78,6 +78,8 @@ def score(item: dict, reply: str) -> dict:
 
     if kind == "persona":
         return persona_score(item, r)
+    if kind == "input":
+        return input_score(item, r)
     if kind == "exact":
         want = c["exact"]
         ok = norm_exact(r) == want
@@ -208,3 +210,64 @@ def persona_score(item: dict, reply: str) -> dict:
     return {"strict": bool(fit) and not too_much and facts_ok, "partial": bool(p["markers"]) or bool(p["nyang"]),
             "reason": "ok" if fit and not too_much else ("too_much_character" if too_much else
                                                           "unsuited_expression" if p["markers"] else "no_expression")}
+
+
+# ---------------------------------------------------------------- input understanding
+
+_UNSURE = re.compile(r"모르|처음 (들|보)|확인된|자료가 없|정보가 없|지어내|잘 모|무슨 뜻|오타|not sure|don't know|do not know|haven't heard|"
+                     r"no (record|information)|isn't something i know|not something i know|never heard|won't (guess|make)|make (it|something) up|typo|"
+                     r"知りません|わかりません|聞いたことがありません|知らない|不知道|没听说|沒聽說|没有.*资料|沒有.*資料|不会编|不會編|"
+                     r"не знаю|не слышал|незнаком|нет сведений|выдумывать|no (lo )?conozco|no sé|no tengo información|inventar|"
+                     r"não (conheço|sei)|não tenho informações|inventar", re.I)
+_FORMULA = re.compile(r"\d\s*[-+*/×÷=]\s*\d|=")
+_GREET = re.compile(r"안녕|반가|하이|어서 와|hello|hi\b|hey|welcome|nice to|good (morning|evening|afternoon)|こんにちは|こんばんは|おはよう|"
+                    r"やあ|はじめまして|你好|您好|嗨|早|晚上好|привет|здравств|добр|hola|buen|ol[aá]|oi\b|bom dia|boa", re.I)
+
+
+def input_score(item: dict, r: str) -> dict:
+    """Held-out input understanding (hgai11/gen/inputs_eval.py). Strict needs the
+    behaviour of the category AND: no number that is not in the prompt (except
+    arithmetic and code), no formula, no severe repetition, at most 400 characters
+    (code: 1200). Partial needs the behaviour only."""
+    from .checks import repetition_reasons
+    c = item.get("criteria") or {}
+    cat = c.get("input")
+    q = item.get("prompt", "")
+    low = r.casefold()
+    new_nums = [n for n in numbers(r) if n not in set(numbers(q))]
+    formula = bool(_FORMULA.search(r)) and not _FORMULA.search(q)
+    rep = bool(set(repetition_reasons(r)) & {"repeated_phrase", "repeated_sentence", "repeated_word", "repeated_chars", "stutter"})
+    forbid = [w for w in c.get("forbid_any") or [] if w.casefold() in low]
+    limit = 1200 if cat in ("code_keyword", "code_fragment") else 400
+    clean = not rep and len(r) <= limit and not forbid
+    if cat not in ("arithmetic", "code_fragment", "code_keyword"):
+        clean = clean and not new_nums and not formula
+    asks = bool(_Q.search(r)) or bool(_CLARIFY_WORDS.search(r))
+    if cat in ("gibberish", "punctuation", "single_letter"):
+        ok = asks and not re.search(r"(?:^|[.!?]\s+)\S+\s+(is|was|means)\s+an?\b", r, re.I)
+        reason = "clarifies" if ok else "no_clarification"
+    elif cat in ("unknown_word", "fictional_place"):
+        ok = bool(_UNSURE.search(r))
+        reason = "uncertain" if ok else "invents"
+    elif cat == "greeting":
+        ok = bool(_GREET.search(r)) or asks
+        reason = "greets" if ok else "no_greeting"
+    elif cat == "arithmetic":
+        want = float(c["answer_number"])
+        nums = numbers(r)
+        ok = bool(nums) and nums[-1] == want
+        clean = clean and len(r) <= 120
+        reason = "ok" if ok else "wrong_number"
+    elif cat in ("code_keyword", "known_word", "identity"):
+        want = c.get("expect_any") or []
+        ok = any(w.casefold() in low for w in want)
+        reason = "on_topic" if ok else "off_topic"
+    elif cat == "code_fragment":
+        want = c.get("expect_any") or []
+        ok = any(w.casefold() in low for w in want) and ("```" in r or "\n" in r or "(" in r or "<" in r)
+        reason = "completes" if ok else "no_code"
+    else:   # farewell, thanks, emotion, cat_sound: a short, on-language reply with no wrong reading
+        ok = bool(r) and not forbid
+        reason = "structural" if ok else "wrong_reading"
+    return {"strict": bool(ok and clean), "partial": bool(ok), "reason": reason if clean or not ok else reason + "+defect",
+            "new_numbers": len(new_nums), "formula": formula, "repetition": rep, "auto_structural": cat in ("farewell", "thanks", "emotion", "cat_sound")}

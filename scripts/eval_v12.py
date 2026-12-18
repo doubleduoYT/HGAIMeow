@@ -79,7 +79,9 @@ def run(engine, items, mode, seed):
                      "correct": correct(reply, it["expect_any"]), "lang_ok": lang_ok(reply, it["lang"]),
                      "checks_ok": not res.reasons, "reasons": res.reasons, "empty": not reply.strip(),
                      "source": tr.get("source"), "route": tr.get("route"), "finish_reason": tr.get("finish_reason"),
-                     "seconds": round(dt, 3)})
+                     "seconds": round(dt, 3)}
+                    | ({"input_category": crit.get("input"), "new_numbers": sc.get("new_numbers"), "formula": sc.get("formula"),
+                        "repetition": sc.get("repetition")} if it["kind"] == "input" else {}))
     return rows
 
 
@@ -102,7 +104,16 @@ def summarize(rows):
         by_lang[r["lang"]].append(r)
         by_set[r["set"]].append(r)
         by_kind[r["kind"]].append(r)
-    return {"all": agg(rows), "by_set": {k: agg(v) for k, v in sorted(by_set.items())},
+    by_input = defaultdict(list)
+    for r in rows:
+        if r.get("input_category"):
+            by_input[r["input_category"]].append(r)
+    inp = [r for r in rows if r.get("input_category")]
+    extra = {"by_input_category": {k: agg(v) for k, v in sorted(by_input.items())},
+             "input_defects": {"n": len(inp), "new_numbers": sum(bool(r["new_numbers"]) for r in inp),
+                               "formula": sum(bool(r["formula"]) for r in inp), "severe_repetition": sum(bool(r["repetition"]) for r in inp),
+                               "empty": sum(r["empty"] for r in inp), "lang_ok": round(sum(r["lang_ok"] for r in inp) / len(inp), 3) if inp else None}} if inp else {}
+    return extra | {"all": agg(rows), "by_set": {k: agg(v) for k, v in sorted(by_set.items())},
             "by_lang": {k: agg(v) for k, v in sorted(by_lang.items())},
             "by_kind": {k: agg(v) for k, v in sorted(by_kind.items())}}
 
@@ -151,15 +162,16 @@ def main(argv=None):
     ap.add_argument("--label", default=None)
     ap.add_argument("--sets", default="answers,web,skills,persona",
                     help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases), "
-                         "persona (held-out personality items, 8 languages)")
+                         "persona (held-out personality items, 8 languages), "
+                         "inputs (held-out input understanding, 1009 items, 8 languages)")
     a = ap.parse_args(argv)
     os.environ.setdefault("HGAI_NO_TORCH", "0" if a.fp32_pt else "1")
     from hgai11.engine import HGAIEngineV11
-    from hgai11.evalsets import answer_eval, persona_eval_items, skills_eval_items, web_eval
+    from hgai11.evalsets import answer_eval, input_eval_items, persona_eval_items, skills_eval_items, web_eval
     items = []
     for name in a.sets.split(","):
         items += {"answers": answer_eval, "web": web_eval, "skills": skills_eval_items,
-                  "persona": persona_eval_items}[name]()
+                  "persona": persona_eval_items, "inputs": input_eval_items}[name]()
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=a.seed,
                         max_seconds=60, max_new_tokens=256, max_prompt_tokens=192)
     report = {"label": a.label, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
