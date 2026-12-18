@@ -96,7 +96,7 @@ PT_WORDS = {"o", "a", "os", "as", "é", "um", "uma", "e", "que", "de", "em", "po
             "me ajuda", "sabe", "demais", "valeu", "obrigado", "obrigada", "fome", "sono", "cansado", "cansada", "feliz",
             "chateado", "chateada", "triste", "mais", "menos", "dá", "beleza", "legal", "tudo", "né", "vocês", "nós",
             "eles", "isso", "isto", "aqui", "ali", "então", "também", "desculpa", "saudade", "mesmo",
-            "faz", "frio", "calor", "gosto", "gosta"}
+            "faz", "frio", "calor", "gosto", "gosta", "claro"}
 ES_MARK = re.compile(r"ñ|¿|¡|ción\b|\busted\b", re.I)
 PT_MARK = re.compile(r"ã|õ|ç|â|ê|ô|ções\b|ção\b|\bnão\b|\bvocê|-(se|me|lo|la|nos)\b", re.I)
 ES_ACCENT = re.compile(r"[áéíóúñ¿¡]", re.I)

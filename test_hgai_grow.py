@@ -184,6 +184,22 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(self.call("POST", "/grow/v1/submissions", {"kind": "example"})[0], 400)
         self.assertEqual(self.call("GET", "/grow/v1/nope")[0], 404)
 
+    def test_cors_preflight_only_for_the_configured_origin(self):
+        def pre(app, path, origin):
+            out = {}
+            body = b"".join(app({"REQUEST_METHOD": "OPTIONS", "PATH_INFO": path, "HTTP_ORIGIN": origin},
+                                lambda s, h: out.update(status=int(s.split()[0]), headers=dict(h))))
+            return out["status"], out["headers"], body
+        self.assertEqual(pre(self.app, "/grow/v1/submissions", "https://site.example")[0], 403)  # no origin configured
+        app = App(self.app.store, self.app.export_dir, allowed_origin="https://site.example")
+        st, h, b = pre(app, "/grow/v1/submissions", "https://site.example")
+        self.assertEqual((st, b), (204, b""))
+        self.assertEqual(h["Access-Control-Allow-Origin"], "https://site.example")
+        self.assertIn("X-Grow-Receipt", h["Access-Control-Allow-Headers"])
+        self.assertNotIn("Authorization", h["Access-Control-Allow-Headers"])
+        self.assertIn("Authorization", pre(app, "/grow/v1/admin/queue", "https://site.example")[1]["Access-Control-Allow-Headers"])
+        self.assertEqual(pre(app, "/grow/v1/submissions", "https://evil.example")[0], 403)
+
     def test_no_torch_needed(self):
         code = ("import sys, builtins; real = builtins.__import__\n"
                 "def guard(n, *a, **k):\n    assert not n.startswith('torch'), n\n    return real(n, *a, **k)\n"

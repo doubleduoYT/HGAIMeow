@@ -114,7 +114,26 @@ class App:
                 return 200, s.export(self.export_dir, who)
         raise GrowError("not_found", "no such endpoint", 404)
 
+    def preflight(self, env, start_response):
+        """CORS preflight for a website on another origin: a JSON POST, a DELETE or the receipt
+        header makes the browser ask first. Answered only for the configured origin; moderator
+        routes additionally allow the Authorization header."""
+        origin = env.get("HTTP_ORIGIN", "")
+        if not self.allowed_origin or origin != self.allowed_origin:
+            start_response("403 Forbidden", [("Content-Length", "0"), ("Cache-Control", "no-store")])
+            return [b""]
+        allow = "Content-Type, X-Grow-Receipt"
+        if env.get("PATH_INFO", "").startswith("/grow/v1/admin/"):
+            allow += ", Authorization"
+        start_response("204 No Content", [("Access-Control-Allow-Origin", self.allowed_origin), ("Vary", "Origin"),
+                                          ("Access-Control-Allow-Methods", "GET, POST, DELETE"),
+                                          ("Access-Control-Allow-Headers", allow), ("Access-Control-Max-Age", "600"),
+                                          ("Content-Length", "0"), ("Cache-Control", "no-store")])
+        return [b""]
+
     def __call__(self, env, start_response):
+        if env.get("REQUEST_METHOD") == "OPTIONS":
+            return self.preflight(env, start_response)
         try:
             status, payload = self.route(env)
         except GrowError as e:

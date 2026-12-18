@@ -90,11 +90,35 @@ The Raspberry Pi 3B runs Raspberry Pi OS in either 32-bit (armv7l) or 64-bit (aa
 are now covered for correctness. Speed, temperature and memory on the board still come only from
 `deploy/pi/measure_pi.sh`.
 
-## Integer decode (HGAI_ACT_Q8, added after this run)
+## Integer decode and 3 decode threads on ARM64 (run 50256188261, Neoverse-N2, same packages)
 
-Activations quantized to int8 per block of 32 and integer dot products (`vmull_s8`/`vpadal` on NEON)
-instead of converting every weight to float. Off by default; the next ARM run and `measure_pi.sh`
-measure it. x86 (this container, AVX float is already fast, so not the target): INT8 top-1 vs FP32
-0.990 (KL 0.0009) with integer decode against 0.995 without; INT4 0.958 vs 0.953. Results are
-exact against the rounded activations on x86 and on aarch64/armv7 builds under QEMU (C test), and
-multi-threaded integer decode is bit-identical to one thread.
+Integer decode (`HGAI_ACT_Q8=1`): activations quantized to int8 per block of 32, integer dot
+products (`vmull_s8`/`vpadal`) instead of converting every weight to float. Off by default.
+Agreement is measured on the decode path itself (token by token), against the FP32 export.
+
+| 25k model | decode tok/s | top-1 vs FP32 | KL |
+|---|---|---|---|
+| INT8, float decode (current service) | 124.1 | 0.9896 | 0.0006 |
+| INT8, integer decode | **289.6** | 0.9844 | 0.0008 |
+| INT4, float decode | 97.6 | 0.9479 | 0.0121 |
+| INT4, integer decode | 255.1 | 0.9531 | 0.0122 |
+
+| decode tok/s (prompt 128, 32 new) | float, 1 thread | float, 3 threads | integer, 1 thread |
+|---|---|---|---|
+| B-gqa3-768x12 INT8 / INT4 | 33.6 / 24.1 | 73.3 / 57.2 | 82.4 / 69.4 |
+| C-gqa5-640x16 INT8 / INT4 | 32.9 / 23.5 | 69.0 / 54.2 | 75.8 / 65.4 |
+| E-gqa7-896x10 INT8 / INT4 | 32.7 / 23.6 | 73.7 / 56.9 | 83.5 / 70.0 |
+| 25k model INT8 / INT4 | 106.8 / 86.8 | 187.8 / 164.1 | 201.9 / 187.4 (26M shape) |
+
+RSS and prefill are unchanged by either option (prefill does not use them).
+
+Reading: on this core the float conversion, not memory, limits decode: integer decode is ×2.3
+(INT8) to ×2.8 (INT4) on one core and costs 0.5 point of top-1 agreement for INT8 (KL +0.0002);
+three threads give ×2.1 without changing any number. A Cortex-A53 has a weaker float unit and far
+less memory bandwidth, so both gains may shrink or grow there; `deploy/pi/measure_pi.sh` measures
+all three settings on the board. Neither option is turned on for the service by this work.
+
+x86 (this container): integer decode is slower than AVX float there (INT8 70 vs 102 tok/s) and is
+not meant for it; agreement INT8 0.990, INT4 0.958. Kernel results are exact against the rounded
+activations on x86 and on aarch64/armv7 builds under QEMU (C test), and threaded integer decode is
+bit-identical to one thread.

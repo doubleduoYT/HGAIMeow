@@ -74,4 +74,8 @@ process with sqlite (no model).
 
 - License for published community data: CC BY 4.0 is the default in code and consent text; the owner should confirm.
 - Website UI (submission form, correction button on answers, moderation page) in the HGAI repository.
-- Merging exports into SFT: same mechanism as `scripts/merge_persona_sft.py` (leak audit after merge).
+- Merging exports into SFT: done — `scripts/merge_extra_sft.py --grow DIR` loads every export with
+  `hgai_grow.dataset.load_sft` (manifest hash, consent/licence/reviewer per row, withdrawn ids dropped
+  across versions), then the leak audit runs as for any merge.
+- A website on another origin: `--allowed-origin` now also answers the browser's CORS preflight
+  (OPTIONS) for that origin only; moderator routes additionally allow `Authorization`.
