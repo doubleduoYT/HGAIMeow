@@ -1,0 +1,14 @@
+{
+  "mode": "pretrain+sft",
+  "source_run_id": 50157104882,
+  "source_artifact": "latest:ml-continue-pretrain",
+  "data_run_id": 49777148926,
+  "sft_data_run_id": 50010274852,
+  "target_step": 100000,
+  "lr": 0.0003,
+  "warmup": 500,
+  "sft_init": "last",
+  "evaluation": "ablation",
+  "ablation_config": "SFT_ABLATION_100K.json",
+  "note": "Finish the 50k->100k pretraining of run 50157104882 if its 8 sessions stop short: resume exactly from its newest session checkpoint (model, optimizer, step, RNG; the unfinished LR plan to 100,000 is kept, lr/warmup only apply to a new segment). Waits for that run (same concurrency group, overlap check). If it already reached 100,000 no step is trained. Then the A/B/C/D SFT ablation from the step-100,000 checkpoint. Unapproved; nothing is published or deployed."
+}
