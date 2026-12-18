@@ -200,3 +200,12 @@ Reading:
 - Run 50157104882 (commit f34eaab), mode pretrain+sft, target step 100,000 from ml-continue-pretrain-4 of run 49825746619 (step 50,000), pretrain LR 3e-4, warmup 500, same V12 data (run 49777148926). continue_pi_ml now has up to 8 pretraining sessions (285 min each); sessions after the target is reached only pass the checkpoint on.
 - Then SFT of the default set (personality included) with LR 2e-4 and 32 validation batches, and Raw/Guarded/Hybrid evaluation against 25k. Unapproved; nothing is published or deployed.
 - Archived before the artifacts expire (run 50157104916, new prereleases only; no existing release touched): ckpt-archive-pi-ml-pretrain-50k-49825746619 (release 487025076), ckpt-archive-pi-ml-50k-sft-retry-50054285322 (487025778), ckpt-archive-pi-ml-data-v12-49777148926 (487026348), ckpt-archive-pi-ml-sft-data-v12-50010274852 (487026869).
+
+### 100k run 50157104882 — session 1 (job 154669969274, success)
+
+- Runner: Intel Xeon 6975P-C (avx512_bf16 + amx_bf16), bf16 autocast. 285 minutes.
+- Steps 50,000 → 61,899 (11,899 steps, 41.7 steps/min; 4,096 tokens/step → 48.7M processed tokens this session). Cumulative processed tokens 253,538,304 (not unique; the corpus has 220.8M unique tokens, so the 100k run passes over it about 1.9 times in total since step 0).
+- LR: new cosine segment from 50k, warmup 500 to 3e-4, 2.66e-4 at step 61,899.
+- Validation loss (4 batches): 4.353 at 50,250, ~4.57–4.60 while the LR was near its peak, 4.5074 at 61,899; best 4.2863 is still the step-50,000 checkpoint (end of the previous cosine at low LR). The same rise-then-fall happened in 25k → 50k (session 1 4.6445, session 4 4.2876); the comparison that counts is at the end of the segment.
+- Remaining 38,101 steps: ~3–4 more sessions on bf16/AMX runners, up to 8 on fp32 runners (17.6 steps/min). If all remaining sessions landed on fp32 runners the 8-session cap would end near ~97k; the quality gate records `pretraining_target_reached` either way.
+- Session 2 (job 154833688066) started 01:50 UTC.
