@@ -3,9 +3,18 @@ name: HGAIM SFT ablation A/B/C/D (input understanding, hallucination, conversati
 # for, cancels or touches the running continuation / extended-training workflows.
 # Every variant starts from the SAME pretraining checkpoint with the SAME SFT settings;
 # only the SFT data differs. Nothing is published, released or deployed.
+# Also callable (pretrain_auto_v12.yml) with another config file and the pretraining checkpoint
+# of the calling run ("latest:<prefix>": its newest session artifact); "sft_init": "last" starts SFT
+# from the newest pretraining checkpoint (.last.pt) instead of the lowest-validation-loss one,
+# and "require_step" refuses a checkpoint below that pretraining step.
 on:
   push:
     paths: ['SFT_ABLATION.json']
+  workflow_call:
+    inputs:
+      config: {type: string, required: true}
+      pretrain_run: {type: string, required: false, default: ''}
+      pretrain_artifact: {type: string, required: false, default: ''}
 permissions:
   contents: read
   actions: read
@@ -27,7 +36,11 @@ jobs:
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
-          c = json.load(open("SFT_ABLATION.json"))
+          c = json.load(open("${{ inputs.config || 'SFT_ABLATION.json' }}"))
+          assert c.get("sft_init", "best") in ("best", "last"), c.get("sft_init")
+          if "${{ inputs.pretrain_run }}":
+              c["pretrain_run"] = int("${{ inputs.pretrain_run }}")
+              c["pretrain_artifact"] = "${{ inputs.pretrain_artifact }}"
           for k in ("pretrain_run", "pretrain_artifact", "data_run", "sft_data_run", "sft_steps", "sft_lr", "sft_eval_batches", "variants"):
               assert k in c, k
           print("c=" + json.dumps(c))
@@ -107,7 +120,15 @@ jobs:
           set -euo pipefail
           c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
           mkdir -p work/checkpoints work/reports got
-          gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$(c pretrain_artifact)" -D got
+          NAME="$(c pretrain_artifact)"
+          if [ "${NAME#latest:}" != "$NAME" ]; then   # newest <prefix>-<n> artifact of that run
+            P="${NAME#latest:}"
+            NAME=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$(c pretrain_run)/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false) | .name
+              | select(test(\"^$P-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty")
+          fi
+          test -n "$NAME"
+          echo "pretraining checkpoint: run $(c pretrain_run) artifact $NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$NAME" -D got
           cp -a got/. work/
           rm -rf work/build/sft; mkdir -p work/build/sft; cp -a sftdata/build/sft/. work/build/sft/
           if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
@@ -123,7 +144,18 @@ jobs:
       - name: SFT (same settings for every variant)
         run: |
           c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
-          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init work/checkpoints/hgai11_pretrain.pt --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+          INIT=work/checkpoints/hgai11_pretrain.pt
+          if [ "$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_init', 'best'))")" = last ]; then
+            INIT=work/checkpoints/hgai11_pretrain.last.pt
+          fi
+          python - "$INIT" "$(python -c "import json,os; print(json.loads(os.environ['C']).get('require_step', 0))")" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys, torch
+          c = torch.load(sys.argv[1], map_location="cpu", weights_only=False, mmap=True)
+          print(json.dumps({"sft_init": sys.argv[1], "step": int(c["step"]), "best_val": c.get("best_val"), "last_val": c.get("last_val")}))
+          if int(c["step"]) < int(sys.argv[2]):
+              sys.exit(f"pretraining checkpoint at step {c['step']} < required {sys.argv[2]}")
+          PY
+          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init "$INIT" --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, torch
           out = {}

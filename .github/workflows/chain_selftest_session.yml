@@ -1,0 +1,59 @@
+name: chain self-test session (mock; no training)
+on:
+  workflow_call:
+    inputs:
+      session: {type: number, required: true}
+      target_step: {type: string, required: true}
+      fail_at: {type: string, required: true}
+    outputs:
+      step: {value: "${{ jobs.session.outputs.step }}"}
+      done: {value: "${{ jobs.session.outputs.done }}"}
+      progressed: {value: "${{ jobs.session.outputs.progressed }}"}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      step: ${{ steps.rec.outputs.step }}
+      done: ${{ steps.rec.outputs.done }}
+      progressed: ${{ steps.rec.outputs.progressed }}
+    steps:
+      - name: Fetch the newest mock checkpoint of this run
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          R="$GITHUB_REPOSITORY"
+          NAME=$(gh api "repos/$R/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false) | .name
+            | select(test(\"^mock-pretrain-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty")
+          mkdir -p w
+          if [ -n "$NAME" ]; then gh run download ${{ github.run_id }} -R "$R" -n "$NAME" -D w; else echo 0 > w/step; fi
+          echo "from: ${NAME:-start} step $(cat w/step)"
+          echo "start=$(cat w/step)" >> "$GITHUB_OUTPUT"
+      - name: Mock training (+4 steps; session fail_at advances then fails)
+        run: |
+          echo $(( $(cat w/step) + 4 )) > w/step
+          if [ "${{ inputs.session }}" = "${{ inputs.fail_at }}" ]; then echo "mock failure after progress"; exit 1; fi
+      - id: rec
+        if: ${{ !cancelled() && steps.plan.outputs.start != '' }}
+        env:
+          TARGET: ${{ inputs.target_step }}
+          START: ${{ steps.plan.outputs.start }}
+        run: |
+          S=$(cat w/step)
+          {
+            echo "step=$S"
+            echo "done=$([ "$S" -ge "$TARGET" ] && echo true || echo false)"
+            echo "progressed=$([ "$S" -gt "$START" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.plan.outputs.start != '' }}
+        with:
+          name: mock-pretrain-${{ inputs.session }}
+          path: w/step
+          retention-days: 1

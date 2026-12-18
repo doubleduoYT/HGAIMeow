@@ -1,0 +1,69 @@
+name: chain self-test (mock sessions with the same chaining rules as pretrain_auto_v12.yml)
+# Checks the expressions only: outputs from a called workflow, skipping after done, continuing
+# after a failed session that advanced, and the final job finding the newest artifact.
+# Target 12 with +4 per session and session 2 failing after progress: s1 4, s2 8 (failed),
+# s3 12 done, s4/s5 skipped, final sees mock-pretrain-3 = 12. No training, nothing published.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['CHAIN_SELFTEST.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  s1:
+    uses: ./.github/workflows/chain_selftest_session.yml
+    with:
+      session: 1
+      target_step: "12"
+      fail_at: "2"
+  s2:
+    needs: [s1]
+    if: ${{ !cancelled() && needs.s1.outputs.done == 'false' && (needs.s1.result == 'success' || needs.s1.outputs.progressed == 'true') }}
+    uses: ./.github/workflows/chain_selftest_session.yml
+    with:
+      session: 2
+      target_step: "12"
+      fail_at: "2"
+  s3:
+    needs: [s2]
+    if: ${{ !cancelled() && needs.s2.outputs.done == 'false' && (needs.s2.result == 'success' || needs.s2.outputs.progressed == 'true') }}
+    uses: ./.github/workflows/chain_selftest_session.yml
+    with:
+      session: 3
+      target_step: "12"
+      fail_at: "2"
+  s4:
+    needs: [s3]
+    if: ${{ !cancelled() && needs.s3.outputs.done == 'false' && (needs.s3.result == 'success' || needs.s3.outputs.progressed == 'true') }}
+    uses: ./.github/workflows/chain_selftest_session.yml
+    with:
+      session: 4
+      target_step: "12"
+      fail_at: "2"
+  s5:
+    needs: [s4]
+    if: ${{ !cancelled() && needs.s4.outputs.done == 'false' && (needs.s4.result == 'success' || needs.s4.outputs.progressed == 'true') }}
+    uses: ./.github/workflows/chain_selftest_session.yml
+    with:
+      session: 5
+      target_step: "12"
+      fail_at: "2"
+  final:
+    needs: [s1, s2, s3, s4, s5]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          echo "results: ${{ needs.s1.result }} ${{ needs.s2.result }} ${{ needs.s3.result }} ${{ needs.s4.result }} ${{ needs.s5.result }}"
+          NAME=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ github.run_id }}/artifacts?per_page=100" --jq "[.artifacts[] | .name
+            | select(test(\"^mock-pretrain-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty")
+          gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n "$NAME" -D w
+          echo "newest $NAME step $(cat w/step)"
+          test "$NAME" = mock-pretrain-3 && test "$(cat w/step)" = 12
+          test "${{ needs.s4.result }}" = skipped && test "${{ needs.s5.result }}" = skipped
+          test "${{ needs.s2.result }}" = failure && test "${{ needs.s3.outputs.done }}" = true
+          echo "chain self-test OK"

@@ -1,0 +1,129 @@
+# Training operations: runner telemetry, BF16 availability, FP32 speed, auto-continued pretraining
+
+Status 2026-12-18. The running 50k → 100k continuation (run 50157104882, `continue_pi_ml.yml`, 8 fixed
+sessions) is **not** touched by anything here: a running workflow keeps the files of its own commit.
+
+## 1. Runner records (`scripts/runner_telemetry.py`, `reports/v12/runner_telemetry.json`)
+
+Read-only scan of the job logs of every pi-ml training run (8 runs, 22 jobs). Pretraining sessions only,
+batch 8 × 512 tokens, 4 threads, 285-minute budget:
+
+| CPU model (Azure, 4 vCPU) | BF16 autocast | sessions | steps / min | steps per session |
+|---|---|---|---|---|
+| Intel Xeon 6975P-C | on (AMX-BF16) | 2 | 41.7 | ~11,900 |
+| AMD EPYC 9V45 | on (AVX512-BF16) | 3 | 32.6 | ~9,000–9,600 |
+| AMD EPYC 9V74 | on (AVX512-BF16) | 1 | 20.4 | (3,114: target reached) |
+| Intel Xeon Platinum 8573C | **off** | 2 | 17.6 | ~5,000 |
+| AMD EPYC 9V74 | **off** | 1 | **8.9** | **2,543** (run 50157104882, session 3) |
+
+Session 3 of the 100k run fell on the slowest combination seen: FP32 on an EPYC 9V74 host, 4.7× slower
+than session 1. That, not a training problem, is why the run gained only 2,543 steps in that session.
+
+From now on every session prints and stores the full record (`scripts/runner_probe.py`): CPU model, vCPUs,
+threads per core, hypervisor, kernel, the speed-relevant flags (avx2, fma, avx512f/bw/vnni/bf16, avx_vnni,
+amx_tile/bf16/int8), torch's own CPU capability (`AVX512` / `AVX2`), the BF16 decision and the thread
+count, plus start/end step, wall minutes, steps per minute and validation loss (`scripts/session_record.py`
+→ `work/reports/runner_sessions.jsonl`, carried from session to session in the artifacts).
+
+## 2. Why the same CPU model sometimes has BF16 and sometimes not
+
+| CPU model | BF16 probe | runner image | image provisioner | run |
+|---|---|---|---|---|
+| EPYC 9V74 | avx512_bf16 | 20261129.15.1 | 20261111.635 | 49825746619 s4 |
+| EPYC 9V74 | none | 20261214.36.1 | 20261207.648 | 49825746619 eval, 50157104882 s3 |
+| Xeon Platinum 8573C | none | 20261129.15.1 | 20261111.635 | 49825746619 s1, s2, eval |
+| Xeon Platinum 8573C | amx_bf16 | 20261214.36.1 | 20261207.648 | 50054285322 eval |
+
+What the evidence says:
+
+- The physical CPUs all have native BF16 (Zen 4 EPYC 9V74 has AVX512-BF16; Emerald Rapids 8573C has AMX).
+  The flag is missing because the **virtual machine does not expose it**: on Azure, the hypervisor decides
+  per VM size / host configuration which CPUID features a guest sees, and `/proc/cpuinfo` shows only those.
+- It is **not the runner image**: the 9V74 lost BF16 with the newer image while the 8573C gained it with
+  the same newer image. One image, both outcomes.
+- Our code is consistent with what the VM shows: `hgai11.train.cpu_has_native_bf16()` and the workflow probe
+  read the same flags, and with the flag hidden the instructions are unusable to the guest anyway
+  (oneDNN dispatches on CPUID), so forcing BF16 autocast there would run emulated BF16 and be slower.
+- Open point: the 9V74 FP32 session (8.9 steps/min) is also far slower than FP32 on the 8573C (17.6) and
+  than this container with AVX-512 disabled (23.7, see §3). So that VM probably also hid AVX-512 (torch
+  falls back to AVX2 kernels) and/or shared its cores (SMT siblings, noisy neighbours). The old logs did not
+  record the flags or the threads per core needed to tell; the new probe records them, so the next slow
+  session will say which.
+
+Nothing on our side selects the host: GitHub-hosted `ubuntu-latest` runners are assigned per job. The
+remedy is to not depend on a fixed number of sessions (§4).
+
+## 3. Safe FP32 speed-ups (`scripts/bench_train_cpu.py`, `reports/v12/bench_train_cpu.json`)
+
+Real model shape (preset pi, 32k vocabulary, batch 8 × 512), random tokens, median of 10 steps, 4 threads,
+this container (Xeon with AMX/AVX-512), each variant in a fresh process, same initial weights and batches:
+
+| variant | steps / min | vs FP32 | final loss |
+|---|---|---|---|
+| FP32 (current) | 34.0 | 1.00 | 10.44653 |
+| FP32 + fused AdamW | 34.1 | 1.00 | 10.44653 |
+| FP32 + `torch.compile` | 33.9 | 1.00 | 10.44653 |
+| BF16 autocast (native) | 56.2 | 1.65 | 10.44653 |
+| FP32, AVX2 only (ATen/oneDNN/MKL limited to AVX2) | 23.7 | — | 10.44657 |
+| FP32 + fused AdamW, AVX2 only | 24.4 | +3 % | 10.44657 |
+| FP32, 3 threads / 2 threads | 26.2 / 18.0 | slower | — |
+
+Conclusions:
+
+- No safe FP32 change gives a real gain: fused AdamW is within noise (+3 % at most, AVX2), `torch.compile`
+  gives nothing on this model. Neither was adopted; the update rule stays exactly as it is.
+- Lower precision on FP32 hosts (emulated BF16, FP16) is not safe or not faster, and changing batch size,
+  sequence length or evaluation cadence would change the training itself. None of that was done.
+- The one adaptive change: on hosts that expose SMT siblings (threads per core > 1), each session times a
+  few real steps with the vCPU count and with the physical-core count and keeps the faster (the vCPU
+  count unless the other is > 5 % faster). The thread count changes speed only. On hosts without SMT
+  nothing is timed.
+- The real lever is the session count: a slow host costs time, not progress, once sessions continue
+  until the target (§4).
+
+## 4. Pretraining that always reaches its target (`pretrain_auto_v12.yml`)
+
+`continue_pi_ml.yml` has a fixed 8 sessions; if hosts are slow, the run ends short of the target and then
+runs SFT on whatever it has. The new workflow (generated by `scripts/gen_pretrain_auto.py`, checked by
+`test_v12_training_ops.py`):
+
+- Trigger: committing `PRETRAIN_AUTO.json` on the development branch only (never on `main`).
+- Up to **40 sessions** chained; session k runs only while session k−1 reported `done == false` and either
+  succeeded or still advanced the step (a session that failed after saving progress is continued, one
+  that made no progress stops the chain). After the target every later session is skipped (no runner
+  time). 40 sessions cover 100k further steps even at the slowest rate seen (2.5k per session).
+- Exact resume: every session loads `hgai11_pretrain.last.pt` and refuses to start if it has no optimizer
+  state; step, RNG, data counters and the LR plan are restored (`hgai11/train.py`). An unfinished plan
+  keeps its own schedule; `lr`/`warmup` only start a new segment after a finished plan.
+- Newest checkpoint only: the newest session artifact of the run (by number), else the configured source
+  (`latest:<prefix>` = the newest artifact of that run). A listed artifact that fails to download is an
+  error, never a silent fall-back to an older checkpoint.
+- Kept in every session artifact (90-day retention instead of 30):
+  `hgai11_pretrain.last.pt` (latest, with optimizer), `hgai11_pretrain.pt` (lowest validation loss so far),
+  `hgai11_pretrain.best_before.pt` (the best checkpoint from before this continuation, copied once and
+  carried along), the pretraining log, progress and runner records. Earlier artifacts and releases are
+  never deleted or modified.
+- No overlap: the same concurrency group as `continue_pi_ml.yml`, so a new run waits for a running one,
+  and the config job also refuses to start while any other pi-ml training run is queued or in progress.
+- After the target: SFT + evaluation start only if the newest checkpoint is at the target step. Either one
+  SFT with full answer-level evaluation (`pi_ml_sft_eval.yml`) or the A/B/C/D ablation
+  (`sft_ablation_v12.yml`, now callable with another config, `sft_init` and `require_step`).
+  The SFT starting point is explicit: `"sft_init": "last"` = the target-step checkpoint.
+- Never publishes a release and never deploys (checked by a test over all four workflow files).
+- The chaining expressions were checked on GitHub with a mock chain (`chain_selftest.yml`; no training).
+
+For 150k / 200k: set `source_run_id` to the finished 100k run, `source_artifact` to `latest:auto-pretrain`,
+`target_step` to 150000 or 200000, `lr`/`warmup` for the new segment.
+
+## 5. Important for the 100k evaluation: which checkpoint SFT starts from
+
+`continue_pi_ml.yml` (and the 50k ablation) start SFT from `hgai11_pretrain.pt`, the **lowest-validation-loss**
+file. In the 100k run that file is still the step-49,250 checkpoint (val 4.2863): after the LR re-warmup to
+3e-4 at step 50,000 validation loss rose to 4.58 and has been falling since (4.40 at step 73,443), but has
+not gone below 4.2863. If it never does, the SFT that run 50157104882 performs at its end is effectively
+"49k + SFT", not "100k + SFT". Its result will be labelled that way and not taken as the 100k evaluation.
+(Validation uses 4 batches, so differences under ~0.02 are noise; 4.40 vs 4.29 is not.)
+
+The 100k evaluation therefore runs from `PRETRAIN_AUTO.json` with `"sft_init": "last"`, `"require_step": 100000`
+(`SFT_ABLATION_100K.json`), the same four SFT mixes, settings and evaluation as the 50k ablation, so the
+results compare directly. Nothing is approved, released or deployed from it without a separate decision.

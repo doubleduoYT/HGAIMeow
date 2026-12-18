@@ -1,0 +1,144 @@
+name: pi-ml pretraining session, auto-continued (called by pretrain_auto_v12.yml)
+# One <=285-minute pretraining session. Resumes EXACTLY (model, optimizer, step, RNG,
+# LR plan) from the newest checkpoint: the latest session artifact of this run, or the
+# configured source for the first session. Records the runner (CPU model, flags,
+# bf16, threads, speed). Never publishes, never deploys.
+on:
+  workflow_call:
+    inputs:
+      session: {type: number, required: true}
+      data_run: {type: string, required: true}
+      source_run: {type: string, required: true}
+      source_artifact: {type: string, required: true}   # exact name, or "latest:<prefix>"
+      target_step: {type: string, required: true}
+      lr: {type: string, required: true}
+      warmup: {type: string, required: true}
+      prefix: {type: string, required: true}            # this run's session artifacts: <prefix>-<session>
+    outputs:
+      step: {value: "${{ jobs.session.outputs.step }}"}
+      done: {value: "${{ jobs.session.outputs.done }}"}
+      progressed: {value: "${{ jobs.session.outputs.progressed }}"}
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      step: ${{ steps.rec.outputs.step }}
+      done: ${{ steps.rec.outputs.done }}
+      progressed: ${{ steps.rec.outputs.progressed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentencepiece protobuf numpy
+      - name: Runner probe (CPU model, flags, bf16, torch capability; thread count timed on SMT hosts)
+        id: probe
+        run: |
+          mkdir -p probe
+          python scripts/runner_probe.py --pick-threads --out probe/runner_probe_${{ inputs.session }}.json
+          T=$(python -c "import json;print(json.load(open('probe/runner_probe_${{ inputs.session }}.json'))['thread_choice']['threads'])")
+          echo "threads=$T" >> "$GITHUB_OUTPUT"
+          echo "start_time=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ inputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: Fetch the newest checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/checkpoints work/reports prev
+          R="$GITHUB_REPOSITORY"
+          newest() {  # newest "<prefix>-<n>" artifact of a run, by n (empty if none)
+            gh api "repos/$R/actions/runs/$1/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false) | .name
+              | select(test(\"^$2-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty"
+          }
+          RUN=${{ github.run_id }}
+          NAME=$(newest "$RUN" "${{ inputs.prefix }}")
+          if [ -z "$NAME" ]; then
+            RUN=${{ inputs.source_run }}
+            SRC="${{ inputs.source_artifact }}"
+            if [ "${SRC#latest:}" != "$SRC" ]; then NAME=$(newest "$RUN" "${SRC#latest:}"); else NAME="$SRC"; fi
+          fi
+          test -n "$NAME" || { echo "no checkpoint artifact found"; exit 1; }
+          # a listed artifact that fails to download is an error: never fall back to an older one
+          gh run download "$RUN" -R "$R" -n "$NAME" -D prev
+          echo "checkpoint from run $RUN artifact $NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp -a prev/. work/
+          ls -la work/checkpoints
+      - name: Keep the best checkpoint from before this continuation, and check exact resume
+        id: plan
+        run: |
+          set -euo pipefail
+          C=work/checkpoints
+          if [ ! -f $C/hgai11_pretrain.best_before.pt ] && [ -f $C/hgai11_pretrain.pt ]; then
+            cp -a $C/hgai11_pretrain.pt $C/hgai11_pretrain.best_before.pt
+          fi
+          ARGS=$(python - "${{ inputs.target_step }}" <<'PY'
+          import json, sys, torch
+          c = torch.load("work/checkpoints/hgai11_pretrain.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          assert c["profile"] == "pi-ml" and c["config"]["vocab_size"] == 32000
+          assert "optimizer" in c, "the latest checkpoint has no optimizer state: exact resume impossible"
+          b = torch.load("work/checkpoints/hgai11_pretrain.best_before.pt", map_location="cpu", weights_only=False, mmap=True)
+          json.dump({"step": int(b["step"]), "best_val": b.get("best_val")},
+                    open("work/reports/pretrain_best_before.json", "w"))
+          step, total, target = int(c["step"]), int(c["total_steps"]), int(sys.argv[1])
+          if step >= target:
+              print(f"done 0 {step}")
+          elif step < total:
+              print(f"resume {total - step} {step}")      # unfinished plan: keep its LR schedule
+          else:
+              print(f"extend {target - step} {step}")     # finished plan: new LR segment up to the target
+          PY
+          )
+          echo "plan: $ARGS"
+          set -- $ARGS
+          echo "mode=$1" >> "$GITHUB_OUTPUT"; echo "n=$2" >> "$GITHUB_OUTPUT"; echo "start=$3" >> "$GITHUB_OUTPUT"
+      - name: Continue pretraining toward the target step
+        if: steps.plan.outputs.mode != 'done'
+        run: |
+          python run_hgai11.py pretrain --profile pi-ml --preset pi --tokenizer work/build/hgai11_spm.model --data work/build/pretrain --out work/checkpoints/hgai11_pretrain.pt --log work/reports/pretrain_log.jsonl --resume --steps "${{ steps.plan.outputs.n }}" --lr ${{ inputs.lr }} --batch-size 8 --grad-accum 1 --threads ${{ steps.probe.outputs.threads }} --warmup ${{ inputs.warmup }} --eval-every 250 --eval-batches 4 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+      - name: Session record and outputs
+        id: rec
+        if: ${{ !cancelled() && steps.plan.outputs.start != '' }}
+        run: |
+          set -euo pipefail
+          cp probe/runner_probe_${{ inputs.session }}.json work/reports/
+          python scripts/session_record.py --session ${{ inputs.session }} --run ${{ github.run_id }} \
+            --start-step ${{ steps.plan.outputs.start }} --start-time ${{ steps.probe.outputs.start_time }} \
+            --probe probe/runner_probe_${{ inputs.session }}.json --checkpoint work/checkpoints/hgai11_pretrain.last.pt \
+            --out work/reports/runner_sessions.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+          python - "${{ inputs.target_step }}" "${{ steps.plan.outputs.start }}" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys, torch
+          c = torch.load("work/checkpoints/hgai11_pretrain.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          p = {k: c.get(k) for k in ("step", "total_steps", "tokens_seen", "tokens_by_lang", "best_val", "lr_seg_start")}
+          open("work/reports/pretrain_progress.json", "w").write(json.dumps(p, indent=2))
+          step = int(c["step"])
+          print(f"step={step}")
+          print("done=" + ("true" if step >= int(sys.argv[1]) else "false"))
+          print("progressed=" + ("true" if step > int(sys.argv[2]) else "false"))
+          PY
+          cat "$GITHUB_OUTPUT" | tail -3 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.plan.outputs.start != '' }}
+        with:
+          name: ${{ inputs.prefix }}-${{ inputs.session }}
+          path: |
+            work/checkpoints/hgai11_pretrain*.pt
+            work/reports/pretrain*
+            work/reports/runner_*
+          if-no-files-found: error
+          retention-days: 90

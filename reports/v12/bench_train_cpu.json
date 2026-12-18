@@ -1,0 +1,78 @@
+[
+ {
+  "aten_cpu_capability_env": null,
+  "rows": [
+   {
+    "variant": "fp32",
+    "median_s_per_step": 1.7642,
+    "steps_per_min": 34.01,
+    "final_loss": 10.44653,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX512",
+    "native_bf16": true,
+    "speedup_vs_fp32": 1.0
+   },
+   {
+    "variant": "fp32_fused",
+    "median_s_per_step": 1.7617,
+    "steps_per_min": 34.06,
+    "final_loss": 10.44653,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX512",
+    "native_bf16": true,
+    "speedup_vs_fp32": 1.001
+   },
+   {
+    "variant": "fp32_compile",
+    "median_s_per_step": 1.7709,
+    "steps_per_min": 33.88,
+    "final_loss": 10.44653,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX512",
+    "native_bf16": true,
+    "speedup_vs_fp32": 0.996
+   },
+   {
+    "variant": "bf16",
+    "median_s_per_step": 1.0685,
+    "steps_per_min": 56.15,
+    "final_loss": 10.44653,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX512",
+    "native_bf16": true,
+    "speedup_vs_fp32": 1.651
+   }
+  ]
+ },
+ {
+  "aten_cpu_capability_env": "avx2",
+  "rows": [
+   {
+    "variant": "fp32",
+    "median_s_per_step": 2.5335,
+    "steps_per_min": 23.68,
+    "final_loss": 10.44657,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX2",
+    "native_bf16": true,
+    "speedup_vs_fp32": 1.0
+   },
+   {
+    "variant": "fp32_fused",
+    "median_s_per_step": 2.4636,
+    "steps_per_min": 24.35,
+    "final_loss": 10.44657,
+    "threads": 4,
+    "torch": "2.15.0+cu132",
+    "cpu_capability": "AVX2",
+    "native_bf16": true,
+    "speedup_vs_fp32": 1.028
+   }
+  ]
+ }
+]
