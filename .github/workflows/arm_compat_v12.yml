@@ -87,6 +87,11 @@ jobs:
         run: |
           python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --act-q8 --out reports_arm/quant_25k_arm64_actq8.json
           HGAI_ACT_Q8=1 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 1 --out reports_arm/arm64_100m_actq8.json
+      - name: Integer decode together with 2-4 decode threads (100M candidates and, via the Pi benchmark script, the 25k model)
+        run: |
+          HGAI_ACT_Q8=1 HGAI_DECODE_THREADS=3 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 3 --out reports_arm/arm64_100m_actq8_decode3.json
+          WORK=$PWD/reports_arm/pibench THREADS=1,2,3,4 ACT=0,1 bash deploy/pi/pi_bench.sh npz25/hgai11_int8.npz
+          cat reports_arm/pibench/bench.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

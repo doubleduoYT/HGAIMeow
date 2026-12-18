@@ -5,6 +5,6 @@
     "C-gqa5-640x16",
     "E-gqa7-896x10"
   ],
-  "rev": 2,
-  "rev_note": "adds integer decode (HGAI_ACT_Q8) and 3-thread decode measurements"
+  "rev": 3,
+  "rev_note": "adds integer decode combined with 2-4 decode threads (pi_bench.sh on the 25k model, 4-row integer kernel) and the 100M candidates with both options"
 }
