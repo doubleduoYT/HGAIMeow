@@ -67,6 +67,51 @@ def dequant_q4(q4: np.ndarray, g: np.ndarray, out: np.ndarray | None = None) -> 
     return w
 
 
+def requant_int4(src, out) -> dict:
+    """INT8 runtime file -> INT4 runtime file with numpy only (no PyTorch, runs on the Pi).
+
+    Each int8 linear weight is dequantized (q * s) and quantized again group-wise; the embedding
+    stays int8 as in export_npz. Rounding twice costs a little more than exporting INT4 from the
+    checkpoint: measure it (scripts/quant_study.py) before using such a file."""
+    out = Path(out)
+    arrays = {}
+    n4 = 0
+    with np.load(src, allow_pickle=False) as z:
+        for name in z.files:
+            if name.endswith(".q") and not name.startswith("embed.") and z[name].ndim == 2 \
+                    and z[name].shape[1] % Q4_GROUP == 0 and name[:-2] + ".s" in z.files:
+                w = z[name].astype(np.float32) * z[name[:-2] + ".s"].astype(np.float32)[:, None]
+                arrays[name[:-2] + ".q4"], arrays[name[:-2] + ".g4"] = quant_q4(w)
+                n4 += 1
+            elif name.endswith(".s") and name[:-2] + ".q" in z.files and name[:-2] + ".q4" in arrays:
+                continue
+            elif name == "meta.json":
+                meta = json.loads(bytes(z[name]).decode())
+                if meta.get("quant") != "int8":
+                    raise ValueError(f"{src}: quant is {meta.get('quant')!r}, expected int8")
+                meta |= {"quant": "int4", "requantized_from": "int8", "source_sha256_16": _sha16(src)}
+                arrays[name] = np.frombuffer(json.dumps(meta, ensure_ascii=False).encode(), dtype=np.uint8)
+            else:
+                arrays[name] = z[name]
+    # .s entries seen before their .q4 replacement existed: drop them now
+    for name in [k for k in arrays if k.endswith(".s") and k[:-2] + ".q4" in arrays]:
+        del arrays[name]
+    tmp = out.with_name(out.name + ".tmp")
+    with open(tmp, "wb") as f:
+        np.savez(f, **arrays)
+    os.replace(tmp, out)
+    return {"out": str(out), "int4_layers": n4, "bytes": out.stat().st_size}
+
+
+def _sha16(path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()[:16]
+
+
 def export_npz(checkpoint, out, quant: str = "int8", extra_meta: dict | None = None) -> dict:
     """Convert a v11 torch checkpoint to the numpy runtime format."""
     import torch

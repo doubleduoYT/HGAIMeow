@@ -25,3 +25,7 @@ HEALTH_MAX_RSS_MB=280
 HEALTH_FORMAT=plain
 # Watchdog: roll back to v10 after this many failed health checks in a row.
 WATCHDOG_FAILS=3
+# Decode speed options (runtime from 2026-12-18 on; off when unset). Turn on only after
+# deploy/pi/pi_bench.sh on this Pi shows they help and leave the bots enough CPU:
+# HGAI_DECODE_THREADS=3   decode on 3 threads (results identical to 1 thread)
+# HGAI_ACT_Q8=1           integer decode (int8 activations; top-1 vs INT8 float ~1.00 measured on x86)

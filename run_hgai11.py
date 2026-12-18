@@ -191,6 +191,11 @@ def cmd_export_npz(a):
     print(json.dumps(export_npz(a.checkpoint, a.out, quant=a.quant)))
 
 
+def cmd_requant_int4(a):
+    from hgai11.npmodel import requant_int4
+    print(json.dumps(requant_int4(a.src, a.out)))
+
+
 def cmd_bench(a):
     if str(a.checkpoint).endswith(".npz"):
         from hgai11.npmodel import benchmark as npbench
@@ -525,6 +530,11 @@ def main():
     p.add_argument("--out", default="checkpoints/hgai11_int8.npz")
     p.add_argument("--quant", default="int8", choices=["int8", "int4", "fp16", "fp32"])
     p.set_defaults(fn=cmd_export_npz)
+
+    p = sub.add_parser("requant-int4", help="INT8 .npz -> INT4 .npz with numpy only (no PyTorch; for the Pi)")
+    p.add_argument("--src", required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_requant_int4)
 
     p = sub.add_parser("bench")
     p.add_argument("--checkpoint", default="checkpoints/hgai11_sft.pt")
