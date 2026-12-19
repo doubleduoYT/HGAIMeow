@@ -147,3 +147,23 @@ results compare directly. Nothing is approved, released or deployed from it with
   a ~100k checkpoint after all (not 49,250 as feared in §5). `PRETRAIN_AUTO.json` (run 50320693420) still
   starts after it: its first session finds step 100,000 and trains nothing, then the A/B/C/D ablation runs
   from the step-100,000 checkpoint (`sft_init: last`).
+
+## 7. First 100k SFT result (run 50157104882, evaluate job; unapproved)
+
+SFT 5,000 steps (LR 2e-4, 32 validation batches, default set + personality) from the step-99,500
+checkpoint, evaluated with `eval_v12.py` next to the deployed 25k model on the same runner. The 50k
+retry (run 50054285322, same SFT settings, from step 49,250) is the like-for-like comparison:
+
+| | SFT best val | Raw strict | Raw partial | Raw correct | Guarded strict | Hybrid strict |
+|---|---|---|---|---|---|---|
+| deployed 25k (same runner) | — | 0.028 | 0.172 | 0.056 | 0.061 | 0.179 |
+| 50k pretrain + SFT (50054285322) | 3.302 | 0.093 | 0.302 | 0.138 | 0.097 | 0.192 |
+| **100k pretrain + SFT** | **3.287** | 0.087 | 0.274 | 0.087 | 0.098 | 0.187 |
+
+- Automated screen: **not passed** (`raw_skill_keyword_screen` false; every other check true, INT8 top-1
+  agreement 0.989). Not approved, not released, not deployed.
+- Pretraining validation loss improved clearly (4.286 → 4.180) and SFT validation loss slightly
+  (3.302 → 3.287), but **answer-level quality did not improve over 50k**: Raw and Guarded strict are within
+  one SFT seed's noise, and Raw "correct" is lower (0.087 vs 0.138). Still ~3× the deployed 25k in Raw.
+  More pretraining alone is not moving answer quality at this model size; the A/B/C/D ablation from the
+  step-100,000 checkpoint (run 50320693420, running) shows whether the newer SFT data does.
