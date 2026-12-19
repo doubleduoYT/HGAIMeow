@@ -167,3 +167,40 @@ retry (run 50054285322, same SFT settings, from step 49,250) is the like-for-lik
   one SFT seed's noise, and Raw "correct" is lower (0.087 vs 0.138). Still ~3× the deployed 25k in Raw.
   More pretraining alone is not moving answer quality at this model size; the A/B/C/D ablation from the
   step-100,000 checkpoint (run 50320693420, running) shows whether the newer SFT data does.
+
+## 8. A/B/C/D SFT ablation from the step-100,000 checkpoint (run 50320693420; unapproved research)
+
+Auto run behaviour as designed: config found no other pi-ml run active, session 1 found step 100,000 and
+trained nothing (`plan: done`), and every SFT job logged `init from hgai11_pretrain.last.pt (pretrain step
+100000)`. Same mixes, SFT settings and evaluation as the 50k ablation (run 50232887045, `INPUT_DATA.md`).
+Best-validation and final SFT checkpoints were the same step in every variant again.
+
+"all strict" over every set, next to the deployed 25k model evaluated in the same run:
+
+| variant | Raw 50k → 100k | Guarded 50k → 100k | Hybrid 50k → 100k |
+|---|---|---|---|
+| deployed 25k (same run) | 0.062 → 0.066 | 0.138 → 0.143 | 0.287 → 0.307 |
+| A (existing SFT + persona) | 0.153 → 0.154 | 0.219 → 0.210 | 0.332 → 0.336 |
+| B (+ inputs, state) | 0.175 → 0.192 | 0.235 → 0.230 | 0.337 → 0.349 |
+| C (+ halluc) | 0.185 → 0.197 | 0.233 → **0.258** | 0.334 → **0.364** |
+| D (balanced mix) | 0.191 → **0.200** | 0.225 → 0.248 | 0.338 → **0.364** |
+
+100k detail (Raw / Guarded): greeting C .696/.739, D .587/.652; unknown input C .320/.495, D .338/.467;
+language consistency .625–.659 everywhere; severe repetition in Raw A .052, B .047, C .040, D .041;
+invented numbers in Raw 234 (D) – 300 (A) vs 458 for the deployed 25k; formulas 9 (D) – 49 (A) vs 90.
+Arithmetic stays ~0 in Raw/Guarded (0.875 in Hybrid = calculator route, same as the 25k model).
+Conversation-state repro: variants repeat the previous reply 0–2 times in 12 turns (deployed 25k: 0).
+
+Reading:
+
+- **Every quality target is still missed** by every variant (greeting ≥.95, arithmetic ≥.90, unknown ≥.90,
+  language ≥.98, severe repetition <.01). No candidate; nothing approved, released or deployed.
+- 100k vs 50k: small gains for the new-data mixes (B/C/D +0.01 to +0.03 strict); A unchanged. The deployed
+  model also scored slightly higher in this run (newer runtime, language-routing fixes since the 50k run),
+  so the like-for-like gain over the same-run 25k baseline is +0.003 to +0.03: inside one SFT seed's noise
+  except C/D in Guarded/Hybrid. Consistent with §7: doubling pretraining barely moves answer quality at 26M.
+- C and D are the best mixes at 100k; C is best on greeting/unknown in Guarded, D on invented numbers and
+  formulas. Neither is a clear winner.
+- Remaining failures are not pretraining length: language consistency (~0.64) is flat across 25k/50k/100k,
+  Raw arithmetic is 0 (the model does not compute), and copying the previous reply after an
+  "unknown word" turn persists (see `WEB_DIAGNOSIS.md`, `INPUT_DATA.md` next steps).
