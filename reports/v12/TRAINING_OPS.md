@@ -127,3 +127,23 @@ not gone below 4.2863. If it never does, the SFT that run 50157104882 performs a
 The 100k evaluation therefore runs from `PRETRAIN_AUTO.json` with `"sft_init": "last"`, `"require_step": 100000`
 (`SFT_ABLATION_100K.json`), the same four SFT mixes, settings and evaluation as the 50k ablation, so the
 results compare directly. Nothing is approved, released or deployed from it without a separate decision.
+
+## 6. Result: run 50157104882 reached step 100,000 (2026-12-19 09:20 UTC)
+
+| session | CPU | BF16 | steps | steps / min | val_loss at end | best_val |
+|---|---|---|---|---|---|---|
+| 1 | Xeon 6975P-C | on | 50,000 → 61,899 | 41.7 | — | 4.2863 (step 49,250) |
+| 2 | EPYC 9V45 | on | 61,899 → 70,900 | 31.6 | 4.427 | 4.2863 |
+| 3 | EPYC 9V74 | off | 70,900 → 73,443 | 8.9 | 4.396 | 4.2863 |
+| 4 | EPYC 7763 | off | 73,443 → 76,230 | 9.8 | 4.378 | 4.2863 |
+| 5 | EPYC 9V74 | **on** | 76,230 → 82,034 | 20.4 | 4.318 | 4.2863 |
+| 6 | EPYC 7763 | off | 82,034 → 84,863 | 9.9 | 4.2745 | 4.2745 (new) |
+| 7 | Xeon Platinum 8573C | on (AMX) | 84,863 → 94,445 | 33.6 | 4.2061 | 4.2061 |
+| 8 | EPYC 9V45 | on | 94,445 → 100,000 | 32.8 | 4.1843 | **4.1800 (step 99,500)** |
+
+- Target reached inside the 8 fixed sessions (by the last one); 409.6M tokens processed in total (not all unique).
+- Sessions 3 (FP32) and 5 (BF16) ran on the same CPU model, EPYC 9V74: a second direct case for §2.
+- The lowest-validation-loss file is now step 99,500 (4.1800), so the run's own evaluate job SFTs from
+  a ~100k checkpoint after all (not 49,250 as feared in §5). `PRETRAIN_AUTO.json` (run 50320693420) still
+  starts after it: its first session finds step 100,000 and trains nothing, then the A/B/C/D ablation runs
+  from the step-100,000 checkpoint (`sft_init: last`).
