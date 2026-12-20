@@ -1,19 +1,19 @@
 {
-  "tag": "v11-pi-ml-25k-experimental-49477336808-rt4",
-  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt3",
+  "tag": "v11-pi-ml-100k-c-experimental-50320693420-rt1",
+  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt4",
   "channel": "experimental",
   "model": {
-    "run_id": 49477336808,
-    "artifact_id": 16899812724,
-    "artifact_archive_sha256": "cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef",
-    "int8_npz_sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af",
-    "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0"
+    "run_id": 50320693420,
+    "artifact_id": 17318570275,
+    "artifact_archive_sha256": "5b5ac882d584093eeac01bab947fd6f69af604c85e9b13b51cea361e537c4b1d",
+    "int8_npz_sha256": "6476d6ae6ca4d21721298aacae3f4a4a7a78a59f7fbc952d541afccf3e5ad768",
+    "source_commit": "4c2239045961faf580ba8db44342d9e0ecd3a1a7"
   },
   "checkpoint": {
-    "step": 3000,
+    "step": 5000,
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/49477336808-owner-authorization.json",
-  "note": "Runtime revision 4 of the same owner-authorized experimental model (model bytes unchanged): rt3 (cancellable chunked prefill, prefix KV cache, JSONL streaming with validated Hybrid output, finish_reason, cancellation on disconnect, stateless requests without a session id, per-session memory with TTL, 99-hgaim-experimental.conf installer with ExecStart/PID/readiness checks) plus stricter Hybrid checks (repeated CJK words, foreign-script contamination such as Korean inside Japanese) and a smaller prefix cache (384 tokens, about 9.4 MB). Not production-approved; the automatic quality gate failed."
+  "authorization_file": "reports/v11/experimental/50320693420-C-owner-authorization.json",
+  "note": "100k pretraining + 5k SFT variant C (hallucination reduction), 26.45M parameters. Held-out raw 19.7%, guarded 25.8%, hybrid 36.4%; not production-approved. Exact candidate hash pinned; existing Pi updater must be explicitly migrated to this candidate after release validation."
 }

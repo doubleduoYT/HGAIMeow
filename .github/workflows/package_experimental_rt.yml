@@ -1,4 +1,4 @@
-name: Package HGAIM experimental runtime release (authorized pi-ml 25k model)
+name: Package HGAIM experimental runtime release (owner-authorized candidate)
 # A new versioned *experimental* release of the one owner-authorized model with the
 # current runtime. Triggered only by a change to deploy/pi/EXPERIMENTAL_RELEASE.json.
 # The model bytes are verified against the pinned hashes and never modified; approval
@@ -117,7 +117,7 @@ jobs:
           cp ../test_v11_pi.py ../test_v11_pi_deploy.py ../test_v11_rt3.py .
           mkdir -p deploy/pi
           cp ../deploy/pi/install_experimental.sh ../deploy/pi/hgaim-experimental-update.sh deploy/pi/
-          HGAI_REAL_NPZ="$PWD/hgai11_int8.npz" python -m unittest -v test_v11_pi test_v11_rt3 test_v11_pi_deploy 2>&1 | tee ../tests_x86.txt
+          HGAI_REAL_EXPECTED_STEP="$(python -c 'import json; print(json.load(open("RELEASE.json"))["checkpoint"]["step"])')" HGAI_REAL_NPZ="$PWD/hgai11_int8.npz" python -m unittest -v test_v11_pi test_v11_rt3 test_v11_pi_deploy 2>&1 | tee ../tests_x86.txt
           rm -rf test_v11_pi.py test_v11_pi_deploy.py test_v11_rt3.py deploy __pycache__ hgai11/__pycache__ hgai11/native/*.so
           sha256sum --quiet -c SHA256SUMS
       - name: Serve the bundle with the Pi command line and measure (x86 numbers, not a Pi)
@@ -176,8 +176,8 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >/dev/null 2>&1; then echo "exists: refusing"; exit 1; fi
           NOTE="$(python -c 'import json;print(json.load(open("deploy/pi/EXPERIMENTAL_RELEASE.json"))["note"])')"
           cat > notes.md <<EOF
-          Experimental runtime revision of the **owner-authorized** pi-ml 25k model (run 49477336808, artifact 16899812724).
-          The model file is byte-identical to the one in v11-pi-ml-25k-experimental-49477336808 (sha256 ${{ steps.m.outputs.npz_sha }}).
+          Experimental runtime of the **owner-authorized** candidate specified by RELEASE.json (artifact ${{ steps.m.outputs.artifact }}).
+          Model SHA-256: ${{ steps.m.outputs.npz_sha }}.
 
           - **Not production-approved.** The automatic language-quality gate failed; status.json keeps approved=null.
           - $NOTE
@@ -186,4 +186,4 @@ jobs:
           Install on the Pi (opt-in): see enable_experimental_autoupdate_v2.sh. Existing releases are unchanged.
           EOF
           gh release create "$tag" rel/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "HGAIM V11 pi-ml 25k experimental - runtime rev ${tag##*-rt} (not production-approved)" --notes-file notes.md
+            --title "HGAIM ${tag} (not production-approved)" --notes-file notes.md
