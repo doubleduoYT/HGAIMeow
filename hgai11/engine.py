@@ -224,13 +224,15 @@ class NumpyBackend:
         self.block_size = self.model.cfg.block_size
         # Serving default: no 4-gram is generated twice in one reply (repetitive loops).
         self.no_repeat_ngram = 4
+        # Byte-fallback tokens may only form valid UTF-8 (no U+FFFD in any mode).
+        self.byte_tokens = self.tok.byte_tokens()
 
     def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None, on_token=None, cancel=None,
                  min_new_tokens=1, avoid=None, avoid_ngram=0):
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
                                    seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=min_new_tokens,
                                    on_token=on_token, cancel=cancel, no_repeat_ngram=self.no_repeat_ngram,
-                                   avoid=avoid, avoid_ngram=avoid_ngram)
+                                   avoid=avoid, avoid_ngram=avoid_ngram, byte_tokens=getattr(self, "byte_tokens", None))
 
     @property
     def last_perf(self):
@@ -292,6 +294,7 @@ class HGAIEngineV11:
         self.last_perf = None
         self._deadline = None
         self.history: list[tuple[str, str]] = []
+        self.plain_tone = False  # Hybrid: the user asked for a plain tone (outputmode.plain_request)
         # Assistant replies kept out of later prompts (they stay in history and in what the
         # user saw): replies with form or conversation-state defects. A small model copies
         # its own earlier text, so one broken reply otherwise fixes every later reply.
@@ -648,6 +651,7 @@ class HGAIEngineV11:
                 out = self._reply_guarded(user, temperature, max_new_tokens or self.max_new_tokens, trace)
             else:
                 out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
+                out = self._output_mode(user, out, trace)
                 # The delivered Hybrid reply is complete ("stop"). When a neural attempt was
                 # made and replaced, fallback_reason says why (deadline / validation_failed / ...).
                 neural_finish = trace.pop("finish_reason", None)
@@ -675,6 +679,41 @@ class HGAIEngineV11:
         self.stats.add(trace["source"], trace.get("lang"), trace.get("fallback") or trace.get("detail") or trace.get("route"))
         if trace.get("lang"):
             self.last_lang = trace["lang"]
+        return out
+
+    def _output_mode(self, user: str, out: str, trace: dict) -> str:
+        """Hybrid only: exact-output requests and a plain tone the user asked for switch the
+        cat style off ("숫자로만 답해" -> "42"). Raw and Guarded are never rewritten."""
+        from .outputmode import decat, exact_kind, number_only, plain_request
+        q = clean_text(user)
+        p = plain_request(q)
+        if p is not None:
+            self.plain_tone = p
+            lang = trace.get("lang") or "ko"
+            if len(q) <= 40 and lang in ("ko", "en"):  # the message is the request itself: acknowledge it
+                ack = {("ko", True): "알겠어요. 이제부터 고양이 말투 없이 평범하게 말할게요.",
+                       ("ko", False): "알겠다냥! 다시 고양이 말투로 이야기할게냥 :3",
+                       ("en", True): "Got it. I'll talk plainly from now on.",
+                       ("en", False): "Okay, meow! Cat voice is back :3"}[(lang, p)]
+                trace.update(route="rule", detail="tone-request", output_mode="plain" if p else "cat")
+                if self.history:
+                    self.history[-1] = (self.history[-1][0], ack)
+                return ack
+        kind = exact_kind(q)
+        if not (kind or getattr(self, "plain_tone", False)) or not out:
+            return out
+        lang = trace.get("lang") or self.last_lang or "ko"
+        if kind == "number" and trace.get("route") in ("calculator", "calculator-words") or \
+                kind == "number" and str(trace.get("detail", "")).startswith("calculator"):
+            n = number_only(out)
+            new = n if n is not None else decat(out, lang)
+        else:
+            new = decat(out, lang)
+        if new and new != out:
+            trace["output_mode"] = kind or "plain"
+            if self.history and self.history[-1][1] == out:
+                self.history[-1] = (self.history[-1][0], new)
+            return new
         return out
 
     def _reply(self, user, temperature, max_new_tokens, trace) -> str:
@@ -866,7 +905,20 @@ class HGAIEngineV11:
         trace.setdefault("fallback_reason", "validation_failed")
         trace.update(route="guarded-abstain", finish_reason="stop",
                      checks=trace["attempts"][-1]["reasons"] if trace["attempts"] else [])
+        from .checks import is_info_question
+        from .langs import GUARD_FAILED
+        if not is_info_question(q):
+            # "No verified data" is only true for a factual question; daily chat, arithmetic
+            # and short inputs get an honest "I couldn't answer well".
+            abstain = GUARD_FAILED.get(lang, GUARD_FAILED["en"])
+            trace["abstain_kind"] = "generation_failed"
+        else:
+            trace["abstain_kind"] = "unverified"
+        # The abstention is part of the conversation record, never of later prompts: a
+        # model shown its own template keeps repeating it.
         self.history = (self.history + [(q, abstain)])[-8:]
+        if abstain not in self.context_excluded:
+            self.context_excluded = (self.context_excluded + [abstain])[-16:]
         return abstain
 
     def _reply_ml(self, q, lang, temperature, max_new_tokens, trace):
@@ -922,6 +974,7 @@ class HGAIEngineV11:
     def reset(self):
         self.history.clear()
         self.context_excluded = []
+        self.plain_tone = False
         self.last_lang = None
         self.v10.history.clear()
         self.user_name = None

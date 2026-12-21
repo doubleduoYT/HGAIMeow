@@ -6,6 +6,7 @@ regression questions, the free-chat prompts and the multilingual held-out set.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -65,7 +66,20 @@ def protected_short() -> list[str]:
     ordinary training text contains everywhere, so they are protected by exact match (and,
     from 8 characters, near-duplicate), never by containment or shared spans."""
     return ([r["prompt"] for r in input_regression_eval()] + [r["prompt"] for r in input_eval_items()]
-            + [t for r in context_regression_eval() for t in r["turns"]] + private_regression_user_turns())
+            + [t for r in context_regression_eval() for t in r["turns"]] + private_regression_user_turns()
+            + release_probe_turns())
+
+
+def release_probe_turns() -> list[str]:
+    """User turns of the release diagnostic probe (data/eval_release/*.jsonl), evaluation only.
+    Turns under 8 characters ("응", "Hi", ":3", "Hello", "thanks", "asdfgh") are everyday inputs
+    that training must keep covering: protecting them would remove them from every SFT set."""
+    out = []
+    for p in sorted((BASE / "data" / "eval_release").glob("*.jsonl")):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                out += [t for t in json.loads(line).get("turns", []) if len(re.sub(r"\s+", "", t)) >= 8]
+    return out
 
 
 def private_regression_user_turns() -> list[str]:

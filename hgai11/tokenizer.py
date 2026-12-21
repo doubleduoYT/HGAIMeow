@@ -86,3 +86,7 @@ class Tokenizer:
 
     def token(self, name: str) -> int:
         return self.special[name]
+
+    def byte_tokens(self) -> dict[int, int]:
+        """Byte-fallback pieces ("<0xE2>") -> byte value."""
+        return {i: int(self.sp.id_to_piece(i)[3:5], 16) for i in range(self.vocab_size) if self.sp.is_byte(i)}

@@ -17,7 +17,9 @@ from dataclasses import dataclass, field
 
 _SALIENT = re.compile(r"[A-Za-z][A-Za-z0-9:'!.\-]{1,}|\d+(?:\.\d+)?")
 # Persona/style words the model may always use.
-ALLOWED_NAMES = {"meow", "hgai", "hg", "company", "ai", "ok", "owo", "ㅋㅋ", "hgaim"}
+# Identity facts (hgai11/identity.py) are not invented names; an unprompted self-introduction
+# is reported separately (unprompted_identity).
+ALLOWED_NAMES = {"meow", "hgai", "hg", "company", "ai", "ok", "owo", "ㅋㅋ", "hgaim", "hgsoft", "doubdu", "doubleduo"}
 _KO_STOP = {"다냥", "이다", "있다", "한다", "된다", "그리", "그런", "이런", "하는", "하고", "있는", "없다", "같은",
             "같다", "너무", "조금", "오늘", "지금", "그냥", "정말", "진짜", "나는", "너는", "내가", "네가", "우리",
             "그건", "이건", "뭐야", "뭐가", "어떤", "어떻", "어디", "누구", "언제", "얼마", "알려", "설명", "쉽게",
@@ -32,8 +34,8 @@ INTENTS = {
     "food": r"배고|배불|밥|먹|간식|치킨|라면|요리|\bhungry\b|\bfood\b|\beat\b|\bdinner\b|\blunch\b",
     "greet": r"안녕|반가|좋은 아침|하이|\bhello\b|\bhi\b|\bhey\b|good morning",
     "play": r"심심|놀자|놀까|놀아|게임 추천|뭐 하고 놀|\bbored\b|\bplay\b",
-    "identity": r"너는 누구|넌 누구|너 누구|누가 (?:너|널)|널 만든|너를 만든|정체|다른 ai|너 ai|\bwho are you\b|\byour name\b|"
-                r"\bwho made you\b|나는 hgai|hg company|덥듀가 만든|고양이 ai|i am hgai|i'm hgai",
+    "identity": r"너는 누구|넌 누구|너 누구|누가 (?:너|널)|널 만든|너를 만든|(?:너|널|너를) 누가 만들|만든 사람|개발자|정체|다른 ai|너 ai|\bwho are you\b|\byour name\b|"
+                r"\bwho made you\b|\bwho (?:created|developed|built) you\b|나는 hgai|hg company|덥듀가 만든|고양이 ai|i am hgai|i'm hgai",
     "thanks": r"고마|감사|\bthank",
 }
 _INTENT_RE = {k: re.compile(v, re.I) for k, v in INTENTS.items()}
@@ -204,6 +206,8 @@ def repetition_reasons(text: str) -> list[str]:
 
 def abnormal_reasons(text: str, q: str) -> list[str]:
     out = []
+    if "\ufffd" in text:
+        out.append("replacement_char")  # undecodable bytes (U+FFFD)
     if _PARTICLE_STACK.search(text):
         out.append("broken_particles")
     if _JAMO.search(text):
@@ -453,7 +457,7 @@ def last_sentence_end(text: str) -> int:
 FORM_DEFECTS = frozenset({"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
                           "repeated_phrase", "repeated_sentence", "repeated_word", "repeated_clause", "stutter",
                           "incomplete_sentence", "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles",
-                          "punctuation_run", "malformed_english", "deadline", "cancelled", "context_full", "length"})
+                          "punctuation_run", "malformed_english", "replacement_char", "deadline", "cancelled", "context_full", "length"})
 # Guarded Neural rejects a reply with a form defect or one that does not answer the
 # question (off topic, a definition invented for a fragment, low confidence). The
 # grounding heuristics (ungrounded_info, invented_names_or_numbers, card coverage) are
@@ -491,14 +495,15 @@ def context_reasons(q: str, text: str, history: list, saw_history: bool = True) 
     t = _norm_reply(text)
     nq = _norm_reply(q)
     mine = _grams(text)
-    if len(t) >= 6 and saw_history:
+    if len(t) >= 3 and saw_history:
         for u, a in history:
             na = _norm_reply(a)
             if not na or _norm_reply(u) == nq:
                 continue
             theirs = _grams(a)
-            if t == na or (min(len(t), len(na)) >= 8 and (t in na or na in t)) or \
-                    (len(mine) >= 3 and len(mine & theirs) >= 2 and len(mine & theirs) / len(mine) >= 0.34):
+            # an identical short reply ("써서 [1:-1]" to 응, 왜?, ㅋㅋ) is a copy too
+            if t == na or (len(t) >= 6 and ((min(len(t), len(na)) >= 8 and (t in na or na in t)) or
+                           (len(mine) >= 3 and len(mine & theirs) >= 2 and len(mine & theirs) / len(mine) >= 0.34))):
                 out.append("copied_history")
                 break
     ql = q.lower()
@@ -520,7 +525,19 @@ def context_reasons(q: str, text: str, history: list, saw_history: bool = True) 
     return out
 
 
-CONTEXT_DEFECTS = frozenset({"copied_history", "stale_subject", "identity_misattribution"})
+_SELF_ID = re.compile(r"HGSoft|덥듀|DoubDu|Doubleduo|HGAIM", re.I)
+_ID_TOPIC = re.compile(r"HGSoft|HGAI|덥듀|DoubDu|Doubleduo|UniBlocks|ArenaSaw|이름|\bname\b", re.I)
+
+
+def unprompted_identity_reasons(q: str, text: str) -> list[str]:
+    """The reply introduces HGAIM / HGSoft / DoubDu although the question is not about
+    identity, the developer or one of HGSoft's projects ("고마워" -> "나는 HGAIM이야...")."""
+    if _SELF_ID.search(text) and "identity" not in intents(q) and not _ID_TOPIC.search(q):
+        return ["unprompted_identity"]
+    return []
+
+
+CONTEXT_DEFECTS = frozenset({"copied_history", "stale_subject", "identity_misattribution", "unprompted_identity"})
 
 
 GUARD_REJECT = FORM_DEFECTS | CONTEXT_DEFECTS | {"off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
@@ -546,6 +563,7 @@ def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: st
     if lang not in (None, "ko", "en"):
         reasons += ml_relevance_reasons(q, text, lang, kind, history_text)
     reasons += drift_reasons(q, text)
+    reasons += unprompted_identity_reasons(q, text)
     reasons += fragment_reasons(q, text)
     reasons += claim_reasons(text, q, cards, history_text)
     from .arith import arithmetic_reasons

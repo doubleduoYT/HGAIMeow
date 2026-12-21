@@ -291,16 +291,26 @@ class GuardedMode(unittest.TestCase):
         self.assertTrue(tr["attempts"][0]["rejected"])
 
     def test_abstains_honestly_after_two_failures(self):
-        from hgai11.langs import UNKNOWN
+        # Daily chat: "no verified data" would be untrue; the honest reply is that no good
+        # answer was produced (langs.GUARD_FAILED), and it never enters later prompts.
+        from hgai11.langs import GUARD_FAILED, UNKNOWN
         e = guarded_engine(["3+4=7이다냥.", "5+5=10이다냥.", "고양이는 잔다냥."])
         tr = {}
         r = e.reply("오늘 저녁에 뭐 하면 좋을까?", mode="guarded", trace=tr)
-        self.assertEqual(r, UNKNOWN["ko"])
+        self.assertEqual(r, GUARD_FAILED["ko"])
+        self.assertEqual(tr["abstain_kind"], "generation_failed")
         self.assertEqual(len(e.backend.calls), 2)  # never more than one retry
         self.assertEqual(tr["route"], "guarded-abstain")
         self.assertEqual(tr["source"], "abstain")
         self.assertEqual(tr["fallback_reason"], "validation_failed")
         self.assertFalse(tr["validated"])
+        self.assertNotIn(r, [a for _, a in e.prompt_history()])
+        # A factual question keeps the "not verified" wording.
+        e = guarded_engine(["3+4=7이다냥.", "5+5=10이다냥."])
+        tr = {}
+        r = e.reply("UniBlocks는 언제 출시됐어?", mode="guarded", trace=tr)
+        self.assertEqual(r, UNKNOWN["ko"])
+        self.assertEqual(tr["abstain_kind"], "unverified")
 
     def test_no_rule_or_card_answers_for_the_model(self):
         # Hybrid would answer this with the calculator; Guarded uses only the model.

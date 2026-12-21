@@ -94,6 +94,11 @@ EMOTICONS = {":3": "any joy content", ":D": "joy", "OwO": "curious surprise", "U
              "^-^": "joy", "x3": "playful", "-w-": "content sleepy"}
 
 LEXICON = {"ko": _KO, "en": _EN, "ja": _JA, "zh-Hans": _ZHS, "zh-Hant": _ZHT, "ru": _RU, "es": _ES, "pt": _PT}
+# Added for the release project (2026-12-20). Kept apart from LEXICON / EMOTICONS so the versioned
+# persona_20261216 set still regenerates byte for byte; the release generator and find_markers use them.
+# "츄르" is a topic word (a treat), not an expression, so it is not a marker.
+EXTRA = {"ko": {"action": {"쓰담쓰담": "comfort content greet"}}}
+EXTRA_EMOTICONS = {"«:3»": "any joy content"}
 
 
 def _tags(s: str) -> set[str]:
@@ -113,7 +118,8 @@ def _compile():
     out = {}
     for lang, kinds in LEXICON.items():
         items = [(mk, kind, _tags(t)) for kind, d in kinds.items() for mk, t in d.items() if kind != "ending"]
-        items += [(mk, "emoticon", _tags(t)) for mk, t in EMOTICONS.items()]
+        items += [(mk, "emoticon", _tags(t)) for mk, t in (EMOTICONS | EXTRA_EMOTICONS).items()]
+        items += [(mk, kind, _tags(t)) for kind, d in EXTRA.get(lang, {}).items() for mk, t in d.items()]
         items.sort(key=lambda x: -len(x[0]))  # longest first: "먀아아" before "먀아" before "먀"
         out[lang] = [(mk, kind, tags, re.compile(_pattern(mk, lang, kind), re.I)) for mk, kind, tags in items]
     return out

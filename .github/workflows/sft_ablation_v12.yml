@@ -210,6 +210,9 @@ jobs:
           mkdir -p out
           python scripts/eval_v12.py --checkpoint "$N" --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label "${{ matrix.variant }} ${{ matrix.which }}" --out out/eval.json
           if [ "${{ matrix.mode }}" = raw ]; then python scripts/repro_session_v12.py --int8 "$N" --seeds 2 --out out/context.json | tail -5; fi
+          # release diagnostic probe (reports/release/DIAGNOSIS.md): defect flags and every reply, kept as generated
+          python scripts/release_probe.py --checkpoint "$N" --modes ${{ matrix.mode }} --out out/probe.json || true
+          python scripts/print_probe.py out/probe.json || true
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
           r = json.load(open("out/eval.json"))
