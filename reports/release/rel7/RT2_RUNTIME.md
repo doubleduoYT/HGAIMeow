@@ -109,3 +109,12 @@ RT2 is therefore packaged as the experimental prerelease `v11-pi-ml-100k-c-exper
 - It verifies both hashes, runs the x86 regression tests, the ARM (QEMU) kernel tests and a socket smoke test, and publishes only if all of them pass.
 
 **What this does not do.** No one deploys to the server directly. The Pi installs RT2 only through its existing updater, and only if the updater's TAG_RE on the Pi matches this tag. The install still goes through the same hash pin, SHA256SUMS, health check and automatic rollback. QEMU tests are not Raspberry Pi validation; the Pi health check is.
+
+## Packaging result
+
+- Run 50785047408 succeeded and published the prerelease `v11-pi-ml-100k-c-experimental-50320693420-rt2`. rt1 is unchanged.
+- The release was checked through the REST API:
+  - SHA256SUMS lists `hgai11_int8.npz` = `6476d6ae…5ad768`, the same weights as rt1.
+  - `RELEASE.json` has runtime_commit 52b8283 and previous_release rt1.
+  - The x86 socket smoke test loaded the model with an RSS of 122 MB (123 MB peak), with torch not loaded.
+- Not verified: whether the Pi has installed it. That depends on the TAG_RE in `/etc/hgaim/experimental-update.conf` on the Pi. If it installs, the Pi's own health check and rollback logs are the Raspberry Pi validation; the CI and QEMU results are not.
