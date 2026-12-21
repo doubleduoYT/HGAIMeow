@@ -1,0 +1,29 @@
+{
+  "purpose": "REL-4 (reports/release/DIAGNOSIS.md): does the release SFT set (data/sft_rel/release_20261221.jsonl: identity then other topics, technical then short reactions, topic switches, plain-tone sessions, warm multi-turn chats, 8 languages) fix what the 100K C model gets wrong? SFT from the same step-100,000 pretraining checkpoint as the deployed C model (run 50320693420, artifact auto-pretrain-1, .last.pt), same settings; C is trained again as the same-runner control. Research only: nothing is released, approved or deployed. Decide on 150K only after this comparison.",
+  "pretrain_run": 50320693420,
+  "pretrain_artifact": "auto-pretrain-1",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 5000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "variants": {
+    "C": {
+      "note": "control: the deployed C mix (personality + hallucination reduction)",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl"]
+    },
+    "R": {
+      "note": "C + the release set",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl"]
+    },
+    "RS": {
+      "note": "C + the release set + conversation state and short inputs (as in D, capped)",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--math-share", "0.15", "--drop-foreign-identity"]
+    }
+  },
+  "sft_init": "last",
+  "require_step": 100000
+}
