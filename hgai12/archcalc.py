@@ -43,6 +43,13 @@ CANDIDATES = [
 ]
 # Reference: the deployed 26.45M model (hgai11 "pi" preset, 32K vocab, MHA, context 512).
 V11_PI = Arch("v11-pi-26M", 384, 8, 6, 6, 1024, block_size=512)
+# Next-generation direction comparison (separate research track; the deployed model is kept as the
+# ultra-light line). The 24K vocabulary saves 8,000 x 384 = 3.07M embedding parameters, which are
+# spent on two more layers of the same width (26.95M, +1.9% vs v11-pi-26M). The 100M candidate is
+# the best pilot-1 architecture (E-gqa7-896x10). All use context 512 in the comparison.
+NEXTGEN = [
+    Arch("ng-24k-384x10", 384, 10, 6, 6, 1024, vocab_size=24000, block_size=512),
+]
 
 
 def params(a: Arch) -> dict:

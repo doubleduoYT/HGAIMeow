@@ -154,13 +154,13 @@ def main():
 
     import torch
     from hgai11.npmodel import export_npz
-    from hgai12.archcalc import CANDIDATES, V11_PI, params, summary
+    from hgai12.archcalc import CANDIDATES, NEXTGEN, V11_PI, params, summary
     from hgai12.model import Config12, HGAI12LM
     cpu = cpu_info()
     amp = a.amp if a.amp != "auto" else ("bf16" if cpu.get("avx512_bf16") else "fp32")
     tp = ROOT / "data/build/hgai11_spm.model"
     tok = tp.read_bytes() if tp.exists() else b"placeholder (random token ids are used)"
-    archs = [x for x in CANDIDATES + [V11_PI] if not a.only or x.name in a.only]
+    archs = [x for x in CANDIDATES + [V11_PI] + NEXTGEN if not a.only or x.name in a.only]
     results = []
     with tempfile.TemporaryDirectory() as d:
         for arch in archs:

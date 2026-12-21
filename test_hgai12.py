@@ -8,7 +8,7 @@ import torch
 
 from hgai11.model import HGAILM, ModelConfig
 from hgai11.npmodel import export_npz
-from hgai12.archcalc import CANDIDATES, V11_PI, Arch, kv_cache_bytes, params, summary, weight_bytes
+from hgai12.archcalc import CANDIDATES, NEXTGEN, V11_PI, Arch, kv_cache_bytes, params, summary, weight_bytes
 from hgai12.model import Config12, HGAI12LM
 from hgai11.model import KVCache
 
@@ -38,6 +38,19 @@ class TestArch(unittest.TestCase):
             s = summary(a)
             self.assertTrue(85e6 < s["params"] < 120e6, (a.name, s["params"]))
             self.assertEqual(a.n_head % a.n_kv_head, 0)
+
+    def test_nextgen_24k_reallocation_keeps_the_budget(self):
+        """24K vocabulary: the saved embedding goes to more layers, within 2% of the deployed size."""
+        (a,) = [x for x in NEXTGEN if x.vocab_size == 24000]
+        self.assertEqual((a.n_embd, a.n_head, a.block_size), (V11_PI.n_embd, V11_PI.n_head, V11_PI.block_size))
+        self.assertLess(abs(params(a)["total"] / params(V11_PI)["total"] - 1), 0.02)
+        self.assertGreater(params(a)["non_embedding"], params(V11_PI)["non_embedding"])
+
+    def test_bits_per_byte(self):
+        from hgai12.pilot import bpb
+        import math
+        self.assertAlmostEqual(bpb(math.log(2) * 3, 1.5), 2.0)
+        self.assertIsNone(bpb(1.0, None))
 
     def test_gqa_cache_is_smaller(self):
         a = Arch("x", 768, 12, 12, 12, 2048)

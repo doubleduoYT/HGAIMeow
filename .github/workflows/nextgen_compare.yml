@@ -1,0 +1,185 @@
+name: Next-generation direction comparison (26.45M/32K vs 24K re-allocation vs 100M GQA/32K; research only)
+# Started by committing NEXTGEN_COMPARE.json on the development branch.
+# Every candidate is trained from scratch on the SAME text, with the same training-text budget in UTF-8 bytes
+# and the same learning-rate schedule in byte terms. It is scored in bits per byte on the same held-out text,
+# which compares models whose tokenizers differ. The runtime of each candidate (int8 numpy, 1 thread) is
+# measured with random weights on an x86 runner. Not a Raspberry Pi measurement.
+# Separate track: nothing is released, deployed or approved. The deployed 26.45M model and its checkpoints
+# are not touched, and the 24K tokenizer here would start a new lineage.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['NEXTGEN_COMPARE.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-nextgen-compare
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      data_run: ${{ steps.c.outputs.data_run }}
+      matrix: ${{ steps.c.outputs.matrix }}
+      chars: ${{ steps.c.outputs.chars }}
+      val_chars: ${{ steps.c.outputs.val_chars }}
+      vocab: ${{ steps.c.outputs.vocab }}
+      args: ${{ steps.c.outputs.args }}
+      bytes: ${{ steps.c.outputs.bytes }}
+      only: ${{ steps.c.outputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          c = json.load(open("NEXTGEN_COMPARE.json"))
+          print("data_run=" + str(int(c["data_run"])))
+          print("matrix=" + json.dumps(c["candidates"]))
+          print("chars=" + str(int(c["chars_per_lang"])))
+          print("val_chars=" + str(int(c["val_chars_per_lang"])))
+          print("vocab=" + str(int(c["new_vocab"])))
+          print("bytes=" + str(int(c["train_bytes"])))
+          p = c["train"]
+          print("args=" + " ".join([f"--batch {int(p['batch'])}", f"--block {int(p['block'])}", f"--lr {float(p['lr'])}",
+                                    f"--warmup {int(p['warmup'])}", f"--eval-every {int(p['eval_every'])}",
+                                    f"--eval-batches {int(p['eval_batches'])}", f"--max-minutes {float(p['max_minutes'])}"]))
+          print("only=" + " ".join(x["name"] for x in c["candidates"]))
+          PY
+
+  data:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy sentencepiece protobuf
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ needs.config.outputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: Same text, two tokenizers
+        run: |
+          set -euo pipefail
+          python scripts/nextgen_data.py --data work/build --out ng --chars-per-lang "${{ needs.config.outputs.chars }}" \
+            --val-chars-per-lang "${{ needs.config.outputs.val_chars }}" --vocab "${{ needs.config.outputs.vocab }}" | tee ng/stdout.json
+          python -c "import json; r=json.load(open('ng/nextgen_data.json')); print(json.dumps(r, ensure_ascii=False, indent=1))" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -la ng
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nextgen-data
+          path: ng/
+          retention-days: 30
+
+  runtime:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentencepiece protobuf numpy
+          lscpu | grep -E "Model name|^CPU\(s\)"
+      - name: Runtime memory and speed (int8 numpy, 1 thread, native kernel, random weights; x86, not a Pi)
+        run: |
+          python run_hgai11.py build-kernel
+          python scripts/arch_study_v12.py --kernel native --threads 1 --train-steps 3 --train-batch 4 \
+            --only ${{ needs.config.outputs.only }} --out nextgen_runtime.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nextgen-runtime
+          path: nextgen_runtime.json
+          retention-days: 90
+
+  train:
+    needs: [config, data]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ${{ fromJSON(needs.config.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentencepiece protobuf numpy
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32"
+      - uses: actions/download-artifact@v4
+        with:
+          name: nextgen-data
+          path: ng
+      - name: Train ${{ matrix.c.name }} on ${{ matrix.c.data }} (same text bytes for every candidate)
+        run: |
+          set -euo pipefail
+          read V TB VB < <(python -c "import json; t=json.load(open('ng/nextgen_data.json'))['tokenizers']['${{ matrix.c.data }}']; print(t['vocab_size'], t['train']['bytes_per_token'], t['val']['bytes_per_token'])")
+          mkdir -p out
+          python -m hgai12.pilot --name "${{ matrix.c.name }}" --data "ng/${{ matrix.c.data }}" --vocab "$V" \
+            --train-bytes "${{ needs.config.outputs.bytes }}" --train-bytes-per-token "$TB" --val-bytes-per-token "$VB" \
+            --full-val ${{ needs.config.outputs.args }} --out "out/${{ matrix.c.name }}.json"
+          python -c "import json; r=json.load(open('out/${{ matrix.c.name }}.json')); r.pop('curve'); r['data']='${{ matrix.c.data }}'; print(json.dumps(r))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nextgen-train-${{ matrix.c.name }}
+          path: out/
+          retention-days: 90
+
+  summary:
+    needs: [train, runtime]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nextgen-*
+          path: got
+      - name: Table
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          rows = []
+          for f in sorted(glob.glob("got/nextgen-train-*/*.json")):
+              rows.append(json.load(open(f)))
+          print("| candidate | params | vocab | steps | text bytes | full held-out bpb | final val nats/token | train tok/s | bf16 | cpu |")
+          print("|---|---|---|---|---|---|---|---|---|---|")
+          for r in rows:
+              tb = r["tokens"] * (r.get("train_bytes_per_token") or 0)
+              print(f"| {r['name']} | {r['params']:,} | {r['vocab_size']} | {r['steps_done']}/{r['steps_planned']} | {tb/1e6:.1f}M | "
+                    f"{r.get('full_val_bpb')} | {r['final_val_loss']} | {r['train_tokens_per_s']} | {r['bf16']} | {r.get('host_cpu')} |")
+          # bits per byte at equal training text, from each learning curve
+          print()
+          print("Held-out bpb (32 random windows) by training text seen (MB):")
+          for r in rows:
+              pts = [(c["tokens"] * r["train_bytes_per_token"] / 1e6, c.get("val_bpb")) for c in r["curve"]]
+              print(r["name"], " ".join(f"{mb:.1f}MB:{b}" for mb, b in pts))
+          for f in glob.glob("got/nextgen-runtime/*.json"):
+              d = json.load(open(f))
+              print()
+              print(f"Runtime, int8 numpy, random weights, {d['host'].get('model')}, 1 thread (x86, not a Raspberry Pi):")
+              print()
+              print("| candidate | params | int8 MB | RSS after load | peak RSS | prefill tok/s | decode tok/s |")
+              print("|---|---|---|---|---|---|---|")
+              for r in d["results"]:
+                  m = r.get("runtime_measured") or {}
+                  print(f"| {r['name']} | {r['params']:,} | {r['weights_mb']['int8']} | {m.get('rss_after_load_mb')} | {m.get('rss_peak_mb')} | {m.get('prefill_tokens_per_s')} | {m.get('decode_tokens_per_s')} |")
+          PY

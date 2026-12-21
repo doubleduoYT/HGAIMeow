@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from hgai11.npmodel import FORMAT, Q4_GROUP, _q8, quant_q4  # noqa: E402
-from hgai12.archcalc import CANDIDATES, V11_PI  # noqa: E402
+from hgai12.archcalc import CANDIDATES, NEXTGEN, V11_PI  # noqa: E402
 
 
 def shapes(arch):
@@ -65,7 +65,7 @@ def make(arch, quant, tokenizer: bytes, out, seed=0):
 
 
 def main():
-    names = {a.name: a for a in CANDIDATES + [V11_PI]}
+    names = {a.name: a for a in CANDIDATES + [V11_PI] + NEXTGEN}
     ap = argparse.ArgumentParser()
     ap.add_argument("--arch", required=True, choices=sorted(names))
     ap.add_argument("--quant", default="int8", choices=("int8", "int4"))
