@@ -41,8 +41,11 @@ withdrawn after export (later manifests list earlier withdrawals too).
    licence, how many approved items are not yet exported, and every `grow-v*/manifest.json`.
    If the live site uses a different schema, the output shows its tables and columns, and the
    export step below needs an adapter rather than a guess.
-2. **Export** (moderator action, only if step 1 shows `approved_not_exported > 0` and the schema is
-   this repo's): `python scripts/grow_admin.py --db /var/lib/hgai-grow/grow.sqlite export --out /var/lib/hgai-grow/exports --moderator <name>`
+2. **Export** (moderator action; since 2026-12-21 the export itself re-screens every approved item
+   for personal data, evaluation overlap and a recorded consent version and licence, and lists
+   each skipped id with its reason in the manifest; tested by
+   `test_export_rescreens_personal_data_and_consent`). Run it only if step 1 shows `approved_not_exported > 0` and the schema is
+   this repo's: `python scripts/grow_admin.py --db /var/lib/hgai-grow/grow.sqlite export --out /var/lib/hgai-grow/exports --moderator <name>`
 3. **Check before handover**: `python scripts/grow_handover_check.py /var/lib/hgai-grow/exports --json grow_check.json`
    - fails if any `sft.jsonl` differs from its manifest hash, or a row lacks reviewer / consent / licence;
    - drops withdrawn ids exactly as training does;

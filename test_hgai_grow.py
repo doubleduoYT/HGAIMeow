@@ -88,6 +88,25 @@ class TestStore(unittest.TestCase):
         self.assertEqual(st["by_status"], {"approved": 3, "rejected": 1})
         self.assertEqual(st["contributors_credited"], 1)
 
+    def test_export_rescreens_personal_data_and_consent(self):
+        # approved before a screening rule existed (simulated by editing the stored payload),
+        # or with a missing licence: the export leaves both out and says why
+        a = self.s.submit(body(prompt="고양이 간식 추천해줘", answer="참치 간식이 좋아, 냥."), "5.5.5.1")
+        b = self.s.submit(body(prompt="고양이 장난감 추천해줘", answer="깃털 낚싯대가 좋아, 냥."), "5.5.5.2")
+        c = self.s.submit(body(prompt="고양이 물 얼마나 마셔?", answer="하루에 몸무게 1kg당 50ml 정도야, 냥."), "5.5.5.3")
+        for x in (a, b, c):
+            self.s.decide(x["id"], "approved", "mod1")
+        p = json.loads(self.s.db.execute("SELECT payload FROM submissions WHERE id=?", (a["id"],)).fetchone()[0])
+        p["answer"] = "참치 간식이 좋아. 더 궁금하면 cat@example.com 으로 물어봐."
+        self.s.db.execute("UPDATE submissions SET payload=? WHERE id=?", (json.dumps(p, ensure_ascii=False), a["id"]))
+        self.s.db.execute("UPDATE submissions SET license='' WHERE id=?", (b["id"],))
+        m = self.s.export(Path(self.d.name) / "out", "mod1")
+        why = {x["id"]: x["reason"] for x in m["skipped"]}
+        self.assertTrue(why[a["id"]].startswith("personal_information"), why)
+        self.assertEqual(why[b["id"]], "consent_or_license")
+        self.assertEqual(m["items"], [c["id"]])
+        self.assertNotIn("example.com", (Path(self.d.name) / "out/grow-v0001/sft.jsonl").read_text())
+
     def test_hard_rejects_and_duplicates(self):
         r = self.s.submit(body(answer="연락은 cat@example.com 으로 해"), "2.2.2.2")
         self.assertEqual((r["status"], r["reasons"]), ("rejected", ["personal_information"]))
