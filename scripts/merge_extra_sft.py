@@ -9,6 +9,8 @@
    evaluation sets, the held-out input suite and the regression sets included).
 2. --math-share: after the additions, math rows (category math/mathcode, source
    external-math) are sampled down so they make at most this share of train.jsonl.
+3b. --drop-direct-arith: rows that answer a calculation needing a carry, a borrow or a
+   multi-digit product in one step are dropped (the working is taught by data/sft_rel/arith_steps_*).
 3. --drop-foreign-identity: rows whose reply claims another assistant's identity
    ("I am ChatGPT", "Open Assistant", "as a language model") are dropped.
 4. --add FILE[:N]: N rows (all when N is omitted) of a generated set are added, by
@@ -54,6 +56,50 @@ def foreign(r) -> bool:
     return any(m["role"] == "assistant" and FOREIGN.search(m["content"]) for m in r["messages"])
 
 
+def direct_arith(r) -> bool:
+    """A user turn is one calculation that needs a carry, a borrow or a multi-digit product, and
+    the reply gives the result in one step (at most one "="). A 26M model cannot carry in one step, so these rows
+    teach a guess; data/sft_rel/arith_steps_* teaches the same calculations with the working."""
+    from hgai11.arith import _PAIR_RE, _SYM_RE, _WORD, _WORD_RE
+    if r.get("source") == "rel-arith-steps":
+        return False
+    ms = r["messages"]
+    for i in range(len(ms) - 1):
+        if ms[i]["role"] != "user" or ms[i + 1]["role"] != "assistant":
+            continue
+        q = ms[i]["content"]
+        if re.search(r"\d{2,4}[-./]\d{1,2}[-./]\d{1,4}", q):
+            continue   # a date, not a calculation
+        m = _SYM_RE.search(q) or _WORD_RE.search(q) or _PAIR_RE.search(q)
+        if not m or len(re.sub(r"\s", "", q.replace(m.group(0), ""))) > 24:
+            continue   # the turn is a calculation, not a sentence that happens to contain one
+        if m.re is _PAIR_RE:
+            a, b, op = m.group(1), m.group(2), {"和": "+", "差": "-"}.get(m.group(3), "*")
+        else:
+            a, b, op = m.group(1), m.group(3), m.group(2)
+            if m.re is _WORD_RE:
+                op = next(o for w, o in _WORD if w.lower() == op.lower())
+        if hard_arith(a, op, b) and ms[i + 1]["content"].count("=") < 2:
+            return True
+    return False
+
+
+def hard_arith(a: str, op: str, b: str) -> bool:
+    """Needs a carry, a borrow or a multi-digit product: what one-step answers get wrong."""
+    try:
+        x, y = abs(int(float(a))), abs(int(float(b)))
+    except ValueError:
+        return False
+    if op == "+":
+        return any(int(p) + int(q) >= 10 for p, q in zip(str(x).zfill(4)[::-1], str(y).zfill(4)[::-1]))
+    if op in "-−":
+        hi, lo = max(x, y), min(x, y)
+        return any(int(p) < int(q) for p, q in zip(str(hi).zfill(4)[::-1], str(lo).zfill(4)[::-1]))
+    if op in "*×xX":
+        return x >= 10 and y >= 10 or x * y >= 100
+    return False   # division answers are checked by the multiplication in the reply
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-dir", required=True)
@@ -61,6 +107,8 @@ def main(argv=None):
     ap.add_argument("--grow", default=None, help="HGAI Grow export directory (grow-v* versions, verified)")
     ap.add_argument("--math-share", type=float, default=None)
     ap.add_argument("--drop-foreign-identity", action="store_true")
+    ap.add_argument("--drop-direct-arith", action="store_true",
+                    help="drop rows answering a carry/borrow/multi-digit calculation in one step (no working)")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
@@ -77,6 +125,8 @@ def main(argv=None):
                 rep["dropped"][f"{name}:eval_overlap"] += 1
             elif a.drop_foreign_identity and foreign(r):
                 rep["dropped"][f"{name}:foreign_identity"] += 1
+            elif a.drop_direct_arith and direct_arith(r):
+                rep["dropped"][f"{name}:direct_arith"] += 1
             else:
                 kept.append(r)
         sets[name] = kept
@@ -86,6 +136,10 @@ def main(argv=None):
         rep["inputs_sha256"][p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
         rows = [r for r in read(p) if not g.messages_reason(r["messages"])]
         rep["dropped"][f"{p.name}:eval_overlap"] += len(read(p)) - len(rows)
+        if a.drop_direct_arith:
+            k = len(rows)
+            rows = [r for r in rows if not direct_arith(r)]
+            rep["dropped"][f"{p.name}:direct_arith"] += k - len(rows)
         rng.shuffle(rows)
         if n:
             rows = rows[:int(n)]

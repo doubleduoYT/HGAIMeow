@@ -1,0 +1,92 @@
+"""REL-6: arithmetic with the working shown, the chain-aware arithmetic check and the merge filter."""
+import json
+import random
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from hgai11.answerscore import numbers  # noqa: E402
+from hgai11.arith import arithmetic_reasons  # noqa: E402
+from hgai11.gen import arith_steps as A  # noqa: E402
+
+
+class ChainCheck(unittest.TestCase):
+    def test_chains_are_one_expression(self):
+        for t in ("1+1+1=3", "1×8+3=11", "12-8=4", "4x8=32", "10 ÷ 4 = 2.5"):
+            self.assertEqual(arithmetic_reasons(t), [], t)
+
+    def test_wrong_is_still_wrong(self):
+        for t in ("137 ÷ 8 = 24", "2 + 3 = 50이야", "5/0=1", "1+1+1=4", "1×8+3=12"):
+            self.assertEqual(arithmetic_reasons(t), ["wrong_arithmetic"], t)
+
+
+class Working(unittest.TestCase):
+    def test_every_working_is_right(self):
+        rng = random.Random(5)
+        for _ in range(3000):
+            op = rng.choice("+-×÷")
+            a, b = A.operands(op, rng)
+            for lang in A.LANGS:
+                text, r = A.reply(lang, op, a, b, rng)
+                self.assertEqual(arithmetic_reasons(text), [], text)
+                want = {"+": a + b, "-": a - b, "×": a * b, "÷": a // b if op == "÷" else 0}[op]
+                self.assertEqual(r, want)
+                self.assertEqual(numbers(text)[-1], float(r), text)
+
+    def test_column_steps(self):
+        self.assertEqual(A.add_steps(164, 191), ["4+1=5", "6+9=15", "1+1+1=3"])
+        self.assertEqual(A.sub_steps(152, 38), ["12-8=4", "4-3=1", "1-0=1"])
+        self.assertEqual(A.mul1_steps(93, 4), ["3×4=12", "9×4+1=37"])
+
+
+class GeneratedSet(unittest.TestCase):
+    path = ROOT / "data" / "sft_rel" / "arith_steps_20261221.jsonl"
+
+    def test_rows(self):
+        rows = [json.loads(l) for l in self.path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 12000)
+        by = {}
+        for r in rows:
+            by[r["lang"]] = by.get(r["lang"], 0) + 1
+            self.assertEqual(r["category"], "arith_steps")   # never sampled down as math
+            reply = r["messages"][1]["content"]
+            self.assertEqual(numbers(reply)[-1], float(r["answer_number"]))
+            self.assertEqual(arithmetic_reasons(reply), [])
+        self.assertEqual(set(by.values()), {1500})
+
+    def test_no_evaluation_calculation(self):
+        banned = A.eval_triples()
+        self.assertTrue(banned)
+        for l in self.path.read_text(encoding="utf-8").splitlines():
+            r = json.loads(l)
+            ns = [abs(int(x)) for x in numbers(r["messages"][0]["content"])][:2]
+            if len(ns) == 2:
+                self.assertNotIn(frozenset(ns), banned, r["messages"][0]["content"])
+
+    def test_regenerates_identically(self):
+        rows, _ = A.build()
+        text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+        self.assertEqual(text, self.path.read_text(encoding="utf-8"))
+
+
+class MergeFilter(unittest.TestCase):
+    def test_hard_only(self):
+        from merge_extra_sft import direct_arith, hard_arith
+        self.assertTrue(hard_arith("57", "+", "15"))
+        self.assertFalse(hard_arith("52", "+", "10"))
+        self.assertTrue(hard_arith("73", "-", "38"))
+        self.assertFalse(hard_arith("7", "*", "12"))
+        self.assertTrue(hard_arith("14", "×", "18"))
+        row = lambda q, a: {"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}]}
+        self.assertTrue(direct_arith(row("57 + 15", "72이야.")))
+        self.assertFalse(direct_arith(row("57 + 15", "7+5=12, 5+1+1=7. 그래서 57 + 15 = 72야.")))
+        self.assertFalse(direct_arith(row("2026-12-16만 출력해", "2026-12-16")))
+        self.assertFalse(direct_arith(row("52 + 10", "62야.")))
+
+
+if __name__ == "__main__":
+    unittest.main()
