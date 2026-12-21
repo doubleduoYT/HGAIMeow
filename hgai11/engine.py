@@ -917,6 +917,12 @@ class HGAIEngineV11:
             trace["abstain_kind"] = "generation_failed"
         else:
             trace["abstain_kind"] = "unverified"
+        from .outputmode import decat, exact_kind
+        if exact_kind(q) or self.plain_tone:
+            # the engine's own message, never the model's: no cat style when the user asked
+            # for an exact answer or a plain tone
+            abstain = decat(abstain, lang)
+            trace["output_mode"] = exact_kind(q) or "plain"
         # The abstention is part of the conversation record, never of later prompts: a
         # model shown its own template keeps repeating it.
         self.history = (self.history + [(q, abstain)])[-8:]

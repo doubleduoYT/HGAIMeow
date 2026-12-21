@@ -6,7 +6,9 @@ name: HGAIM SFT ablation A/B/C/D (input understanding, hallucination, conversati
 # Also callable (pretrain_auto_v12.yml) with another config file and the pretraining checkpoint
 # of the calling run ("latest:<prefix>": its newest session artifact); "sft_init": "last" starts SFT
 # from the newest pretraining checkpoint (.last.pt) instead of the lowest-validation-loss one,
-# and "require_step" refuses a checkpoint below that pretraining step.
+# and "require_step" refuses a checkpoint below that pretraining step. "sft_resume_run": <run id>
+# continues each variant's unfinished SFT (same plan, same seeded data) from that run's
+# ablation-<variant>-unapproved artifact, for SFT plans longer than one job's time budget.
 on:
   push:
     paths: ['SFT_ABLATION.json']
@@ -135,6 +137,25 @@ jobs:
           cp gen/data/sft_v12/*.jsonl data/sft_v12/
           cp -a gen/work/reports/. work/reports/
           ls -la work/checkpoints work/build/sft
+      - name: Continue an unfinished SFT of the same variant (config "sft_resume_run")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_resume_run', ''))")
+          if [ -z "$RUN" ]; then echo "new SFT"; exit 0; fi
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "ablation-${{ matrix.variant }}-unapproved" -D resume
+          cp resume/checkpoints/hgai11_sft.pt resume/checkpoints/hgai11_sft.last.pt work/checkpoints/
+          if [ -f resume/reports/sft_log.jsonl ]; then cp resume/reports/sft_log.jsonl work/reports/sft_log.jsonl; fi
+          python - "$RUN" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, sys, torch
+          c = json.loads(os.environ["C"])
+          k = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          print(json.dumps({"resume_from_run": sys.argv[1], "step": int(k["step"]), "total_steps": k.get("total_steps"), "best_val": k.get("best_val")}))
+          # the same plan only: a different step count or a finished plan is not continued here
+          assert int(k.get("total_steps", 0)) == int(c["sft_steps"]), (k.get("total_steps"), c["sft_steps"])
+          assert int(k["step"]) < int(k["total_steps"]), "that SFT already finished"
+          PY
       - name: Variant ${{ matrix.variant }} SFT set (evaluation-overlap filter on every row, then fatal leak audit)
         run: |
           set -euo pipefail

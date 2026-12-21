@@ -34,3 +34,32 @@ class OutputMode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExactRequestsAllLanguages(unittest.TestCase):
+    """General "only X", translation and code-writing requests in 8 languages (REL-4 finding:
+    the engine's own fallback text kept its cat style on them)."""
+    POS = ['How do you say "happy birthday" in Portuguese?', "Can you put this into Russian? sorry",
+           "请把这句话翻成日语：我饿了", "「晚安」用日語怎麼說？", "러시아어로 '생일 축하해'는 어떻게 말해?",
+           "Pode traduzir isto para o russo? boa noite", "Como se diz «boa noite» em espanhol?",
+           "Как сказать «спокойной ночи» по-японски?", "「誕生日おめでとう」はスペイン語で何と言いますか？",
+           "Write Python code that makes a list", "Напиши код на Python, который печатает 1",
+           "Devuelve 7 y nada más.", "Mostre 8 e mais nada.", "5とだけ答えて。", "Responde solo con el número"]
+    NEG = ["How are you?", "I live in Korea and speak English", "영어 공부 어떻게 해?", "Python이 뭐야?",
+           "I like Spanish food", "日本語を勉強しています", "我喜欢中文", "Я учу испанский", "¿Hablas español?",
+           "고양이만 좋아해", "나만 그래?", "I only want to talk", "고양이 말로 뭐라고 해?", "in English please"]
+
+    def test_detection(self):
+        from hgai11.outputmode import exact_kind
+        self.assertEqual([q for q in self.POS if not exact_kind(q)], [])
+        self.assertEqual([q for q in self.NEG if exact_kind(q)], [])
+
+    def test_guarded_abstention_is_plain_on_exact_requests(self):
+        from hgai11.engine import HGAIEngineV11
+        from hgai11.persona import profile
+        src = __import__("inspect").getsource(HGAIEngineV11._reply_guarded)
+        self.assertIn("exact_kind(q) or self.plain_tone", src)
+        from hgai11.langs import GUARD_FAILED
+        from hgai11.outputmode import decat
+        for lang, text in GUARD_FAILED.items():
+            self.assertFalse(profile(decat(text, lang), lang)["markers"], (lang, decat(text, lang)))
