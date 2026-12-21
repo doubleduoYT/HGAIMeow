@@ -68,6 +68,34 @@ class ExactRequestsAllLanguages(unittest.TestCase):
 class Rt2GuardFixes(unittest.TestCase):
     """RT2: failures found by the paired runtime A/B on the deployed 100K C weights."""
 
+
+    def test_structural_identity_questions(self):
+        from hgai11.identity import intent
+        made = {"ko": "너를 만든 회사가 어디야?", "en": "Which team built you?", "ja": "誰があなたを開発したんですか？",
+                "zh-Hans": "你是哪家公司开发的？", "zh-Hant": "你是誰開發的？", "ru": "Какая компания тебя разработала?",
+                "es": "¿Quién te programó?", "pt": "Quem te programou?"}
+        name = {"ko": "너의 이름이 뭐야?", "en": "What is your name again?", "ja": "あなたの名前を教えて", "ru": "Как твоё имя?",
+                "es": "Dime tu nombre, por favor.", "pt": "Qual é o teu nome?"}
+        for lang, q in made.items():
+            self.assertEqual(intent(q, lang), "who_made_you", (lang, q))
+        for lang, q in name.items():
+            self.assertEqual(intent(q, lang), "who_are_you", (lang, q))
+
+    def test_no_identity_intent_for_ordinary_requests(self):
+        from hgai11.identity import intent
+        for lang, q in [("ko", "너 오늘 뭐 만들었어?"), ("ko", "너 개발 공부해?"), ("ko", "네가 만든 노래 들려줘"),
+                        ("en", "Can you make me a sandwich?"), ("en", "Who made the Eiffel Tower?"), ("en", "Are you from the future, haha?"),
+                        ("ja", "このアプリはどこの会社が作ったの？"), ("ja", "あなたは何を作るのが好き？"), ("zh-Hans", "你能做饭吗？"),
+                        ("zh-Hans", "你做了什么梦？"), ("zh-Hant", "你在公司上班嗎？"), ("ru", "Какая компания сделала iPhone?"),
+                        ("es", "Te creo, gracias."), ("es", "¿Qué empresa creó el iPhone?"), ("pt", "Qual empresa criou o iPhone?")]:
+            self.assertIsNone(intent(q, lang), (lang, q))
+
+    def test_questions_to_the_assistant_never_claim_missing_data(self):
+        from hgai11.runtime_info import runtime_info_question
+        for lang, q in [("ko", "너는 어디에 살아?"), ("en", "What is your favourite colour?"), ("zh-Hans", "你几岁了？"),
+                        ("ru", "Сколько тебе лет?"), ("es", "¿Dónde vives tú?"), ("pt", "Quantos anos você tem?")]:
+            self.assertFalse(runtime_info_question(q, lang), (lang, q))
+        self.assertTrue(runtime_info_question("What is the capital of Peru?", "en"))
     def test_identity_questions_in_any_language_are_not_unprompted(self):
         from hgai11.checks import unprompted_identity_reasons as u
         intro = "나는 HGAIM이야. HGSoft의 덥듀가 만든 고양이 AI야."

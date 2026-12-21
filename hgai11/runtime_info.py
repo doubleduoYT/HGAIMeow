@@ -17,10 +17,22 @@ _FACT = re.compile(
     r"(?:dime|diga) (?:la|el|a|o))\b", re.I)
 
 
+# A question about the assistant itself ("what is your ...", "너는 ...", "你..."): if Guarded fails on
+# it, "there is no verified information about that" would be a false statement about itself.
+_ABOUT_YOU = re.compile(
+    r"(?:^|[^가-힣])(?:너|넌|너는|너를|널|너의|네가|니가|당신)(?:[^가-힣]|$)|あなた|きみ|君は|君の|君を|お前|你|您|"
+    r"\b(?:you|your|yourself)\b|\b(?:ты|тебя|тебе|тобой|твой|твоя|твоё|твое|твоего|вы|вас|ваш)\b|"
+    r"\b(?:tú|eres|te|ti|tu|usted)\b|\b(?:você|voce|teu|tua|seu|sua)\b", re.I)
+
+
+def addresses_assistant(prompt: str) -> bool:
+    return bool(_ABOUT_YOU.search(prompt or ""))
+
+
 def runtime_info_question(prompt: str, lang: str) -> bool:
     # A failed self-introduction is not missing evidence about the outside world.
     # The same holds for "who made you": the developer is a known fact, not missing data.
-    if (intent(prompt, lang) or "").startswith("who_"):
+    if (intent(prompt, lang) or "").startswith("who_") or addresses_assistant(prompt):
         return False
     if re.search(r"\d\s*(?:[+×*/÷−-]|더하기|빼기|곱하기|나누기|plus|minus|times)\s*\d", prompt, re.I):
         return False
