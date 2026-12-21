@@ -273,8 +273,23 @@ jobs:
           path: evals
       - name: Comparison table
         run: python scripts/ablation_summary.py evals --out ablation_summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release criteria gate per candidate (strict scores only; eligibility is not approval)
+        run: |
+          mkdir -p gates
+          for d in evals/ablation-eval-*-raw; do
+            base="${d%-raw}"; name="${base#evals/ablation-eval-}"
+            args=()
+            for m in raw guarded hybrid; do
+              if [ -f "$base-$m/eval.json" ]; then args+=(--eval "$base-$m/eval.json"); fi
+              if [ -f "$base-$m/probe.json" ]; then args+=(--probe "$base-$m/probe.json"); fi
+            done
+            echo "== $name"
+            python scripts/release_gate.py "${args[@]}" --label "$name" --out "gates/$name.json" || true
+          done | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: ablation-summary
-          path: ablation_summary.json
+          path: |
+            ablation_summary.json
+            gates/
           retention-days: 30
