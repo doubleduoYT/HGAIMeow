@@ -1,0 +1,82 @@
+name: HGAIM SFT checkpoint analysis (arithmetic generalization + loss curve; read-only)
+# Started by committing REL_CKPT_EVAL.json ({"run": <SFT ablation run id>, "label": "..."}) on the
+# development branch. For every ablation-<variant>-unapproved artifact of that run, best and last:
+#   - the SFT loss curve (train / validation loss every 200 steps, from sft_log.jsonl)
+#   - Raw arithmetic on calculations never seen in training (scripts/arith_generalization.py:
+#     seen vs unseen same-range vs longer operands vs new phrasings, 8 languages)
+# Trains nothing, publishes nothing, approves nothing.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['REL_CKPT_EVAL.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      variants: ${{ steps.v.outputs.variants }}
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$(python -c "import json; print(json.load(open('REL_CKPT_EVAL.json'))['run'])")
+          V=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | .name
+            | select(test("^ablation-.+-unapproved$")) | sub("^ablation-"; "") | sub("-unapproved$"; "")] | unique')
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "variants=$V" >> "$GITHUB_OUTPUT"
+          echo "run $RUN variants $V"
+  analyse:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.list.outputs.variants) }}
+        which: [best, last]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ needs.list.outputs.run }}" -R "$GITHUB_REPOSITORY" -n "ablation-${{ matrix.variant }}-unapproved" -D cand
+      - name: Loss curve and arithmetic generalization
+        run: |
+          set -euo pipefail
+          python run_hgai11.py build-kernel || true
+          N=cand/checkpoints/hgai11_int8.npz
+          if [ "${{ matrix.which }}" = last ]; then N=cand/checkpoints/hgai11_int8.last.npz; fi
+          cp cand/build/hgai11_spm.model "$(dirname $N)/"
+          mkdir -p out
+          python - <<'PY' | tee out/loss_curve.txt
+          import json
+          rows = [json.loads(l) for l in open("cand/reports/sft_log.jsonl") if l.strip()]
+          rows = [r for r in rows if "val_loss" in r]
+          print("step  train_loss  val_loss  best_val  lr")
+          for r in rows:
+              print(r["step"], r.get("train_loss"), r["val_loss"], r.get("best_val"), "%.2e" % r.get("lr", 0))
+          PY
+          python scripts/arith_generalization.py --checkpoint "$N" --out out/arith_gen.json --label "${{ matrix.variant }} ${{ matrix.which }}"
+          python - <<'PY'
+          import json
+          d = json.load(open("out/arith_gen.json"))
+          print("step", d["meta"].get("step"))
+          for r in d["rows"][::12][:32]:
+              print("ARITH", r["bucket"], r["lang"], "|", r["prompt"], "=>", r["reply"][:160].replace("\n", " "), "|", r["answer"], "final" if r["final"] else "WRONG")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ckpt-eval-${{ matrix.variant }}-${{ matrix.which }}
+          path: out/
+          retention-days: 30

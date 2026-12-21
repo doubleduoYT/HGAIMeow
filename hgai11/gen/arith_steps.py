@@ -213,6 +213,8 @@ def eval_triples() -> set:
     from ..answerscore import numbers
     out = set()
     for f in list((ROOT / "data").glob("eval*/*.jsonl")):
+        if f.parent.name == "eval_arith":
+            continue   # the generalization set is built from this set's complement (scripts/arith_generalization.py)
         for line in f.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue

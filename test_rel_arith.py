@@ -90,3 +90,30 @@ class MergeFilter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeneralizationSet(unittest.TestCase):
+    """data/eval_arith/arith_gen_v1.jsonl: calculations RSA never saw, to tell computing from recall."""
+
+    def test_unseen_buckets_have_no_training_pair(self):
+        import arith_generalization as G
+        items = [json.loads(l) for l in G.ITEMS.read_text(encoding="utf-8").splitlines()]
+        train = {G.pair_of(r["messages"][0]["content"]) for r in G.training_rows()}
+        for it in items:
+            if it["bucket"] != "seen":
+                self.assertNotIn(frozenset((abs(it["a"]), abs(it["b"]))), train, it)
+                want = {"+": it["a"] + it["b"], "-": it["a"] - it["b"], "×": it["a"] * it["b"]}[it["op"]]
+                self.assertEqual(want, it["answer"])
+        self.assertEqual({it["bucket"] for it in items}, {"seen", "unseen_same_range", "longer", "new_phrasing"})
+
+    def test_rebuilds_identically(self):
+        import arith_generalization as G
+        text = "".join(json.dumps(i, ensure_ascii=False) + "\n" for i in G.build())
+        self.assertEqual(text, G.ITEMS.read_text(encoding="utf-8"))
+
+    def test_scoring(self):
+        import arith_generalization as G
+        it = {"id": "x", "bucket": "unseen_same_range", "lang": "ko", "op": "+", "prompt": "345+678", "answer": 1023}
+        s, rows = G.score([it, it], ["5+8=13, 4+7+1=12, 3+6+1=10. 그래서 345 + 678 = 1023이야.", "답은 1022야."], {})
+        self.assertEqual(s["unseen_same_range"]["final"], 0.5)
+        self.assertEqual(s["unseen_same_range"]["steps_ok_when_working"], 1.0)

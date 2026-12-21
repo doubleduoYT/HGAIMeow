@@ -17,6 +17,8 @@ on:
       - test_rel_data.py
       - test_rel_gate.py
       - test_rel_arith.py
+      - data/eval_arith/**
+      - scripts/arith_generalization.py
       - data/sft_rel/**
       - data/eval_release/**
       - run_hgai11.py
