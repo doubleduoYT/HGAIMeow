@@ -111,6 +111,15 @@ CAT_SOUND_WORDS = frozenset({"meow", "mew", "mrrp", "mrow", "nya", "nyaa", "purr
                              "rom", "мяу", "мур", "мурр", "мрр", "мя"})
 
 
+# Spellings of one name written side by side ("덥듀(DoubDu, Doubleduo)") are not a restarted word.
+NAME_ALIASES = (frozenset({"doubdu", "doubleduo"}),)
+
+
+def _aliases(a: str, b: str) -> bool:
+    a, b = re.sub(r"\W", "", a.lower()), re.sub(r"\W", "", b.lower())
+    return a != b and any(a in g and b in g for g in NAME_ALIASES)
+
+
 def _dominant_unit(text: str) -> bool:
     """One word (or, in CJK text, one character) makes up most of the reply:
     "猫は猫の猫で猫が猫を…", "the cat the cat cat"."""
@@ -193,7 +202,7 @@ def repetition_reasons(text: str) -> list[str]:
         out.append("repeated_clause")
     # "Gunsaw는 Gunsaw를", "나비는 나비야": the same word restarted right away.
     for a, b in zip(words, words[1:]):
-        if a.lower() in CAT_SOUND_WORDS:  # "miau miau", "rom-rom": a cat sound said twice is not a stutter
+        if a.lower() in CAT_SOUND_WORDS or _aliases(a, b):  # "miau miau"; "DoubDu, Doubleduo"
             continue
         if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
             out.append("stutter")

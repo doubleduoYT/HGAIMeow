@@ -90,6 +90,13 @@ class Rt2GuardFixes(unittest.TestCase):
                         ("es", "Te creo, gracias."), ("es", "¿Qué empresa creó el iPhone?"), ("pt", "Qual empresa criou o iPhone?")]:
             self.assertIsNone(intent(q, lang), (lang, q))
 
+    def test_two_spellings_of_one_name_are_not_a_stutter(self):
+        from hgai11.checks import check_reply
+        ok = check_reply("너를 개발한 사람은 누구야?", "나를 만든 사람은 덥듀(DoubDu, Doubleduo)다냥. HGSoft에서 개발됐어냥.",
+                         kind="free", lang="ko").reasons
+        self.assertNotIn("stutter", ok)
+        self.assertIn("stutter", check_reply("Who made you?", "DoubDu DoubDu made me.", kind="free", lang="en").reasons)
+
     def test_questions_to_the_assistant_never_claim_missing_data(self):
         from hgai11.runtime_info import runtime_info_question
         for lang, q in [("ko", "너는 어디에 살아?"), ("en", "What is your favourite colour?"), ("zh-Hans", "你几岁了？"),
