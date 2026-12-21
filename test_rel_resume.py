@@ -11,6 +11,9 @@ class RuntimeInfo(unittest.TestCase):
         from hgai11.engine import HGAIEngineV11
         from hgai11.checks import is_info_question
         self.assertFalse(is_info_question("何本ですか？"))
+        self.assertFalse(runtime_info_question("Which AI model are you?", "en"))
+        self.assertFalse(runtime_info_question("君は誰？", "ja"))
+        self.assertTrue(runtime_info_question("Who invented the telephone?", "en"))
         e = HGAIEngineV11(None, seed=1)
         e.backend, e.profile = object(), "pi-ml"
         for lang, fact, social in [
@@ -25,7 +28,7 @@ class RuntimeInfo(unittest.TestCase):
         ]:
             for q, expected in [(fact, True), (social, False)]:
                 with self.subTest(lang=lang, q=q), patch.object(e, "_generate", return_value=("", -10)):
-                    self.assertEqual(runtime_info_question(q), expected)
+                    self.assertEqual(runtime_info_question(q, lang), expected)
                     e.reset()
                     e.last_lang = lang
                     tr = {}

@@ -910,7 +910,7 @@ class HGAIEngineV11:
                      checks=trace["attempts"][-1]["reasons"] if trace["attempts"] else [])
         from .runtime_info import runtime_info_question
         from .langs import GUARD_FAILED
-        if not runtime_info_question(q):
+        if not runtime_info_question(q, lang):
             # "No verified data" is only true for a factual question; daily chat, arithmetic
             # and short inputs get an honest "I couldn't answer well".
             abstain = GUARD_FAILED.get(lang, GUARD_FAILED["en"])

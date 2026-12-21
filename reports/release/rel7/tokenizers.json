@@ -1,0 +1,485 @@
+{
+  "sample_chars": {
+    "ko": 4005516,
+    "en": 4002649,
+    "ja": 4000786,
+    "zh-Hans": 4000190,
+    "zh-Hant": 4000159,
+    "ru": 4006346,
+    "es": 4001944,
+    "pt": 4001226
+  },
+  "held_out_texts": {
+    "ru": 101,
+    "zh-Hant": 88,
+    "ja": 135,
+    "en": 200,
+    "ko": 200,
+    "es": 118,
+    "pt": 99,
+    "zh-Hans": 122
+  },
+  "production_tokenizer_sha256": "1692a103a6ee53e62645577d9e5c9cc2ff5f587e5ab83c088eb1cf11bea18436",
+  "tokenizers": {
+    "production-32000": {
+      "vocab_size": 32000,
+      "requested_vocab": 32000,
+      "held_out_tokens": 682475,
+      "languages": {
+        "ko": {
+          "tokens": 126348,
+          "chars": 230216,
+          "tokens_per_char": 0.549,
+          "chars_per_token": 1.822,
+          "bytes_per_token": 4.275,
+          "byte_token_share": 0.0132,
+          "coverage_weighted": 0.9998,
+          "chars_in_context": 933,
+          "roundtrip_ok": 1.0
+        },
+        "en": {
+          "tokens": 114265,
+          "chars": 359569,
+          "tokens_per_char": 0.318,
+          "chars_per_token": 3.147,
+          "bytes_per_token": 3.17,
+          "byte_token_share": 0.0164,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1611,
+          "roundtrip_ok": 1.0
+        },
+        "ja": {
+          "tokens": 99393,
+          "chars": 149067,
+          "tokens_per_char": 0.667,
+          "chars_per_token": 1.5,
+          "bytes_per_token": 4.181,
+          "byte_token_share": 0.0234,
+          "coverage_weighted": 0.9998,
+          "chars_in_context": 768,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hans": {
+          "tokens": 93081,
+          "chars": 121264,
+          "tokens_per_char": 0.768,
+          "chars_per_token": 1.303,
+          "bytes_per_token": 3.539,
+          "byte_token_share": 0.0203,
+          "coverage_weighted": 0.9994,
+          "chars_in_context": 667,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hant": {
+          "tokens": 79939,
+          "chars": 99896,
+          "tokens_per_char": 0.8,
+          "chars_per_token": 1.25,
+          "bytes_per_token": 3.399,
+          "byte_token_share": 0.0214,
+          "coverage_weighted": 0.9991,
+          "chars_in_context": 640,
+          "roundtrip_ok": 1.0
+        },
+        "ru": {
+          "tokens": 58822,
+          "chars": 176438,
+          "tokens_per_char": 0.333,
+          "chars_per_token": 3.0,
+          "bytes_per_token": 5.42,
+          "byte_token_share": 0.0157,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1536,
+          "roundtrip_ok": 1.0
+        },
+        "es": {
+          "tokens": 64565,
+          "chars": 221456,
+          "tokens_per_char": 0.292,
+          "chars_per_token": 3.43,
+          "bytes_per_token": 3.5,
+          "byte_token_share": 0.0187,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1756,
+          "roundtrip_ok": 1.0
+        },
+        "pt": {
+          "tokens": 46062,
+          "chars": 159585,
+          "tokens_per_char": 0.289,
+          "chars_per_token": 3.465,
+          "bytes_per_token": 3.565,
+          "byte_token_share": 0.0161,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1774,
+          "roundtrip_ok": 1.0
+        }
+      },
+      "allocation_tied": {
+        "vocab": 32000,
+        "tied": true,
+        "embedding": 12288000,
+        "body": 14162304,
+        "total": 26450304,
+        "embedding_share": 0.465,
+        "int8_mb": 25.2
+      },
+      "allocation_untied": {
+        "vocab": 32000,
+        "tied": false,
+        "embedding": 12288000,
+        "body": 14162304,
+        "total": 38738304,
+        "embedding_share": 0.634,
+        "int8_mb": 36.9
+      },
+      "same_26_45M_budget_layers": 8,
+      "tokens_vs_retrained_32k": 0.998
+    },
+    "retrained-16000": {
+      "vocab_size": 16000,
+      "requested_vocab": 16000,
+      "held_out_tokens": 808139,
+      "languages": {
+        "ko": {
+          "tokens": 163310,
+          "chars": 230216,
+          "tokens_per_char": 0.709,
+          "chars_per_token": 1.41,
+          "bytes_per_token": 3.308,
+          "byte_token_share": 0.0118,
+          "coverage_weighted": 0.9993,
+          "chars_in_context": 722,
+          "roundtrip_ok": 1.0
+        },
+        "en": {
+          "tokens": 136620,
+          "chars": 359569,
+          "tokens_per_char": 0.38,
+          "chars_per_token": 2.632,
+          "bytes_per_token": 2.651,
+          "byte_token_share": 0.0138,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1348,
+          "roundtrip_ok": 1.0
+        },
+        "ja": {
+          "tokens": 107433,
+          "chars": 149067,
+          "tokens_per_char": 0.721,
+          "chars_per_token": 1.388,
+          "bytes_per_token": 3.868,
+          "byte_token_share": 0.0215,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 711,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hans": {
+          "tokens": 98717,
+          "chars": 121264,
+          "tokens_per_char": 0.814,
+          "chars_per_token": 1.228,
+          "bytes_per_token": 3.337,
+          "byte_token_share": 0.0189,
+          "coverage_weighted": 0.9995,
+          "chars_in_context": 629,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hant": {
+          "tokens": 82449,
+          "chars": 99896,
+          "tokens_per_char": 0.825,
+          "chars_per_token": 1.212,
+          "bytes_per_token": 3.295,
+          "byte_token_share": 0.0203,
+          "coverage_weighted": 0.9992,
+          "chars_in_context": 621,
+          "roundtrip_ok": 1.0
+        },
+        "ru": {
+          "tokens": 78704,
+          "chars": 176438,
+          "tokens_per_char": 0.446,
+          "chars_per_token": 2.242,
+          "bytes_per_token": 4.05,
+          "byte_token_share": 0.0117,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1148,
+          "roundtrip_ok": 1.0
+        },
+        "es": {
+          "tokens": 82039,
+          "chars": 221456,
+          "tokens_per_char": 0.37,
+          "chars_per_token": 2.699,
+          "bytes_per_token": 2.755,
+          "byte_token_share": 0.0149,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1382,
+          "roundtrip_ok": 1.0
+        },
+        "pt": {
+          "tokens": 58867,
+          "chars": 159585,
+          "tokens_per_char": 0.369,
+          "chars_per_token": 2.711,
+          "bytes_per_token": 2.789,
+          "byte_token_share": 0.0126,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1388,
+          "roundtrip_ok": 1.0
+        }
+      },
+      "allocation_tied": {
+        "vocab": 16000,
+        "tied": true,
+        "embedding": 6144000,
+        "body": 14162304,
+        "total": 20306304,
+        "embedding_share": 0.303,
+        "int8_mb": 19.4
+      },
+      "allocation_untied": {
+        "vocab": 16000,
+        "tied": false,
+        "embedding": 6144000,
+        "body": 14162304,
+        "total": 26450304,
+        "embedding_share": 0.465,
+        "int8_mb": 25.2
+      },
+      "same_26_45M_budget_layers": 11,
+      "tokens_vs_retrained_32k": 1.181
+    },
+    "retrained-24000": {
+      "vocab_size": 24000,
+      "requested_vocab": 24000,
+      "held_out_tokens": 725255,
+      "languages": {
+        "ko": {
+          "tokens": 147486,
+          "chars": 230216,
+          "tokens_per_char": 0.641,
+          "chars_per_token": 1.561,
+          "bytes_per_token": 3.663,
+          "byte_token_share": 0.0131,
+          "coverage_weighted": 0.9993,
+          "chars_in_context": 799,
+          "roundtrip_ok": 1.0
+        },
+        "en": {
+          "tokens": 119465,
+          "chars": 359569,
+          "tokens_per_char": 0.332,
+          "chars_per_token": 3.01,
+          "bytes_per_token": 3.032,
+          "byte_token_share": 0.0158,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1541,
+          "roundtrip_ok": 1.0
+        },
+        "ja": {
+          "tokens": 96852,
+          "chars": 149067,
+          "tokens_per_char": 0.65,
+          "chars_per_token": 1.539,
+          "bytes_per_token": 4.291,
+          "byte_token_share": 0.0239,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 788,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hans": {
+          "tokens": 92045,
+          "chars": 121264,
+          "tokens_per_char": 0.759,
+          "chars_per_token": 1.317,
+          "bytes_per_token": 3.579,
+          "byte_token_share": 0.0203,
+          "coverage_weighted": 0.9995,
+          "chars_in_context": 674,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hant": {
+          "tokens": 77221,
+          "chars": 99896,
+          "tokens_per_char": 0.773,
+          "chars_per_token": 1.294,
+          "bytes_per_token": 3.518,
+          "byte_token_share": 0.0217,
+          "coverage_weighted": 0.9992,
+          "chars_in_context": 663,
+          "roundtrip_ok": 1.0
+        },
+        "ru": {
+          "tokens": 67849,
+          "chars": 176438,
+          "tokens_per_char": 0.385,
+          "chars_per_token": 2.6,
+          "bytes_per_token": 4.699,
+          "byte_token_share": 0.0136,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1331,
+          "roundtrip_ok": 1.0
+        },
+        "es": {
+          "tokens": 72635,
+          "chars": 221456,
+          "tokens_per_char": 0.328,
+          "chars_per_token": 3.049,
+          "bytes_per_token": 3.112,
+          "byte_token_share": 0.0168,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1561,
+          "roundtrip_ok": 1.0
+        },
+        "pt": {
+          "tokens": 51702,
+          "chars": 159585,
+          "tokens_per_char": 0.324,
+          "chars_per_token": 3.087,
+          "bytes_per_token": 3.176,
+          "byte_token_share": 0.0144,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1581,
+          "roundtrip_ok": 1.0
+        }
+      },
+      "allocation_tied": {
+        "vocab": 24000,
+        "tied": true,
+        "embedding": 9216000,
+        "body": 14162304,
+        "total": 23378304,
+        "embedding_share": 0.394,
+        "int8_mb": 22.3
+      },
+      "allocation_untied": {
+        "vocab": 24000,
+        "tied": false,
+        "embedding": 9216000,
+        "body": 14162304,
+        "total": 32594304,
+        "embedding_share": 0.565,
+        "int8_mb": 31.1
+      },
+      "same_26_45M_budget_layers": 9,
+      "tokens_vs_retrained_32k": 1.06
+    },
+    "retrained-32000": {
+      "vocab_size": 32000,
+      "requested_vocab": 32000,
+      "held_out_tokens": 684095,
+      "languages": {
+        "ko": {
+          "tokens": 139806,
+          "chars": 230216,
+          "tokens_per_char": 0.607,
+          "chars_per_token": 1.647,
+          "bytes_per_token": 3.864,
+          "byte_token_share": 0.0138,
+          "coverage_weighted": 0.9993,
+          "chars_in_context": 843,
+          "roundtrip_ok": 1.0
+        },
+        "en": {
+          "tokens": 111533,
+          "chars": 359569,
+          "tokens_per_char": 0.31,
+          "chars_per_token": 3.224,
+          "bytes_per_token": 3.248,
+          "byte_token_share": 0.0169,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1651,
+          "roundtrip_ok": 1.0
+        },
+        "ja": {
+          "tokens": 91179,
+          "chars": 149067,
+          "tokens_per_char": 0.612,
+          "chars_per_token": 1.635,
+          "bytes_per_token": 4.558,
+          "byte_token_share": 0.0254,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 837,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hans": {
+          "tokens": 88511,
+          "chars": 121264,
+          "tokens_per_char": 0.73,
+          "chars_per_token": 1.37,
+          "bytes_per_token": 3.721,
+          "byte_token_share": 0.0211,
+          "coverage_weighted": 0.9995,
+          "chars_in_context": 701,
+          "roundtrip_ok": 1.0
+        },
+        "zh-Hant": {
+          "tokens": 74492,
+          "chars": 99896,
+          "tokens_per_char": 0.746,
+          "chars_per_token": 1.341,
+          "bytes_per_token": 3.647,
+          "byte_token_share": 0.0225,
+          "coverage_weighted": 0.9992,
+          "chars_in_context": 687,
+          "roundtrip_ok": 1.0
+        },
+        "ru": {
+          "tokens": 62574,
+          "chars": 176438,
+          "tokens_per_char": 0.355,
+          "chars_per_token": 2.82,
+          "bytes_per_token": 5.095,
+          "byte_token_share": 0.0147,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1444,
+          "roundtrip_ok": 1.0
+        },
+        "es": {
+          "tokens": 67692,
+          "chars": 221456,
+          "tokens_per_char": 0.306,
+          "chars_per_token": 3.272,
+          "bytes_per_token": 3.339,
+          "byte_token_share": 0.018,
+          "coverage_weighted": 0.9999,
+          "chars_in_context": 1675,
+          "roundtrip_ok": 1.0
+        },
+        "pt": {
+          "tokens": 48308,
+          "chars": 159585,
+          "tokens_per_char": 0.303,
+          "chars_per_token": 3.303,
+          "bytes_per_token": 3.399,
+          "byte_token_share": 0.0154,
+          "coverage_weighted": 1.0,
+          "chars_in_context": 1691,
+          "roundtrip_ok": 1.0
+        }
+      },
+      "allocation_tied": {
+        "vocab": 32000,
+        "tied": true,
+        "embedding": 12288000,
+        "body": 14162304,
+        "total": 26450304,
+        "embedding_share": 0.465,
+        "int8_mb": 25.2
+      },
+      "allocation_untied": {
+        "vocab": 32000,
+        "tied": false,
+        "embedding": 12288000,
+        "body": 14162304,
+        "total": 38738304,
+        "embedding_share": 0.634,
+        "int8_mb": 36.9
+      },
+      "same_26_45M_budget_layers": 8,
+      "tokens_vs_retrained_32k": 1.0
+    }
+  }
+}

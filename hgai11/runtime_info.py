@@ -1,6 +1,7 @@
 """Classify failed Guarded turns for fallback wording only."""
 import re
 from .checks import is_info_question
+from .identity import intent
 
 _SOCIAL = re.compile(
     r"너는 누구|넌 누구|뭐 먹을|\bwho are you\b|何を食べよう|何して遊|あなたは誰|"
@@ -16,7 +17,10 @@ _FACT = re.compile(
     r"(?:dime|diga) (?:la|el|a|o))\b", re.I)
 
 
-def runtime_info_question(prompt: str) -> bool:
+def runtime_info_question(prompt: str, lang: str) -> bool:
+    # A failed self-introduction is not missing evidence about the outside world.
+    if intent(prompt, lang) == "who_are_you":
+        return False
     if re.search(r"\d\s*(?:[+×*/÷−-]|더하기|빼기|곱하기|나누기|plus|minus|times)\s*\d", prompt, re.I):
         return False
     return not _SOCIAL.search(prompt) and (is_info_question(prompt) or bool(_FACT.search(prompt)))
