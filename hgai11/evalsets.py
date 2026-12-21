@@ -146,7 +146,7 @@ def protected_answers() -> list[str]:
 WEB_SETS = ("web_raw_failures_20261216.jsonl", "web_robustness_20261216.jsonl")
 
 
-HOLDOUT_SETS = ("rt2_holdout_20261221.jsonl",)
+HOLDOUT_SETS = ("rt2_holdout_20261221.jsonl", "rt2_holdout_v2_20261221.jsonl")
 
 
 def holdout_eval(names=HOLDOUT_SETS) -> list[dict]:
