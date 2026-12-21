@@ -103,13 +103,17 @@ def main(argv=None) -> int:
     ap.add_argument("--modes", default="raw,guarded,hybrid")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--probe", default=str(PROBE))
+    ap.add_argument("--utf8", choices=("on", "off"), default="on",
+                    help="UTF-8 byte constraint in the sampler (off = the runtime before 2026-12-20)")
     a = ap.parse_args(argv)
     os.environ.setdefault("HGAI_NO_TORCH", "1")
+    os.environ["HGAI_UTF8_CONSTRAINT"] = "1" if a.utf8 == "on" else "0"
     from hgai11.engine import HGAIEngineV11
     scen = [json.loads(l) for l in open(a.probe, encoding="utf-8") if l.strip()]
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=a.seed,
                         max_seconds=60, max_new_tokens=160, max_prompt_tokens=192)
-    report = {"checkpoint": a.checkpoint, "meta": eng.meta, "probe": Path(a.probe).name, "modes": {}}
+    report = {"checkpoint": a.checkpoint, "meta": eng.meta, "probe": Path(a.probe).name, "utf8_constraint": a.utf8,
+              "modes": {}}
     for mode in a.modes.split(","):
         rows = []
         for sc in scen:

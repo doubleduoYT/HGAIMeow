@@ -69,8 +69,12 @@ def measure(evals: dict, probes: list, int8: float | None, leak: dict | None, re
         m[f"{mode}_greetings_strict"] = _mean([(_rate(k, "greeting", "strict"), _rate(k, "greeting", "n_strict_scored")),
                                                (_rate(ic, "greeting", "strict"), _rate(ic, "greeting", "n_strict_scored"))])
         m[f"{mode}_arithmetic_strict"] = _mean([(_rate(k, x, "strict"), _rate(k, x, "n_strict_scored"))
-                                                for x in ("arith", "arith_first")])
-        m[f"{mode}_unknown_input_strict"] = _rate(s, "by_set", "heldout_inputs", "strict")
+                                                for x in ("arith", "arith_first")]
+                                               + [(_rate(ic, "arithmetic", "strict"), _rate(ic, "arithmetic", "n_strict_scored"))])
+        # unknown / unintelligible inputs: the same categories as scripts/ablation_summary.py
+        m[f"{mode}_unknown_input_strict"] = _mean([(_rate(ic, x, "strict"), _rate(ic, x, "n_strict_scored"))
+                                                   for x in ("gibberish", "unknown_word", "fictional_place",
+                                                             "fictional_person", "single_letter")])
         m[f"{mode}_language_ok"] = _rate(s, "all", "lang_ok")
         m[f"{mode}_empty_replies"] = _rate(s, "all", "empty")
         d = s.get("input_defects") or {}

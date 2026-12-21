@@ -224,8 +224,11 @@ class NumpyBackend:
         self.block_size = self.model.cfg.block_size
         # Serving default: no 4-gram is generated twice in one reply (repetitive loops).
         self.no_repeat_ngram = 4
-        # Byte-fallback tokens may only form valid UTF-8 (no U+FFFD in any mode).
-        self.byte_tokens = self.tok.byte_tokens()
+        # Byte-fallback tokens may only form valid UTF-8 (no U+FFFD in any mode). A decoding change
+        # that also affects Raw: HGAI_UTF8_CONSTRAINT=0 turns it off, for before/after comparisons
+        # under otherwise identical runtime conditions (scripts/release_probe.py --utf8 off).
+        import os
+        self.byte_tokens = self.tok.byte_tokens() if os.environ.get("HGAI_UTF8_CONSTRAINT", "1") != "0" else None
 
     def generate(self, prompt, stop, max_new_tokens, temperature, seed, deadline=None, on_token=None, cancel=None,
                  min_new_tokens=1, avoid=None, avoid_ngram=0):

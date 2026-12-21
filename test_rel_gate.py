@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 def summary(strict, lang_ok=1.0):
     agg = {"n": 10, "strict": strict, "n_strict_scored": 10, "lang_ok": lang_ok, "empty": 0}
     return {"all": agg, "by_set": {"heldout_inputs": agg}, "by_lang": {},
-            "by_kind": {"greeting": agg, "arith": agg}, "by_input_category": {"greeting": agg},
+            "by_kind": {"greeting": agg, "arith": agg},
+            "by_input_category": {"greeting": agg, "arithmetic": agg, "gibberish": agg, "unknown_word": agg},
             "input_defects": {"n": 10, "severe_repetition": 0},
             "persona": {"heldout_persona": {"strict": strict, "identity_ok": 1.0}, "markers_on_exact_tasks": 0.0}}
 

@@ -1,0 +1,56 @@
+name: HGAIM SFT candidate report (read-only)
+# Started by committing REL_REPORT.json ({"run": <ablation run id>, "label": "..."}) on the development
+# branch. Downloads that run's evaluation artifacts and prints the detailed comparison (per mode, per
+# language, personality by feeling, probe flags, replies side by side) and the release gate per
+# candidate. Trains nothing, publishes nothing.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['REL_REPORT.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Evaluation artifacts of the ablation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$(python -c "import json; print(json.load(open('REL_REPORT.json'))['run'])")
+          mkdir -p evals
+          for n in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | .name | select(startswith("ablation-eval-"))'); do
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$n" -D "evals/$n"
+          done
+          ls evals
+      - name: Detailed comparison
+        run: python scripts/rel_report.py evals --out rel_report.md --json rel_report.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release gate per candidate
+        run: |
+          mkdir -p gates
+          for d in evals/ablation-eval-*-raw; do
+            base="${d%-raw}"; name="${base#evals/ablation-eval-}"
+            args=()
+            for m in raw guarded hybrid; do
+              if [ -f "$base-$m/eval.json" ]; then args+=(--eval "$base-$m/eval.json"); fi
+              if [ -f "$base-$m/probe.json" ]; then args+=(--probe "$base-$m/probe.json"); fi
+            done
+            echo "== $name"
+            python scripts/release_gate.py "${args[@]}" --label "$name" --out "gates/$name.json" || true
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rel-report
+          path: |
+            rel_report.md
+            rel_report.json
+            gates/
+          retention-days: 90

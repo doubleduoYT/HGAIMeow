@@ -169,8 +169,11 @@ def main(argv=None):
                     help="answers (78 held-out), web (website regression + robustness), skills (unseen V12 skill paraphrases), "
                          "persona (held-out personality items, 8 languages), "
                          "inputs (held-out input understanding, 1009 items, 8 languages)")
+    ap.add_argument("--utf8", choices=("on", "off"), default="on",
+                    help="UTF-8 byte constraint in the sampler (off = the runtime before 2026-12-20)")
     a = ap.parse_args(argv)
     os.environ.setdefault("HGAI_NO_TORCH", "0" if a.fp32_pt else "1")
+    os.environ["HGAI_UTF8_CONSTRAINT"] = "1" if a.utf8 == "on" else "0"
     from hgai11.engine import HGAIEngineV11
     from hgai11.evalsets import answer_eval, input_eval_items, persona_eval_items, skills_eval_items, web_eval
     items = []
@@ -179,7 +182,7 @@ def main(argv=None):
                   "persona": persona_eval_items, "inputs": input_eval_items}[name]()
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=a.seed,
                         max_seconds=60, max_new_tokens=256, max_prompt_tokens=192)
-    report = {"label": a.label, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
+    report = {"label": a.label, "utf8_constraint": a.utf8, "checkpoint": str(a.checkpoint), "meta": eng.meta, "items": len(items),
               "machine": os.uname().machine, "modes": {}}
     for mode in a.modes.split(","):
         rows = run(eng, items, mode, a.seed, lang_hint=a.lang_hint)

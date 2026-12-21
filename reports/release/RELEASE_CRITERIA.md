@@ -16,8 +16,8 @@ gate files are kept in the `ablation-summary` artifact and printed in the job lo
 |---|---|---|
 | Raw core (all sets) | strict ≥ 0.80 | `all.strict` |
 | Raw greetings | ≥ 0.95 | greeting items + greeting inputs, strict |
-| Raw arithmetic | ≥ 0.90 | arith + arith_first, strict |
-| Raw unknown-input handling | ≥ 0.90 | held-out input suite (1,009 items), strict |
+| Raw arithmetic | ≥ 0.90 | arith + arith_first items, plus the input suite's `arithmetic` category, strict (weighted) |
+| Raw unknown-input handling | ≥ 0.90 | input-suite categories gibberish, unknown_word, fictional_place, fictional_person, single_letter, strict (weighted) |
 | Raw language | ≥ 0.98 | `lang_ok` |
 | Raw empty replies | 0 | `empty` |
 | Raw severe repetition | < 1% | input defects |
@@ -40,6 +40,12 @@ Rules:
 - **Pi measurements are separate.** Real Raspberry Pi measurements (RSS ≤ 150 MB recommended,
   ≤ 200 MB required, ≥ 8 tok/s target) are recorded apart from x86, Actions and QEMU numbers. They are not
   part of this gate's automatic inputs.
+
+Definition note (2026-12-21): in the first version of `release_gate.py`, unknown-input handling was
+scored over the whole held-out input suite, which also contains greetings and arithmetic. Arithmetic
+used only the arith item sets. Both are now aligned with what they name and with `ablation_summary.py`,
+as listed above. **The thresholds did not change.** No category was removed to make a score easier to
+reach: greetings and arithmetic inputs keep their own criteria.
 
 Status 2026-12-21: the deployed 100K C model is far below every Raw and Hybrid threshold. For example,
 the 100K ablation gave Raw all-strict 0.197 and Hybrid 0.364 (`reports/v12/TRAINING_OPS.md`).
