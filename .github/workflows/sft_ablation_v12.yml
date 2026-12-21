@@ -165,9 +165,15 @@ jobs:
           c = json.loads(os.environ["C"])
           k = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
           print(json.dumps({"resume_from_run": sys.argv[1], "step": int(k["step"]), "total_steps": k.get("total_steps"), "best_val": k.get("best_val")}))
-          # the same plan only: a different step count or a finished plan is not continued here
+          # Never pass a completed plan to --resume (it would extend the plan).
           assert int(k.get("total_steps", 0)) == int(c["sft_steps"]), (k.get("total_steps"), c["sft_steps"])
-          assert int(k["step"]) < int(k["total_steps"]), "that SFT already finished"
+          assert 0 < int(k["step"]) <= int(k["total_steps"])
+          assert k["mode"] == "sft" and "optimizer" in k and "np_rng" in k
+          with open("work/reports/sft_log.jsonl") as log:
+              rows = [json.loads(line) for line in log if line.strip()]
+          assert rows[-1]["step"] == k["step"], "last checkpoint/log mismatch"
+          if k["step"] == k["total_steps"]:
+              open("resume/complete", "w").close()
           PY
       - name: Variant ${{ matrix.variant }} SFT set (evaluation-overlap filter on every row, then fatal leak audit)
         run: |
@@ -189,14 +195,27 @@ jobs:
           if int(c["step"]) < int(sys.argv[2]):
               sys.exit(f"pretraining checkpoint at step {c['step']} < required {sys.argv[2]}")
           PY
-          python run_hgai11.py sft --profile pi-ml --data work/build/sft --init "$INIT" --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+          if [ -d resume ]; then
+            python - <<'PY'
+          import json
+          before, after = [json.load(open(d + "/reports/variant_merge.json")) for d in ("resume", "work")]
+          for key in ("inputs_sha256", "train_rows", "val_rows", "by_source", "by_category", "dropped", "added"):
+              assert before[key] == after[key], f"resume data mismatch: {key}"
+          PY
+          fi
+          if [ ! -f resume/complete ]; then
+            python run_hgai11.py sft --profile pi-ml --data work/build/sft --init "$INIT" --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
+          fi
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, torch
           out = {}
-          for k in ("hgai11_sft.pt", "hgai11_sft.last.pt"):
+          # Best is an inference snapshot. Only Last stores the optimizer and target.
+          for k in ("hgai11_sft.last.pt", "hgai11_sft.pt"):
               c = torch.load("work/checkpoints/" + k, map_location="cpu", weights_only=False, mmap=True)
               out[k] = {x: c.get(x) for x in ("step", "total_steps", "best_val")}
-              out[k]["complete"] = c["step"] >= c["total_steps"]
+              target = int(out["hgai11_sft.last.pt"]["total_steps"])
+              out[k]["total_steps"] = target
+              out[k]["complete"] = c["step"] >= target
           open("work/reports/sft_progress.json", "w").write(json.dumps(out, indent=2))
           print(json.dumps(out))
           PY
