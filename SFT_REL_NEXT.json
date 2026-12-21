@@ -1,0 +1,31 @@
+{
+  "purpose": "REL-7 (reports/release/REL4_RESULTS.md, REL6_ARITH.md). REL-4 found every variant under-trained: validation loss still falling at step 5000 (best = last) with the LR already at 2e-5, about 1.8M tokens seen. REL-7 asks two questions on the same step-100,000 pretraining checkpoint: (1) does a longer SFT plan (12,000 steps, same peak LR, about 2.4x the tokens) improve Raw on the same data (C, RS)? (2) does arithmetic with the working shown, without one-step multi-digit answers, make Raw arithmetic learnable (RSA = RS + arith_steps + --drop-direct-arith)? 12,000 steps do not fit one job: this run stops at the time budget and is evaluated as an intermediate point, then a second commit with sft_resume_run continues the same plan. Research only: nothing is released, approved or deployed; the deployed 100K C model stays.",
+  "pretrain_run": 50320693420,
+  "pretrain_artifact": "auto-pretrain-1",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 12000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "variants": {
+    "C": {
+      "note": "control: the deployed C mix, longer plan",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl"]
+    },
+    "RS": {
+      "note": "REL-4 RS mix, longer plan",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--math-share", "0.15", "--drop-foreign-identity"]
+    },
+    "RSA": {
+      "note": "RS + arithmetic with the working shown; one-step answers to carry/borrow/multi-digit calculations dropped",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--add", "data/sft_rel/arith_steps_20261221.jsonl",
+                "--math-share", "0.15", "--drop-foreign-identity", "--drop-direct-arith"]
+    }
+  },
+  "sft_init": "last",
+  "require_step": 100000
+}
