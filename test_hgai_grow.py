@@ -276,5 +276,41 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
 
 
+class TestHandoverCheck(unittest.TestCase):
+    """scripts/grow_handover_check.py: counts only, fails on tampering."""
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.s = Store(Path(self.d.name) / "g.sqlite", salt="t")
+        for i, (pr, an) in enumerate([("고양이는 하루에 몇 시간 자?", "보통 12~16시간쯤 자, 냥!"),
+                                      ("What do cats like to play with?", "Strings and small balls. Mrrp!")]):
+            r = self.s.submit(body(prompt=pr, answer=an, lang="ko" if i == 0 else "en"), f"1.1.1.{i}")
+            self.s.decide(r["id"], "approved", "mod1")
+        self.out = Path(self.d.name) / "exports"
+        self.s.export(self.out, "mod1")
+
+    def tearDown(self):
+        self.s.db.close()
+        self.d.cleanup()
+
+    def test_clean_export_passes_and_prints_no_text(self):
+        p = subprocess.run([sys.executable, "scripts/grow_handover_check.py", str(self.out)],
+                           capture_output=True, text=True, cwd=Path(__file__).parent)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        rep = json.loads(p.stdout)
+        self.assertEqual(rep["usable_rows"], 2)
+        self.assertEqual(rep["by_lang"], {"ko": 1, "en": 1})
+        self.assertNotIn("고양이", p.stdout)
+        self.assertNotIn("Strings", p.stdout)
+
+    def test_edited_export_fails(self):
+        f = next(self.out.glob("grow-v*/sft.jsonl"))
+        f.write_text(f.read_text(encoding="utf-8").replace("12~16", "20"), encoding="utf-8")
+        p = subprocess.run([sys.executable, "scripts/grow_handover_check.py", str(self.out)],
+                           capture_output=True, text=True, cwd=Path(__file__).parent)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("does not match its manifest", p.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
