@@ -24,6 +24,11 @@ What is measured per bucket:
 - **shows_working**: the reply states at least two calculations.
 - **copied**: the reply's working is identical to the working of a training row for a
   different calculation, i.e. recalled rather than computed.
+- **process_ok**: the working computes the asked operands (hgai11/arith_process.py: column by
+  column, long multiplication, a chain from one operand, the inverse product for ÷, or a direct
+  one-digit fact) and any restated "a op b = c" gives the answer. True but unrelated equations
+  do not count. **final_and_process**: the final number is right *and* process_ok, i.e. a right
+  answer reached by a right computation.
 
 Memorisation shows up as seen >> unseen_same_range; computing as unseen ≈ seen. Longer tests
 whether the method extends past the trained length.
@@ -131,6 +136,25 @@ def working_key(text: str) -> str:
     return " ".join(re.findall(r"\d+\s*[+\-×*]\s*\d+(?:\s*[+\-×*]\s*\d+)*\s*=\s*-?\d+", text))
 
 
+def operands(it):
+    """(a, b) of an item; the "seen" items copy a training prompt and record 0, 0."""
+    if it.get("a") or it.get("b"):
+        return [(it["a"], it["b"])]
+    ns = [int(x) for x in re.findall(r"\d+", it["prompt"])][:2]
+    return [tuple(ns), tuple(reversed(ns))] if len(ns) == 2 else []
+
+
+def process_of(it, rep):
+    from hgai11.arith_process import process
+    best = None
+    for a, b in operands(it):
+        p = process(a, b, it["op"], int(it["answer"]), rep)
+        if p["ok"]:
+            return p
+        best = best or p
+    return best or {"method": None, "ok": False, "summary_ok": None, "n_steps": 0}
+
+
 def score(items, replies, train_work):
     from hgai11.answerscore import numbers
     from hgai11.arith import arithmetic_reasons
@@ -148,6 +172,8 @@ def score(items, replies, train_work):
         r = {"id": it["id"], "bucket": it["bucket"], "lang": it["lang"], "op": it["op"], "prompt": it["prompt"],
              "answer": it["answer"], "reply": rep, "final": final, "steps_ok": not arithmetic_reasons(rep),
              "shows_working": steps >= 2, "copied": copied}
+        pr = process_of(it, rep)
+        r |= {"process_ok": pr["ok"], "method": pr["method"], "final_and_process": final and pr["ok"]}
         rows.append(r)
         keys = [it["bucket"], f"{it['bucket']}:{it['op']}", f"{it['bucket']}:{it['lang']}"]
         if it["bucket"] != "seen" and "a" in it and "b" in it:
@@ -158,11 +184,12 @@ def score(items, replies, train_work):
         for key in keys:
             c = out[key]
             c["n"] += 1
-            for f in ("final", "shows_working", "copied"):
+            for f in ("final", "shows_working", "copied", "process_ok", "final_and_process"):
                 c[f] += r[f]
             if r["shows_working"]:   # steps can only be right or wrong when there are steps
                 c["steps_ok"] += r["steps_ok"]
-    summary = {k: {"n": c["n"], **{f: round(c[f] / c["n"], 3) for f in ("final", "shows_working", "copied")},
+    summary = {k: {"n": c["n"], **{f: round(c[f] / c["n"], 3)
+                                    for f in ("final", "final_and_process", "process_ok", "shows_working", "copied")},
                    "steps_ok_when_working": round(c["steps_ok"] / c["shows_working"], 3) if c["shows_working"] else None}
                for k, c in sorted(out.items())}
     return summary, rows

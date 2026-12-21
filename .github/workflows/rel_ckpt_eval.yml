@@ -72,7 +72,8 @@ jobs:
           d = json.load(open("out/arith_gen.json"))
           print("step", d["meta"].get("step"))
           for r in d["rows"][::12][:32]:
-              print("ARITH", r["bucket"], r["lang"], "|", r["prompt"], "=>", r["reply"][:160].replace("\n", " "), "|", r["answer"], "final" if r["final"] else "WRONG")
+              print("ARITH", r["bucket"], r["lang"], "|", r["prompt"], "=>", r["reply"][:160].replace("\n", " "), "|", r["answer"], "final" if r["final"] else "WRONG",
+                    "process:" + str(r.get("method")) if r.get("process_ok") else "process_BAD")
           PY
       - uses: actions/upload-artifact@v4
         if: always()

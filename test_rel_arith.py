@@ -73,6 +73,38 @@ class GeneratedSet(unittest.TestCase):
         self.assertEqual(text, self.path.read_text(encoding="utf-8"))
 
 
+class Process(unittest.TestCase):
+    """The working must compute the asked operands, not only state true equations."""
+    def test_every_trained_reply_is_a_valid_process(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from arith_generalization import process_of
+        for l in A.OUT.read_text(encoding="utf-8").splitlines():
+            r = json.loads(l)
+            it = {"prompt": r["messages"][0]["content"], "op": r["op"], "answer": r["answer_number"]}
+            self.assertTrue(process_of(it, r["messages"][1]["content"])["ok"], r["messages"])
+
+    def test_methods(self):
+        from hgai11.arith_process import process
+        ok = lambda a, b, op, ans, t: process(a, b, op, ans, t)["ok"]
+        self.assertTrue(ok(956, 138, "+", 1094, "6+8=14, 5+3+1=9, 9+1=10. So 956 + 138 = 1094."))
+        self.assertTrue(ok(956, 138, "+", 1094, "956+100=1056, 1056+38=1094."))            # chain
+        self.assertTrue(ok(4, 11, "-", -7, "11 - 4: 11-4=7, 0-0=0. So 4 - 11 = -7."))       # negative
+        self.assertTrue(ok(27, 27, "×", 729, "27×7: 7×7=49, 2×7+4=18 → 189; 27×2: 7×2=14, 2×2+1=5 → 54, "
+                                          "×10 = 540; 189+540: 9+0=9, 8+4=12, 1+5+1=7. So 27 × 27 = 729."))
+        self.assertTrue(ok(44, 4, "÷", 11, "4 × 11 = 44, so 44 ÷ 4 = 11."))
+        self.assertTrue(ok(6, 7, "×", 42, "6 × 7 is 42."))
+
+    def test_true_but_unrelated_or_wrong_working_fails(self):
+        from hgai11.arith_process import process
+        bad = lambda a, b, op, ans, t: not process(a, b, op, ans, t)["ok"]
+        self.assertTrue(bad(956, 138, "+", 1094, "2+2=4, 3+3=6. So 956 + 138 = 1094."))      # unrelated
+        self.assertTrue(bad(956, 138, "+", 1094, "6+8=14, 5+3+1=9, 9+1=10. So 956 + 138 = 1084."))  # wrong summary
+        self.assertTrue(bad(956, 138, "+", 1094, "6+8=14, 5+3=8, 9+1=10. So 956 + 138 = 1094."))    # dropped carry
+        self.assertTrue(bad(956, 138, "+", 1094, "6+7=13, 5+3+1=9, 9+1=10. So 956 + 138 = 1094."))  # other operand
+        self.assertTrue(bad(956, 138, "+", 1094, "So 956 + 138 = 1094."))                     # no working, 3 digits
+        self.assertTrue(bad(45, 38, "+", 83, "5+8=13, 4+3=7. So 45 + 38 = 83."))             # carry lost, right total
+
+
 class MergeFilter(unittest.TestCase):
     def test_hard_only(self):
         from merge_extra_sft import direct_arith, hard_arith
