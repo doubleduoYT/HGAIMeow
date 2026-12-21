@@ -1,0 +1,108 @@
+name: Runtime A/B (same authorized weights, two runtime versions; evaluation only)
+# Replies from the released runtime (old_commit) and from this commit, on the same hash-verified
+# int8 npz, scored by this commit's scorer (scripts/runtime_ab.py). Nothing is packaged,
+# released or deployed here.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['RUNTIME_AB.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-runtime-ab
+  cancel-in-progress: false
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: true
+      matrix:
+        runtime: [old, new]
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy sentencepiece protobuf
+      - name: Config
+        id: c
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("RUNTIME_AB.json"))
+          for k in ("old_commit", "artifact_id", "artifact_archive_sha256", "int8_npz_sha256", "sets", "modes"):
+              print(f"{k}={c[k]}")
+          PY
+      - name: Fetch and verify the model (hash-pinned)
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.c.outputs.artifact_id }}/zip" > m.zip
+          echo "${{ steps.c.outputs.artifact_archive_sha256 }}  m.zip" | sha256sum -c -
+          unzip -q m.zip -d m
+          echo "${{ steps.c.outputs.int8_npz_sha256 }}  m/checkpoints/hgai11_int8.npz" | sha256sum -c -
+          ls -la m/checkpoints | head -30
+      - name: Items (from this commit)
+        run: python scripts/runtime_ab.py items --sets "${{ steps.c.outputs.sets }}" --out items.json
+      - name: Runtime tree
+        id: t
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.runtime }}" = old ]; then
+            git worktree add --detach ../rt "${{ steps.c.outputs.old_commit }}"; echo "root=../rt" >> "$GITHUB_OUTPUT"
+          else echo "root=." >> "$GITHUB_OUTPUT"; fi
+      - name: Generate (shard ${{ matrix.shard }}/6)
+        run: |
+          python scripts/runtime_ab.py gen --root "${{ steps.t.outputs.root }}" --checkpoint "$PWD/m/checkpoints/hgai11_int8.npz" \
+            --items items.json --modes "${{ steps.c.outputs.modes }}" --shard "${{ matrix.shard }}/6" \
+            --out "replies_${{ matrix.runtime }}_${{ matrix.shard }}.jsonl"
+          wc -l replies_*.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rtab-${{ matrix.runtime }}-${{ matrix.shard }}
+          path: replies_*.jsonl
+          retention-days: 30
+  compare:
+    needs: gen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy sentencepiece protobuf
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rtab-*
+          path: parts
+          merge-multiple: true
+      - name: Compare (this commit's scorer for both)
+        run: |
+          set -euo pipefail
+          sets="$(python -c 'import json; print(json.load(open("RUNTIME_AB.json"))["sets"])')"
+          python scripts/runtime_ab.py items --sets "$sets" --out items.json
+          cat parts/replies_old_*.jsonl > old.jsonl; cat parts/replies_new_*.jsonl > new.jsonl
+          wc -l old.jsonl new.jsonl
+          python scripts/runtime_ab.py compare --items items.json --a old.jsonl --b new.jsonl --out ab.json
+          python - <<'PY'
+          import json
+          r = json.load(open("ab.json"))
+          print(json.dumps({k: v for k, v in r.items() if k not in ("examples", "flips")}, ensure_ascii=False, indent=1)[:20000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-ab-report
+          path: |
+            ab.json
+            old.jsonl
+            new.jsonl
+          retention-days: 90
