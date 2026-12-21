@@ -58,12 +58,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Reuse the original generated data on resume
+        if: fromJSON(needs.config.outputs.c).sft_resume_run
+        uses: actions/download-artifact@v4
+        with:
+          name: ablation-generated-sft
+          run-id: ${{ fromJSON(needs.config.outputs.c).sft_resume_run }}
+          github-token: ${{ github.token }}
+      - name: Verify generated sources
+        if: fromJSON(needs.config.outputs.c).sft_resume_run
+        run: sha256sum -c work/reports/sha256.txt
       - name: Toolchains used to validate generated code
+        if: ${{ !fromJSON(needs.config.outputs.c).sft_resume_run }}
         run: |
           python -m pip install sentencepiece protobuf numpy
           node --version; gcc --version | head -1; g++ --version | head -1; javac -version; java -version 2>&1 | head -1; bash --version | head -1
           which mcs csc dotnet || echo "no C# compiler: C# examples are not generated"
       - name: Generate input-understanding, hallucination-reduction and conversation-state sets
+        if: ${{ !fromJSON(needs.config.outputs.c).sft_resume_run }}
         run: |
           set -euo pipefail
           mkdir -p work/reports
@@ -146,7 +158,8 @@ jobs:
           if [ -z "$RUN" ]; then echo "new SFT"; exit 0; fi
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "ablation-${{ matrix.variant }}-unapproved" -D resume
           cp resume/checkpoints/hgai11_sft.pt resume/checkpoints/hgai11_sft.last.pt work/checkpoints/
-          if [ -f resume/reports/sft_log.jsonl ]; then cp resume/reports/sft_log.jsonl work/reports/sft_log.jsonl; fi
+          test -s resume/reports/sft_log.jsonl
+          cp resume/reports/sft_log.jsonl work/reports/sft_log.jsonl
           python - "$RUN" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, os, sys, torch
           c = json.loads(os.environ["C"])
@@ -242,6 +255,14 @@ jobs:
               print(m, "all strict", s["all"]["strict"], "| inputs strict", s["by_set"].get("heldout_inputs", {}).get("strict"),
                     "| defects", json.dumps(s.get("input_defects")))
           PY
+      - name: REL-7 loss history and Raw arithmetic
+        if: matrix.mode == 'raw' && fromJSON(needs.config.outputs.c).sft_resume_run == '50737460942'
+        run: |
+          set -euo pipefail
+          N=cand/checkpoints/hgai11_int8.npz
+          if [ "${{ matrix.which }}" = last ]; then N=cand/checkpoints/hgai11_int8.last.npz; fi
+          python scripts/rel7_curve.py cand/reports out/curve.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/arith_generalization.py --checkpoint "$N" --out out/arith_gen.json --label "${{ matrix.variant }} ${{ matrix.which }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -263,7 +284,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install sentencepiece protobuf numpy
+      - name: Reuse the original 25k reference on resume
+        if: fromJSON(needs.config.outputs.c).sft_resume_run
+        uses: actions/download-artifact@v4
+        with:
+          name: ablation-eval-base25k-deployed-${{ matrix.mode }}
+          path: out
+          run-id: ${{ fromJSON(needs.config.outputs.c).sft_resume_run }}
+          github-token: ${{ github.token }}
       - name: Deployed 25k model on the same sets and runners
+        if: ${{ !fromJSON(needs.config.outputs.c).sft_resume_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
