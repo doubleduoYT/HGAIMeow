@@ -149,8 +149,8 @@ PATTERNS = {
     "who_are_you": {
         "ko": r"(너|넌|너는|당신|당신은)\s*(누구|뭐야|뭐니|정체)|(네|너의|니)\s*이름|^\s*이름이\s*뭐(야|니|예요|에요)?\s*\??$|자기\s*소개|무슨\s*(프로그램|AI|에이아이|모델)|어떤\s*(AI|모델)",
         "en": r"who are you|what('?s| is) your name|introduce yourself|what are you\b|tell me about yourself|(what|which) (kind of )?(ai )?model are you|what model is this",
-        "ja": r"(あなた|君|きみ)は(誰|だれ|何)|名前は|自己紹介", "zh-Hans": r"你是谁|你叫什么|你的名字|自我介绍",
-        "zh-Hant": r"你是誰|你叫什麼|你的名字|自我介紹", "ru": r"кто ты|как тебя зовут|представься|расскажи о себе",
+        "ja": r"(あなた|君|きみ)は(誰|だれ|何)|名前は|自己紹介", "zh-Hans": r"你(到底|究竟)?是谁|你叫什么|你的名字|自我介绍",
+        "zh-Hant": r"你(到底|究竟)?是誰|你叫什麼|你的名字|自我介紹", "ru": r"кто ты|как тебя зовут|представься|расскажи о себе",
         "es": r"qui[eé]n eres|c[oó]mo te llamas|pres[eé]ntate|tu nombre", "pt": r"quem [eé] voc[eê]|como (voc[eê] )?se chama|seu nome|apresente",
     },
 }

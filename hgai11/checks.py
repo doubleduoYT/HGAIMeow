@@ -286,8 +286,10 @@ def card_coverage_reasons(text: str, cards: list[str], q: str, min_ko_overlap: f
 
 _SCRIPTS = {"hangul": r"[\uac00-\ud7a3\u3131-\u318e]", "kana": r"[\u3040-\u30ff]", "han": r"[\u3400-\u9fff]",
             "cyrillic": r"[\u0400-\u04ff]"}
-_ALLOWED = {"ja": {"kana", "han"}, "zh-Hans": {"han"}, "zh-Hant": {"han"}, "ru": {"cyrillic"}, "es": set(), "pt": set()}
-_NAMES_OK = ("덥듀",)  # the developer's Korean name may appear in any language
+_ALLOWED = {"ko": {"hangul"}, "ja": {"kana", "han"}, "zh-Hans": {"han"}, "zh-Hant": {"han"}, "ru": {"cyrillic"}, "es": set(), "pt": set()}
+_NAMES_OK = ("덥듀",)
+# a question about another language or script may get an answer that quotes it
+_NAMES_A_LANGUAGE = re.compile(r"일본어|일어|중국어|한자|한문|러시아어|가타카나|히라가나|번역|뭐라고|어떻게 (?:써|읽|말)", re.I)  # the developer's Korean name may appear in any language
 
 
 def _foreign_script(text: str, q: str, lang: str) -> bool:
@@ -334,6 +336,9 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
         return ["language_mismatch"]
     if not english_q and not re.search(r"[가-힣]", text):
         return ["language_mismatch"]
+    # Chinese, kana or Cyrillic inside a Korean reply ("HGAIM是…에서 만든") when the question had none
+    if not english_q and _foreign_script(text, q, "ko") and not _NAMES_A_LANGUAGE.search(q):
+        return ["mixed_script"]
     return []
 
 
@@ -522,6 +527,11 @@ def context_reasons(q: str, text: str, history: list, saw_history: bool = True) 
         subjects = [m.group(1) for m in _AI_CLAIM_LAT.finditer(text)] + [m.group(1) for m in _AI_CLAIM_KO.finditer(text)]
         if any(s.lower() not in _SELF and not s.lower().startswith(("hgaim", "hgai", "나는", "저는")) for s in subjects):
             out.append("identity_misattribution")
+    # a misspelled developer or model name ("DoubDi", "DoubDb", "HGAIN") is a wrong fact
+    typo = (any(n.lower() not in ("doubdu", "doubleduo") for n in re.findall(r"(?<![A-Za-z])Doub[A-Za-z]+", text))
+            or re.search(r"(?<![A-Za-z])HGAI[A-LN-Z]", text))
+    if typo and "identity_misattribution" not in out:
+        out.append("identity_misattribution")
     return out
 
 
@@ -532,9 +542,17 @@ _ID_TOPIC = re.compile(r"HGSoft|HGAI|덥듀|DoubDu|Doubleduo|UniBlocks|ArenaSaw|
 def unprompted_identity_reasons(q: str, text: str) -> list[str]:
     """The reply introduces HGAIM / HGSoft / DoubDu although the question is not about
     identity, the developer or one of HGSoft's projects ("고마워" -> "나는 HGAIM이야...")."""
-    if _SELF_ID.search(text) and "identity" not in intents(q) and not _ID_TOPIC.search(q):
+    if _SELF_ID.search(text) and "identity" not in intents(q) and not _ID_TOPIC.search(q) and not asks_about_self(q):
         return ["unprompted_identity"]
     return []
+
+
+def asks_about_self(q: str) -> bool:
+    """An identity question in any of the eight languages ("너는 어떤 AI야?", "是誰創造了你？",
+    "あなたを作ったのは誰？"): introducing HGAIM is then the answer, not an unprompted intro."""
+    from .identity import PATTERNS, intent
+    langs = {lg for by_lang in PATTERNS.values() for lg in by_lang}
+    return any((intent(q, lg) or "").startswith("who_") for lg in langs)
 
 
 CONTEXT_DEFECTS = frozenset({"copied_history", "stale_subject", "identity_misattribution", "unprompted_identity"})

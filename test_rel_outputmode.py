@@ -63,3 +63,35 @@ class ExactRequestsAllLanguages(unittest.TestCase):
         from hgai11.outputmode import decat
         for lang, text in GUARD_FAILED.items():
             self.assertFalse(profile(decat(text, lang), lang)["markers"], (lang, decat(text, lang)))
+
+
+class Rt2GuardFixes(unittest.TestCase):
+    """RT2: failures found by the paired runtime A/B on the deployed 100K C weights."""
+
+    def test_identity_questions_in_any_language_are_not_unprompted(self):
+        from hgai11.checks import unprompted_identity_reasons as u
+        intro = "나는 HGAIM이야. HGSoft의 덥듀가 만든 고양이 AI야."
+        for q in ("너는 어떤 AI야?", "是誰創造了你？", "你到底是誰？", "あなたを作ったのは誰？", "Кто ты?", "¿Quién eres?"):
+            self.assertEqual(u(q, intro), [], q)
+        for q in ("고마워", "JavaScript!", "오늘 날씨 어때?"):
+            self.assertEqual(u(q, intro), ["unprompted_identity"], q)
+
+    def test_failed_self_question_never_claims_missing_data(self):
+        from hgai11.runtime_info import runtime_info_question
+        self.assertFalse(runtime_info_question("是誰創造了你？", "zh-Hant"))
+        self.assertFalse(runtime_info_question("あなたを作ったのは誰？", "ja"))
+        self.assertTrue(runtime_info_question("кельвонт — это что?", "ru"))
+
+    def test_misspelled_self_names(self):
+        from hgai11.checks import context_reasons as c
+        self.assertIn("identity_misattribution", c("누가 만들었어?", "DoubDi(덥듀)가 만든 DoubDb야.", [], saw_history=False))
+        self.assertIn("identity_misattribution", c("누가 만들었어?", "HGAIN이야.", [], saw_history=False))
+        for ok in ("나는 HGAIM이야. HGSoft의 덥듀가 만든 고양이 AI야.", "Doubleduo made me", "HGAI 서비스에서 돌아가"):
+            self.assertNotIn("identity_misattribution", c("누가 만들었어?", ok, [], saw_history=False), ok)
+
+    def test_foreign_script_inside_korean(self):
+        from hgai11.checks import language_reasons as L
+        self.assertEqual(L("HGAIM是DoubDu( HGSoft의 덥듀)에서 만든 고양이 AI다냥", "HGAIM 최고야", "ko"), ["mixed_script"])
+        self.assertEqual(L("ねこ(猫)라고 해냥.", "일본어로 고양이는?", "ko"), [])
+        self.assertEqual(L("漢字는 한자라고 읽어.", "漢字 읽는 법 알려줘", "ko"), [])
+        self.assertEqual(L("천만에냥!", "고마워", "ko"), [])
