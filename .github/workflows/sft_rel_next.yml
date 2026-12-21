@@ -25,9 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           RUN=$(jq -r '.sft_resume_run // empty' SFT_REL_NEXT.json)
-          if [ "$RUN" = 50737460942 ]; then
+          case "$RUN" in
+            50737460942) SHA=165c7dd99986b718fb2793ee4cfe8c66ac8a869d ;;
+            50751981313) SHA=f26a0c99cf2388686b0b212174581d48ad976c33 ;;
+            *) SHA= ;;
+          esac
+          if [ -n "$SHA" ]; then
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > source.json
-            jq -e '.status == "completed" and .head_sha == "165c7dd99986b718fb2793ee4cfe8c66ac8a869d"' source.json
+            jq -e --arg sha "$SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha' source.json
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" > files.json
             for name in C RS RSA; do
               jq -e --arg n "ablation-$name-unapproved" 'any(.artifacts[]; .name == $n and .expired == false)' files.json

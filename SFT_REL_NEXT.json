@@ -5,7 +5,7 @@
   "data_run": 49777148926,
   "sft_data_run": 50010274852,
   "sft_steps": 12000,
-  "sft_resume_run": 50737460942,
+  "sft_resume_run": 50751981313,
   "sft_lr": 0.0002,
   "sft_eval_batches": 32,
   "variants": {
