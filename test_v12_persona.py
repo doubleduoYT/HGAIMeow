@@ -180,6 +180,42 @@ class Scoring(unittest.TestCase):
         self.assertTrue(score(js, '{"name": "Nabi", "age": 3}')["strict"])
 
 
+class EmotionSet(unittest.TestCase):
+    """Situational 4-turn dialogues (hgai11/gen/emotion.py): fitting expressions, restraint."""
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = rows(ROOT / "data" / "sft_rel" / "emotion_20261221.jsonl")
+
+    def test_every_language_and_situation(self):
+        self.assertEqual({r["lang"] for r in self.rows}, set(LANGS))
+        sits = Counter(r["situation"] for r in self.rows)
+        for s in ("joy", "comfort", "surprise", "curious", "sleepy", "playful", "restraint", "plain", "switch", "translate"):
+            self.assertGreater(sits[s], 0, s)
+
+    def test_feelings_and_restraint(self):
+        from hgai11.persona import profile, suits
+        for r in self.rows:
+            replies = [m["content"] for m in r["messages"] if m["role"] == "assistant"]
+            profs = [profile(a, r["lang"]) for a in replies]
+            if r["feeling"]:
+                self.assertTrue(any(suits(p, r["feeling"]) for p in profs), r["messages"])
+            else:   # plain / restraint / switch / translate: the last answer has no cat voice
+                self.assertFalse(profs[-1]["markers"] or profs[-1]["nyang"], replies[-1])
+            for a in replies:
+                self.assertFalse(re.search(r"HGAIM|DoubDu|덥듀|HGSoft", a), a)
+
+    def test_no_eval_overlap_and_file_matches_generator(self):
+        from hgai11.evalguard import EvalGuard
+        from hgai11.evalsets import holdout_eval
+        from hgai11.gen.emotion import build
+        guards = (EvalGuard(), EvalGuard(texts=[r["prompt"] for r in holdout_eval()], answers=[]))
+        for r in self.rows:
+            for g in guards:
+                self.assertIsNone(g.messages_reason(r["messages"]), r["messages"])
+        kept, _ = build(write=False)
+        self.assertEqual(kept, self.rows)
+
+
 class Merge(unittest.TestCase):
     def test_merge_adds_persona_and_drops_eval_overlap(self):
         d = Path(tempfile.mkdtemp())

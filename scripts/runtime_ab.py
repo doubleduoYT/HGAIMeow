@@ -26,11 +26,11 @@ HERE = Path(__file__).resolve().parent.parent
 
 def cmd_items(a):
     sys.path.insert(0, str(HERE))
-    from hgai11.evalsets import answer_eval, input_eval_items, persona_eval_items, skills_eval_items, web_eval
+    from hgai11.evalsets import answer_eval, holdout_eval, input_eval_items, persona_eval_items, skills_eval_items, web_eval
     items = []
     for name in a.sets.split(","):
         items += {"answers": answer_eval, "web": web_eval, "skills": skills_eval_items,
-                  "persona": persona_eval_items, "inputs": input_eval_items}[name]()
+                  "persona": persona_eval_items, "inputs": input_eval_items, "holdout": holdout_eval}[name]()
     Path(a.out).write_text(json.dumps(items, ensure_ascii=False) + "\n", encoding="utf-8")
     print(len(items), "items", file=sys.stderr)
 
