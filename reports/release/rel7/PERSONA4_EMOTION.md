@@ -10,7 +10,7 @@ run, and is judged on Raw Neural first.
 - Hand-written banks: `hgai11/gen/emotion_banks.py`
 - Output: `data/sft_rel/emotion_20261221.jsonl`
   - 103 four-turn dialogues: 93 from the banks and 10 from the 27-dialogue pilot in `research/persona/dialogues.jsonl`.
-  - sha256 `11b270c202b1f84beef817ea21584fc7bc13121bd27f299eb159ce36a240a037`.
+  - sha256 `16a0aa367f4fc3dd5c392edebb897126e7ff2d0c036dc41bce9d4759f90e4355`.
 - Test: `test_v12_persona.EmotionSet`. It checks that every language and situation is present, that each emotional dialogue uses an expression that fits the feeling, that the closing reply of restrained dialogues uses no cat voice, that no reply introduces itself, that nothing overlaps an evaluation set, and that the file is reproducible.
 
 | lang | ko | en | ja | zh-Hans | zh-Hant | ru | es | pt |
