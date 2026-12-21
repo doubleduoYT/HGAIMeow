@@ -55,15 +55,57 @@ Guarded abstentions went from 639 to 670.
    - Tests: `test_rel_outputmode.Rt2GuardFixes`. The full suite (337 tests) passes.
 4. Caveat. The structural patterns were written after v2's prompts existed, so v2's recognition rate (24/24) is not a blind measurement. The end-to-end Guarded and Hybrid results on v2 come from the second A/B run below.
 
-## Round 2
+## Rounds 2 and 3: rt1 vs the fixed runtime
 
-Pending (run in progress): rt1 vs the fixed runtime on all sets plus both holdouts.
+Round 2 (run 50781119783) measured commit 66cede7. It exposed one more false defect: "DoubDu (Doubleduo)" was flagged as a stutter. Commit 88dd602 treats two spellings of one name as aliases, not repeats, and round 3 (run 50782802279) measured that commit. Both sides are scored by the same current scorer, so the alias fix changes the ruler for rt1 and RT2 alike.
+
+Round 3, all sets (1,729 development items + 165 holdout items):
+
+| mode | strict rt1 → RT2 | flips (gained / lost) |
+|---|---|---|
+| raw | 0.185 → 0.188 | +5 / −0 |
+| guarded | 0.236 → 0.255 | +37 / −3 |
+| hybrid | 0.362 → 0.371 | +19 / −3 |
+
+Holdouts (not used during development; v2 was written before the fix):
+
+| set | raw | guarded | hybrid |
+|---|---|---|---|
+| holdout v1 (84) | 0.131 → 0.131 | 0.107 → 0.107 | 0.333 → 0.381 |
+| holdout v2 (81) | 0.185 → 0.198 | 0.123 → 0.148 | 0.370 → 0.506 |
+
+Other changes:
+- guarded: heldout_inputs 0.345 → 0.368, persona 0.123 → 0.156, robustness 0.625 → 0.812, answers_78 0.093 → 0.074 (one item lost).
+- hybrid: persona 0.130 → 0.123, inputs 0.465 → 0.464.
+- Replies containing U+FFFD: 9 of 16 → 0.
+- Exact-output requests answered with added cat style: guarded 107 → 2, hybrid 166 → 0 (of 167).
+
+**Every lost item, explained** (reports: run 50784414413):
+- ja あなたを作ったのは誰: rt1's reply was garbled ("DoubDi … DoubDb"); RT2 rejects it as intended.
+- "JavaScript!": Guarded now abstains instead of repeating an unverified reply.
+- ko 얼음: a scorer false positive; "물어봐" contains 물.
+- 오랜만이야 and xoyxooaock: rt1's replies were poor and were rated correct only loosely.
+- "HGAIM 최고야": on retry, the model introduces itself. The user named HGAIM, and rt1's reply was also weak. This is a Raw Neural quality issue, not a runtime one.
+
+**Guarded abstentions, 679 → 709.** 30 items newly abstain. On 26 of them rt1's answer was wrong. On the other 4, rt1 was right, but the reply carried an unprompted self-introduction or invented names, which the checks now flag. More abstentions here means fewer wrong answers, not lost knowledge.
+
+**Caveats.**
+- v2's identity recognition (24/24) is not blind, because the structural patterns were written after its prompts existed. The end-to-end scores on v2 are still real measurements.
+- Holdout v1 is fully blind. It shows no regression in any mode, a Hybrid gain, and no gain in Raw or Guarded.
+- Raw Neural barely moves (+0.003). RT2 does not improve the model itself.
 
 ## Release decision
 
-Pending round 2. RT2 is released only if all of the following hold:
-- Neither holdout gets worse in any mode, and no new defect class appears.
-- The packaging workflow's regression, ARM-kernel and socket checks pass.
-- The weights stay byte-identical (same npz hash, same owner authorization), and `production_approved` stays false.
+The criteria listed before round 2 are met:
+- Neither holdout gets worse in any mode.
+- No new defect class appears; one existing defect (U+FFFD) is removed.
 
-The updater, model hash pin, health check and rollback are not changed.
+The remaining criteria are verified by the packaging workflow and by the manifest:
+- Byte-identical weights: same npz hash and the same owner authorization (`50320693420-C-owner-authorization.json`, experimental only).
+- `production_approved` stays false; this is not a production release.
+
+RT2 is therefore packaged as the experimental prerelease `v11-pi-ml-100k-c-experimental-50320693420-rt2`, through `deploy/pi/EXPERIMENTAL_RELEASE.json`:
+- The workflow refuses an existing tag, so rt1 is never overwritten.
+- It verifies both hashes, runs the x86 regression tests, the ARM (QEMU) kernel tests and a socket smoke test, and publishes only if all of them pass.
+
+**What this does not do.** No one deploys to the server directly. The Pi installs RT2 only through its existing updater, and only if the updater's TAG_RE on the Pi matches this tag. The install still goes through the same hash pin, SHA256SUMS, health check and automatic rollback. QEMU tests are not Raspberry Pi validation; the Pi health check is.

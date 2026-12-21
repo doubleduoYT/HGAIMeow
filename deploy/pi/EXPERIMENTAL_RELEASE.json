@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-100k-c-experimental-50320693420-rt1",
-  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt4",
+  "tag": "v11-pi-ml-100k-c-experimental-50320693420-rt2",
+  "previous_release": "v11-pi-ml-100k-c-experimental-50320693420-rt1",
   "channel": "experimental",
   "model": {
     "run_id": 50320693420,
@@ -15,5 +15,5 @@
     "profile": "pi-ml"
   },
   "authorization_file": "reports/v11/experimental/50320693420-C-owner-authorization.json",
-  "note": "100k pretraining + 5k SFT variant C (hallucination reduction), 26.45M parameters. Held-out raw 19.7%, guarded 25.8%, hybrid 36.4%; not production-approved. Exact candidate hash pinned; existing Pi updater must be explicitly migrated to this candidate after release validation."
+  "note": "Runtime-only update (RT2) for the same hash-pinned 100k C weights as rt1 (26.45M parameters, not production-approved). Fixes: identity questions recognized structurally, no false 'no verified information' replies about itself, name-alias stutter false positive, exact-output requests without cat style, U+FFFD removed. Same-weights A/B vs rt1: raw 0.185->0.188, guarded 0.236->0.255, hybrid 0.362->0.371; blind holdout v1 no regression in any mode. See reports/release/rel7/RT2_RUNTIME.md."
 }
