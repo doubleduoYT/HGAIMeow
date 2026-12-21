@@ -1,0 +1,49 @@
+name: Tokenizer study (16K / 24K / 32K, study only, no model change)
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['TOKENIZER_STUDY.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-tokenizer-study
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Config
+        id: c
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("TOKENIZER_STUDY.json"))
+          print("data_run=" + str(c["data_run"]))
+          print("vocabs=" + c.get("vocabs", "16000,24000,32000"))
+          print("chars=" + str(c.get("chars_per_lang", 4000000)))
+          PY
+      - run: python -m pip install numpy sentencepiece protobuf
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ steps.c.outputs.data_run }}
+          github-token: ${{ github.token }}
+      - name: Train and compare tokenizers on the same sample
+        run: |
+          set -euo pipefail
+          ls -la work/build | head -30
+          python scripts/tokenizer_study.py --data work/build --out out --vocabs "${{ steps.c.outputs.vocabs }}" \
+            --chars-per-lang "${{ steps.c.outputs.chars }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python -c "import json; r=json.load(open('out/tokenizer_study.json')); print(json.dumps(r, ensure_ascii=False, indent=1))" | head -c 60000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokenizer-study
+          path: out/
+          retention-days: 30

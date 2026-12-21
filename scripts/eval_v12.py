@@ -55,8 +55,30 @@ def lang_ok(reply: str, lang: str) -> bool:
     return got[:2] == lang[:2]
 
 
-def run(engine, items, mode, seed, lang_hint=False):
+def score_row(it, reply, tr, dt=0.0):
+    """One evaluation row from an item, the reply and the engine trace (also used to
+    re-score replies produced by another runtime, scripts/runtime_ab.py)."""
     from hgai11.checks import check_reply
+    res = check_reply(it["prompt"], reply, kind="free", lang=it["lang"], finish_reason=tr.get("finish_reason"))
+    sc = score(it, reply)
+    crit = it.get("criteria") or {}
+    lok = (lang_ok(reply, it["lang"]) or it["kind"] in ("translation", "exact", "code")
+           or crit.get("exact") is not None or crit.get("json") is not None)
+    clean = not (set(res.reasons) & FORM_DEFECTS)
+    return ({"id": it["id"], "set": it.get("set", "answers_78"), "lang": it["lang"], "kind": it["kind"],
+             "prompt": it["prompt"], "reply": reply,
+             # strict: the answer is right, in the right language, and the reply passes the checks
+             "strict": None if sc["strict"] is None else bool(sc["strict"] and lok and clean),
+             "partial": sc["partial"], "score_reason": sc["reason"],
+             "correct": correct(reply, it["expect_any"]), "lang_ok": lang_ok(reply, it["lang"]),
+             "checks_ok": not res.reasons, "reasons": res.reasons, "empty": not reply.strip(),
+             "source": tr.get("source"), "route": tr.get("route"), "finish_reason": tr.get("finish_reason"),
+             "seconds": round(dt, 3)}
+            | ({"input_category": crit.get("input"), "new_numbers": sc.get("new_numbers"), "formula": sc.get("formula"),
+                "repetition": sc.get("repetition")} if it["kind"] == "input" else {}))
+
+
+def run(engine, items, mode, seed, lang_hint=False):
     rows = []
     for it in items:
         engine.reset()
@@ -67,24 +89,7 @@ def run(engine, items, mode, seed, lang_hint=False):
         tr = {}
         t = time.monotonic()
         reply = engine.reply(it["prompt"], trace=tr, mode=mode, deadline=time.monotonic() + 90)
-        dt = time.monotonic() - t
-        res = check_reply(it["prompt"], reply, kind="free", lang=it["lang"], finish_reason=tr.get("finish_reason"))
-        sc = score(it, reply)
-        crit = it.get("criteria") or {}
-        lok = (lang_ok(reply, it["lang"]) or it["kind"] in ("translation", "exact", "code")
-               or crit.get("exact") is not None or crit.get("json") is not None)
-        clean = not (set(res.reasons) & FORM_DEFECTS)
-        rows.append({"id": it["id"], "set": it.get("set", "answers_78"), "lang": it["lang"], "kind": it["kind"],
-                     "prompt": it["prompt"], "reply": reply,
-                     # strict: the answer is right, in the right language, and the reply passes the checks
-                     "strict": None if sc["strict"] is None else bool(sc["strict"] and lok and clean),
-                     "partial": sc["partial"], "score_reason": sc["reason"],
-                     "correct": correct(reply, it["expect_any"]), "lang_ok": lang_ok(reply, it["lang"]),
-                     "checks_ok": not res.reasons, "reasons": res.reasons, "empty": not reply.strip(),
-                     "source": tr.get("source"), "route": tr.get("route"), "finish_reason": tr.get("finish_reason"),
-                     "seconds": round(dt, 3)}
-                    | ({"input_category": crit.get("input"), "new_numbers": sc.get("new_numbers"), "formula": sc.get("formula"),
-                        "repetition": sc.get("repetition")} if it["kind"] == "input" else {}))
+        rows.append(score_row(it, reply, tr, time.monotonic() - t))
     return rows
 
 

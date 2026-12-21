@@ -1,0 +1,1 @@
+{"data_run": 49777148926, "vocabs": "16000,24000,32000", "chars_per_lang": 4000000, "note": "study only: new tokenizers would start a new model lineage; existing checkpoints are not touched"}
