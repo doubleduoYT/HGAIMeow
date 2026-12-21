@@ -1,1 +1,1 @@
-{"run": 50775974932, "sets": "answers,web,skills,persona,inputs,holdout", "note": "text report of the RT2 runtime A/B (rt1 47c5c0e vs 1657d5b on the same 100K C npz); read-only"}
+{"run": 50781119783, "sets": "answers,web,skills,persona,inputs,holdout", "note": "text report of RT2 round 2 (rt1 47c5c0e vs 66cede7 on the same 100K C npz); read-only"}
