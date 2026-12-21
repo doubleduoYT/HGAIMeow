@@ -7,6 +7,12 @@ from hgai11.runtime_info import runtime_info_question
 
 
 class RuntimeInfo(unittest.TestCase):
+    def test_informal_definitions(self):
+        for q, lg in [("Fotossíntese é o quê?", "pt"), ("Isso é o que?", "pt"),
+                      ("量子力学是啥呀？", "zh-Hans"), ("重力是啥？", "zh-Hant")]:
+            self.assertTrue(runtime_info_question(q, lg))
+        self.assertFalse(runtime_info_question("O livro é o que eu queria.", "pt"))
+
     def test_failed_generation(self):
         from hgai11.engine import HGAIEngineV11
         from hgai11.checks import is_info_question

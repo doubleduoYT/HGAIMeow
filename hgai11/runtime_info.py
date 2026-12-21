@@ -10,10 +10,10 @@ _SOCIAL = re.compile(
 _FACT = re.compile(
     r"몇\s*(?:일|마리|분|초|주|달|시간)|\b(?:define|tell me (?:about|the))\b|"
     r"どこ|いつですか|誰|何(?:本|日|人|年|個|時|ですか)|とは[？?]|なぜ|の名前を教えて|"
-    r"哪[里裡儿兒一個个國国]|多少|[几幾][条條天年个個人]|是什[么麼]|[谁誰]|[为為]什[么麼]|"
+    r"哪[里裡儿兒一個个國国]|多少|[几幾][条條天年个個人]|是(?:什[么麼]|啥)|[谁誰]|[为為]什[么麼]|"
     r"\b(?:како[йея]|какие|сколько|где|когда|почему|кто|что такое|назови|"
     r"cuál(?:es)?|cuánt[oa]s?|quién(?:es)?|dónde|cuándo|qué (?:es|son|color|ciudad)|"
-    r"qual|quais|quant[oa]s?|quem|onde|quando|que (?:é|são|cidade)|"
+    r"(?:é|são)\s+(?:o\s+)?qu[eê](?=\s*(?:[?!.]|$))|qual|quais|quant[oa]s?|quem|onde|quando|que (?:é|são|cidade)|"
     r"(?:dime|diga) (?:la|el|a|o))\b", re.I)
 
 
