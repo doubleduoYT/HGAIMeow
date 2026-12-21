@@ -22,17 +22,42 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import sqlite3
+from contextlib import closing
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from hgai_grow.dataset import GrowDataError, load_sft  # noqa: E402
-from hgai_grow.store import CONSENT_VERSION  # noqa: E402
+from hgai_grow.store import CONSENT_VERSION, DEFAULT_LICENSE  # noqa: E402
 from hgai11.evalguard import EvalGuard  # noqa: E402
 from hgai11.redact import redact, residual_risk  # noqa: E402
 
 
-def check(root: str | Path, guard: EvalGuard | None = None) -> dict:
+def verify_server(root, db_path, rows, versions):
+    """Compare the full export chain with one read-only server snapshot."""
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("BEGIN")
+        manifests = {v: json.loads(m) for v, m in db.execute("SELECT version, manifest FROM exports")}
+        if set(manifests) != {v["version"] for v in versions}:
+            return False
+        for name, expected in manifests.items():
+            if Path(name).name != name or not name.startswith("grow-v"):
+                return False
+            path = Path(root) / name / "manifest.json"
+            if json.loads(path.read_text(encoding="utf-8")) != expected:
+                return False
+        approved = dict((i, tuple(fields)) for i, *fields in db.execute("""
+            SELECT id, exported_in, decided_by, consent_version, license FROM submissions
+            WHERE status='approved' AND exported_in IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM withdrawals WHERE grow_id=submissions.id)
+        """))
+        return all(approved.get(r["grow_id"]) ==
+                   (r["grow_version"], r["reviewed_by"], r["consent"], r["license"]) for r in rows)
+
+
+def check(root: str | Path, guard: EvalGuard | None = None, db_path=None) -> dict:
     rep: dict = {"root_versions": 0, "ok": False, "problems": []}
     try:
         rows, meta = load_sft(root)
@@ -40,6 +65,11 @@ def check(root: str | Path, guard: EvalGuard | None = None) -> dict:
         rep["problems"].append(f"load: {e}")
         return rep
     rep.update(meta)
+    rep["server_verified"] = None
+    if db_path is not None:
+        rep["server_verified"] = verify_server(root, db_path, rows, meta["versions"])
+        if not rep["server_verified"]:
+            rep["problems"].append("Export chain or current approvals disagree with server")
     rep["root_versions"] = len(meta["versions"])
     g = guard or EvalGuard()
     by_lang, by_cat, by_lic = Counter(), Counter(), Counter()
@@ -51,6 +81,10 @@ def check(root: str | Path, guard: EvalGuard | None = None) -> dict:
         by_lic[r.get("license") or "?"] += 1
         if r.get("consent") != CONSENT_VERSION:
             consent_old += 1
+            continue
+        if r["license"] != DEFAULT_LICENSE:
+            rep["problems"].append("Non-default license requires review")
+            continue
         why = g.messages_reason(r["messages"])
         if why:
             overlap[why.split(":")[0]] += 1
@@ -68,6 +102,8 @@ def check(root: str | Path, guard: EvalGuard | None = None) -> dict:
     rep.update({"by_lang": dict(by_lang), "by_category": dict(by_cat), "by_license": dict(by_lic),
                 "eval_overlap": dict(overlap), "personal_data_patterns": dict(pii),
                 "old_consent_version": consent_old, "usable_rows": usable})
+    if overlap:
+        rep["problems"].append("Evaluation overlap requires review")
     if consent_old:
         rep["problems"].append(f"{consent_old} rows carry a consent version other than {CONSENT_VERSION}")
     if pii:
@@ -79,9 +115,10 @@ def check(root: str | Path, guard: EvalGuard | None = None) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root", help="directory holding grow-vNNNN/ export versions")
+    ap.add_argument("--db", help="read-only Grow SQLite database for live approval and withdrawal checks")
     ap.add_argument("--json", help="also write the report here")
     a = ap.parse_args()
-    rep = check(a.root)
+    rep = check(a.root, db_path=a.db)
     txt = json.dumps(rep, ensure_ascii=False, indent=1)
     print(txt)
     if a.json:

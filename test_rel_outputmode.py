@@ -28,7 +28,7 @@ class OutputMode(unittest.TestCase):
         from hgai11.checks import is_info_question
         from hgai11.langs import GUARD_FAILED, UNKNOWN
         assert set(GUARD_FAILED) == set(UNKNOWN)
-        assert not is_info_question("오늘 저녁 뭐 먹을까?") or True  # wording choice follows is_info_question
+        assert not is_info_question("오늘 저녁 뭐 먹을까?")
         assert is_info_question("UniBlocks가 뭐야?")
 
 

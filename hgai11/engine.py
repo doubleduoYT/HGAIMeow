@@ -908,9 +908,9 @@ class HGAIEngineV11:
         trace.setdefault("fallback_reason", "validation_failed")
         trace.update(route="guarded-abstain", finish_reason="stop",
                      checks=trace["attempts"][-1]["reasons"] if trace["attempts"] else [])
-        from .checks import is_info_question
+        from .runtime_info import runtime_info_question
         from .langs import GUARD_FAILED
-        if not is_info_question(q):
+        if not runtime_info_question(q):
             # "No verified data" is only true for a factual question; daily chat, arithmetic
             # and short inputs get an honest "I couldn't answer well".
             abstain = GUARD_FAILED.get(lang, GUARD_FAILED["en"])

@@ -66,7 +66,10 @@ def _load(path):
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
             r = json.loads(line)
-            out[(r["mode"], r["id"])] = r
+            key = (r["mode"], r["id"])
+            if key in out:
+                raise ValueError(f"duplicate response {key}")
+            out[key] = r
     return out
 
 
@@ -79,6 +82,9 @@ def cmd_compare(a):
     from hgai11.evalml import cat_marked
     items = {it["id"]: it for it in json.loads(Path(a.items).read_text(encoding="utf-8"))}
     A, B = _load(a.a), _load(a.b)
+    expected = {(mode, i) for mode in {m for m, _ in A} for i in items}
+    if not expected or A.keys() != expected or B.keys() != expected:
+        raise ValueError("Incomplete or mismatched runtime responses")
     report = {"a": a.a, "b": a.b, "modes": {}}
     for mode in sorted({m for m, _ in A} & {m for m, _ in B}):
         keys = sorted(k for k in A if k[0] == mode and k in B)

@@ -104,6 +104,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-dir", required=True)
     ap.add_argument("--add", action="append", default=[], help="FILE[:N]")
+    ap.add_argument("--protect-arith", action="store_true", help="New training only. Preserve original mix on resume.")
+    ap.add_argument("--grow-db", help="read-only server check of Grow exports")
     ap.add_argument("--grow", default=None, help="HGAI Grow export directory (grow-v* versions, verified)")
     ap.add_argument("--math-share", type=float, default=None)
     ap.add_argument("--drop-foreign-identity", action="store_true")
@@ -152,6 +154,10 @@ def main(argv=None):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from hgai_grow.dataset import load_sft
         grow, grep = load_sft(a.grow)
+        from scripts.grow_handover_check import check
+        audit = check(a.grow, g, a.grow_db)
+        if not audit["ok"] or any(audit[k] != v for k, v in grep.items()):
+            raise ValueError("Grow handover rejected or changed during verification")
         rows = [r for r in grow if not g.messages_reason(r["messages"])]
         rep["dropped"]["grow:eval_overlap"] += len(grow) - len(rows)
         groups = sorted({r["group"] for r in rows})
@@ -159,6 +165,12 @@ def main(argv=None):
         sets["train"] += [r for r in rows if r["group"] not in val_groups]
         sets["val"] += [r for r in rows if r["group"] in val_groups]
         rep["added"]["grow"] = {"rows": len(rows), "val_rows": sum(r["group"] in val_groups for r in rows), **grep}
+    if a.protect_arith or a.grow:
+        from hgai11.arith_holdout import overlaps, reserved
+        pairs = reserved()
+        for split, rows in sets.items():
+            sets[split] = [r for r in rows if not any(overlaps(r["messages"], pairs))]
+            rep["dropped"][split + ":arith_holdout"] += len(rows) - len(sets[split])
     if a.math_share is not None:
         train = sets["train"]
         math = [r for r in train if is_math(r)]

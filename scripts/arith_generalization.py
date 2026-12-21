@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Does the model compute, or recall? Raw arithmetic on calculations it never saw (REL-7).
+"""Does the model compute, or recall? Raw arithmetic with source-overlap controls (REL-7).
 
     python scripts/arith_generalization.py --build            # data/eval_arith/arith_gen_v1.jsonl
     python scripts/arith_generalization.py --checkpoint X.npz --out gen.json [--label L]
@@ -8,10 +8,9 @@ Buckets (all Raw Neural, seeded, the UTF-8 constraint on as in every REL evaluat
 
 - **seen**: 96 prompts copied verbatim from data/sft_rel/arith_steps_20261221.jsonl, the training
   set. The memorisation ceiling.
-- **unseen_same_range**: operand pairs in the training range that no training row uses with any
+- **unseen_same_range**: operand pairs in the training range absent from arith_steps with any
   operator. + and −: at least one operand 100–999; ×: a multiplier of 13–29 or a multiplicand of
-  100–999 with one digit. The v12, inputs and state sets stop at 99 / 12, so no SFT set the
-  variants use contains these pairs. 8 languages, short and sentence templates.
+  100–999 with one digit. Use source_screened to exclude pairs shared with other REL-7 SFT sources. 8 languages, short and sentence templates.
 - **longer**: + and − with a 4-digit operand (1000–9999). The training data stops at 999, so
   this needs the column method carried one place further.
 - **new_phrasing**: unseen same-range pairs in phrasings no training row uses
@@ -30,8 +29,8 @@ Memorisation shows up as seen >> unseen_same_range; computing as unseen ≈ seen
 whether the method extends past the trained length.
 
 The items are generated once and committed. `data/eval_arith` is outside the release-probe glob,
-so adding it does not change any SFT set already in use. Its pairs are not in the training set by
-construction. Future arithmetic data must exclude it: EvalGuard protection follows after REL-7.
+so adding it does not change any SFT set already in use. Use --protect-arith for new merges.
+The frozen source audit covers REL-7 SFT inputs, not the entire pretraining corpus.
 """
 from __future__ import annotations
 
@@ -137,7 +136,10 @@ def score(items, replies, train_work):
     from hgai11.arith import arithmetic_reasons
     out = defaultdict(lambda: Counter())
     rows = []
-    for it, rep in zip(items, replies):
+    from hgai11.arith_holdout import slices
+    sources = json.loads(ITEMS.with_name("rel7_sources.json").read_text(encoding="utf-8"))
+    exposed = {i for src in sources.values() for i in src["excluded"]}
+    for it, rep in zip(items, replies, strict=True):
         ns = numbers(rep)
         final = bool(ns) and ns[-1] == float(it["answer"])
         steps = len(re.findall(r"=", rep))
@@ -147,7 +149,13 @@ def score(items, replies, train_work):
              "answer": it["answer"], "reply": rep, "final": final, "steps_ok": not arithmetic_reasons(rep),
              "shows_working": steps >= 2, "copied": copied}
         rows.append(r)
-        for key in (it["bucket"], f"{it['bucket']}:{it['op']}", f"{it['bucket']}:{it['lang']}"):
+        keys = [it["bucket"], f"{it['bucket']}:{it['op']}", f"{it['bucket']}:{it['lang']}"]
+        if it["bucket"] != "seen" and "a" in it and "b" in it:
+            r["source_overlap"] = it["id"] in exposed
+            if not r["source_overlap"]:
+                keys.append("source_screened")
+                keys.extend("source_screened:" + tag for tag in slices(it))
+        for key in keys:
             c = out[key]
             c["n"] += 1
             for f in ("final", "shows_working", "copied"):
@@ -194,7 +202,8 @@ def main(argv=None):
     rep = {"label": a.label, "checkpoint": a.checkpoint, "meta": eng.meta, "summary": summary, "rows": rows}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    for k in ("seen", "unseen_same_range", "longer", "new_phrasing"):
+    for k in ("seen", "unseen_same_range", "longer", "new_phrasing", "source_screened",
+              "source_screened:carry", "source_screened:borrow", "source_screened:negative", "source_screened:multi_digit"):
         if k in summary:
             print(k, summary[k])
     for k in sorted(summary):

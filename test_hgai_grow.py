@@ -303,6 +303,14 @@ class TestHandoverCheck(unittest.TestCase):
         self.assertNotIn("고양이", p.stdout)
         self.assertNotIn("Strings", p.stdout)
 
+    def test_server_snapshot(self):
+        from scripts.grow_handover_check import check
+        db = Path(self.d.name) / "g.sqlite"
+        self.assertTrue(check(self.out, db_path=db)["server_verified"])
+        self.s.db.execute("UPDATE submissions SET status='withdrawn' WHERE id=1")
+        self.s.db.commit()
+        self.assertFalse(check(self.out, db_path=db)["ok"])
+
     def test_edited_export_fails(self):
         f = next(self.out.glob("grow-v*/sft.jsonl"))
         f.write_text(f.read_text(encoding="utf-8").replace("12~16", "20"), encoding="utf-8")
