@@ -1,19 +1,19 @@
 {
-  "tag": "v11-pi-ml-100k-c-experimental-50320693420-rt2",
-  "previous_release": "v11-pi-ml-100k-c-experimental-50320693420-rt1",
+  "tag": "v11-pi-ml-100k-rsa-experimental-50751981313-rt1",
+  "previous_release": "v11-pi-ml-100k-c-experimental-50320693420-rt2",
   "channel": "experimental",
   "model": {
-    "run_id": 50320693420,
-    "artifact_id": 17318570275,
-    "artifact_archive_sha256": "5b5ac882d584093eeac01bab947fd6f69af604c85e9b13b51cea361e537c4b1d",
-    "int8_npz_sha256": "6476d6ae6ca4d21721298aacae3f4a4a7a78a59f7fbc952d541afccf3e5ad768",
-    "source_commit": "4c2239045961faf580ba8db44342d9e0ecd3a1a7"
+    "run_id": 50751981313,
+    "artifact_id": 17442293548,
+    "artifact_archive_sha256": "736e4aa365747f3c226f404c9335601f7001a4cb82d4cde27625c4ee33acc006",
+    "int8_npz_sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870",
+    "source_commit": "f26a0c99cf2388686b0b212174581d48ad976c33"
   },
   "checkpoint": {
-    "step": 5000,
+    "step": 12000,
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/50320693420-C-owner-authorization.json",
-  "note": "Runtime-only update (RT2) for the same hash-pinned 100k C weights as rt1 (26.45M parameters, not production-approved). Fixes: identity questions recognized structurally, no false 'no verified information' replies about itself, name-alias stutter false positive, exact-output requests without cat style, U+FFFD removed. Same-weights A/B vs rt1: raw 0.185->0.188, guarded 0.236->0.255, hybrid 0.362->0.371; blind holdout v1 no regression in any mode. See reports/release/rel7/RT2_RUNTIME.md."
+  "authorization_file": "reports/v11/experimental/50751981313-RSA-owner-authorization.json",
+  "note": "REL-7 RSA 12K SFT experimental release. Best and Last INT8 weights are byte-identical. Not production-approved."
 }
