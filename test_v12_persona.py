@@ -216,6 +216,42 @@ class EmotionSet(unittest.TestCase):
         self.assertEqual(kept, self.rows)
 
 
+class MultiTurnSet(unittest.TestCase):
+    """Six-turn dialogues (hgai11/gen/persona_multi.py): context carry and topic changes."""
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = rows(ROOT / "data" / "sft_rel" / "persona_multi_20261223.jsonl")
+
+    def test_every_language_and_situation(self):
+        self.assertEqual({r["lang"] for r in self.rows}, set(LANGS))
+        sits = Counter(r["situation"] for r in self.rows)
+        for s in ("emo_switch", "carry", "unknown", "switch_back"):
+            self.assertGreater(sits[s], 0, s)
+        for r in self.rows:
+            self.assertEqual(len(r["messages"]), 6)
+
+    def test_switch_closes_plain_and_refusal_has_no_number(self):
+        from hgai11.persona import profile
+        for r in self.rows:
+            replies = [m["content"] for m in r["messages"] if m["role"] == "assistant"]
+            if r["situation"] == "emo_switch":   # the subject changed: no cat voice on the answer
+                last = profile(replies[-1], r["lang"])
+                self.assertFalse(last["markers"] or last["nyang"], replies[-1])
+            if r["situation"] == "unknown":      # a number it cannot know is never invented
+                self.assertIsNone(re.search(r"\d", replies[-1]), replies[-1])
+
+    def test_no_eval_overlap_and_file_matches_generator(self):
+        from hgai11.evalguard import EvalGuard
+        from hgai11.evalsets import holdout_eval
+        from hgai11.gen.persona_multi import build
+        guards = (EvalGuard(), EvalGuard(texts=[r["prompt"] for r in holdout_eval()], answers=[]))
+        for r in self.rows:
+            for g in guards:
+                self.assertIsNone(g.messages_reason(r["messages"]), r["messages"])
+        kept, _ = build(write=False)
+        self.assertEqual(kept, self.rows)
+
+
 class Merge(unittest.TestCase):
     def test_merge_adds_persona_and_drops_eval_overlap(self):
         d = Path(tempfile.mkdtemp())
