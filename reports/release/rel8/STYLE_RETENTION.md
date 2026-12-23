@@ -120,8 +120,9 @@ them against exactly these numbers.
 That the mix share predicts the model share is an inference from one point (17–28% → 14.7%),
 not a trained result. REL-8 variant `RSAEV` is the test: the same data, the same seed, the same
 step count and LR as `RSAE`, with `--cat-voice 0.85` as the only difference, so `RSAE` is its
-control. Neither variant has been trained — REL-8 starts only when the next-generation
-comparison finishes and `SFT_REL8.json` is copied to `SFT_REL_NEXT.json`.
+control. The next-generation comparison finished and kept the 26.45M/32K shape
+(`reports/release/rel7/NEXTGEN_DECISION.md`), so `SFT_REL8.json` was copied to
+`SFT_REL_NEXT.json` and both variants are training as run 51319466761.
 
 Nor does it fix *fitting* expressions: `warm_suits_feeling` is 0.017, meaning the expression
 that does appear is rarely the one the feeling calls for. Appending a cat word cannot fix
