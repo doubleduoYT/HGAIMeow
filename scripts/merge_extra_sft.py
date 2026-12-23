@@ -15,7 +15,9 @@
    ("I am ChatGPT", "Open Assistant", "as a language model") are dropped.
 4. --add FILE[:N]: N rows (all when N is omitted) of a generated set are added, by
    dialogue group, after the same overlap filter; about 5% of the added groups go to
-   val.jsonl so validation loss covers them too.
+   val.jsonl so validation loss covers them too. An N larger than the file repeats whole
+   copies of it (reported as added_repeats), so a hand-written set of a few dozen
+   dialogues is not lost in a mix of tens of thousands.
 
 The selection is seeded and reported (counts per source and category, sha256 of the
 inputs), so a variant can be rebuilt exactly.
@@ -144,7 +146,14 @@ def main(argv=None):
             rep["dropped"][f"{p.name}:direct_arith"] += k - len(rows)
         rng.shuffle(rows)
         if n:
-            rows = rows[:int(n)]
+            n = int(n)
+            if n > len(rows) and rows:
+                # A hand-written set of a few dozen dialogues would otherwise be 0.5% of the mix
+                # and leave no trace. Whole copies keep every group on one side of the val split.
+                rep["added_repeats"] = {**rep.get("added_repeats", {}), p.name: round(n / len(rows), 2)}
+                rows = (rows * (n // len(rows) + 1))[:n]
+            else:
+                rows = rows[:n]
         groups = sorted({r["group"] for r in rows})
         val_groups = set(rng.sample(groups, max(1, int(len(groups) * a.val_frac)))) if groups else set()
         sets["train"] += [r for r in rows if r["group"] not in val_groups]
