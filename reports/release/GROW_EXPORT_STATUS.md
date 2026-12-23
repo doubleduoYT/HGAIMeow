@@ -62,6 +62,22 @@ withdrawn after export (later manifests list earlier withdrawals too).
    The plaintext never enters git history or a public artifact. Withdrawals made after a training
    run are honoured by every later run, because each new export's manifest lists them.
 
+## The last mile, now tested (2026-12-23)
+
+Step 4 above was written but never exercised: no test took an export all the way into an SFT
+build. `TestTrainingMerge` in `test_hgai_grow.py` now does, on a store built in a temporary
+directory (no server, no real contribution):
+
+| test | what it proves |
+|---|---|
+| `test_verified_export_reaches_the_training_set` | submit → approve → export → `merge_extra_sft.py --grow --grow-db` puts both rows into train/val as `grow-<id>` groups, with the version hashes recorded in the merge report |
+| `test_withdrawn_row_does_not_reach_training` | a contributor withdrawal after export removes the row from the next build |
+| `test_edited_export_is_refused_before_training` | one changed character in `sft.jsonl` makes the merge exit 1 before training starts |
+| `test_server_disagreeing_with_the_export_is_refused` | if the server's approval record (reviewer, consent, licence, version) no longer matches the export, the merge refuses the handover |
+
+So the only thing still missing is real data from the server: steps 1–3 need the owner, and
+the transfer needs the `GROW_EXPORT_KEY` secret. The code path that consumes it is proven.
+
 ## Principles kept
 
 - Only rows with explicit consent (`grow-consent-1`), confirmed licence and a named moderator's approval.
@@ -75,7 +91,8 @@ withdrawn after export (later manifests list earlier withdrawals too).
 
 | item | state |
 |---|---|
-| export code, consent, withdrawal, merge hook | done, tested (17 tests) |
+| export code, consent, withdrawal, merge hook | done, tested (21 tests) |
+| export → SFT build (`merge_extra_sft.py --grow`) | **verified end to end on a synthetic export** (2026-12-23, see below) |
 | server database / export location | **unknown: run step 1** |
 | approved items exported | unknown |
 | export → training transfer | not wired (needs step 1–3 output and the owner's secret) |
