@@ -228,6 +228,22 @@ Two conclusions, both about the model that is actually deployed:
   the ARM numbers next to `HGAI_ACT_Q8`, but **nothing is switched on here**: the A53 has a weaker
   core and shares it with the bots, so `deploy/pi/pi_bench.sh` on the Pi decides.
 
+### On the Raspberry Pi itself: integer decode did not help (2026-12-23)
+
+The ×2 above is a Neoverse core. On the Pi (`HG`, under-voltage throttling, website and bots on the
+same four A53 cores) the same switch was measured through the live socket, three fixed prompts in
+Raw mode with a 64-token budget, before and after adding `HGAI_ACT_Q8=1` to the service:
+
+| | prompt 1 | prompt 2 | prompt 3 | total |
+|---|---|---|---|---|
+| float activations | 2.4 s | 4.4 s | 4.9 s | 11.6 s |
+| integer activations | 8.1 s | 2.1 s | 6.6 s | 16.8 s |
+
+Wall time per prompt is not comparable one to one — each reply stops at its own token count and the
+cores are shared — but there is no sign of the ARM64 speed-up, so the flag was **removed again** and
+the service runs float activations. The A53 is the machine that decides, as this file already said;
+what the ARM64 runner proves is that the integer path is correct, not that it is faster everywhere.
+
 For the architecture choice, the 100M GQA candidates on the same runner, one thread:
 
 | 100M candidate, INT8 | decode float | decode integer | RSS peak | INT4 RSS peak |
