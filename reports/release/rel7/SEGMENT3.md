@@ -66,6 +66,24 @@ Context and repetition checks: 12 turns per mode, **0 context defects** for ever
 
 `raw_empty_replies == 0` passes everywhere. `training_leaks`, `int8_top1_agreement` and `independent_ai_review_min` stay `not_measured`: they are only measured for a candidate that clears the measured criteria first, and none does. The criteria themselves are unchanged from `RELEASE_CRITERIA.md`.
 
+## Arithmetic generalization at the end of the plan (run 51268574353, read-only)
+
+Final checkpoints, 635 items in five buckets, 8 languages. `final` is final-answer accuracy, `final+process` also requires the shown working to compute the asked operands, `working` is how often any working is shown at all.
+
+| bucket | n | C final / working | RS final / working | RSA final / working |
+|---|---|---|---|---|
+| seen (from the RSA working source) | 96 | 0.000 / 0.000 | 0.000 / 0.000 | 0.021 / 0.021 |
+| unseen, same range | 192 | 0.000 / 0.005 | 0.000 / 0.000 | 0.000 / 0.083 |
+| longer operands | 48 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.167 |
+| new phrasing | 48 | 0.000 / 0.021 | 0.000 / 0.042 | 0.000 / 0.146 |
+| source-screened | 251 | 0.000 / 0.008 | 0.000 / 0.008 | 0.000 / 0.124 |
+
+`final_and_process` is 0.000 everywhere except RSA's `seen` bucket (0.010, the single item). `steps_ok_when_working` is **0.0 in every bucket for every variant**: across the whole of REL-7, not one shown arithmetic step is correct.
+
+Two things are worth recording:
+- At 12,000 steps C and RS score 0.000 even on the 96 `seen` items, which they scored 0.000–0.010 on at step 5,801. The handful of earlier hits were recall or chance and did not survive; nothing was learned in their place.
+- RSA's `working` share did not grow with training either: 8.3% unseen and 16.7% longer at 12,000 steps, against the 7–17% range at step 8,402. It learned the format early and never improved on it.
+
 ## Answers to the two REL-7 questions
 
 **1. Does a longer SFT plan improve Raw?** No, not meaningfully. 12,000 steps instead of 5,000 moved Raw from 0.185 (deployed 100K C, rt1 runtime) to 0.211–0.212 — about +0.026 for 2.4× the tokens. The curve is flat from step ~9,000 onward and RS actually regressed. The remaining gap to Raw ≥ 0.80 is 0.588. No step budget at this LR floor closes it.

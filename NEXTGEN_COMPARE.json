@@ -1,0 +1,14 @@
+{
+  "purpose": "Next-generation direction comparison (reports/release/rel7/NEXTGEN_PLAN.md). REL-7 finished the 12,000-step SFT plan for C, RS and RSA on the step-100,000 pretraining checkpoint and every release criterion still failed by a wide margin (Raw 0.211-0.212 against >= 0.80; 0 of 192 unseen arithmetic items), so the plan's start condition is met. This compares three directions on the SAME text with the same training-text budget in UTF-8 bytes, scored in bits per byte on the same held-out text so that tokenizers of different sizes can be compared: (1) the current 26.45M/32K shape, (2) a 24K tokenizer with the saved embedding parameters re-allocated into depth, (3) a 100M GQA model. Research only: from-scratch small-budget proxies, nothing is released, deployed or approved, and the deployed 26.45M/32K line keeps its checkpoints, releases and tokenizer. A lower bpb ranks architectures; it does not prove release quality, and any winner still needs full pretraining, SFT and the unchanged release gate.",
+  "data_run": 49777148926,
+  "chars_per_lang": 3000000,
+  "val_chars_per_lang": 60000,
+  "new_vocab": 24000,
+  "train_bytes": 24000000,
+  "candidates": [
+    {"name": "v11-pi-26M", "data": "t32k"},
+    {"name": "ng-24k-384x10", "data": "t24k"},
+    {"name": "E-gqa7-896x10", "data": "t32k"}
+  ],
+  "train": {"batch": 8, "block": 512, "lr": 0.0006, "warmup": 100, "eval_every": 200, "eval_batches": 32, "max_minutes": 330}
+}
