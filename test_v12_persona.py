@@ -69,6 +69,19 @@ class ValidatorCompatibility(unittest.TestCase):
                            ("en", "Hi", "Hello 안녕 반가워 friend")]:
             self.assertTrue(check_reply(q, r, lang=lang, finish_reason="stop").reasons, r)
 
+    def test_stutter_separates_restarted_stems_from_neighbouring_words(self):
+        from hgai11.checks import repetition_reasons
+        restarted = ["산책하거나 산책하지 않았어.", "나비는 나비야 하고 불렀어.", "Gunsaw는 Gunsaw를 만들었어.",
+                     "The symbolic symploy is the symonth of the snack.",   # the 26M model's invented words
+                     "The typical typically known to be able to be less."]
+        ordinary = ["O que quer fazer agora?", "No sé lo que quiere decir.",   # que/quer, que/quiere
+                    "She was in office 1965 1967, by the record.",            # a year range, not a restart
+                    "def snack_num(nums): return num"]
+        for t in restarted:
+            self.assertIn("stutter", repetition_reasons(t), t)
+        for t in ordinary:
+            self.assertNotIn("stutter", repetition_reasons(t), t)
+
     def test_every_training_reply_passes(self):
         from hgai11.checks import FORM_DEFECTS, check_reply
         bad = []

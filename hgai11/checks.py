@@ -161,6 +161,7 @@ _STOPWORDS = {"the", "a", "is", "of", "and", "to", "de", "la", "el", "que", "y",
               "на", "meow", "miau", "мяу"}
 
 
+_HANGUL = re.compile(r"[\uac00-\ud7a3]")
 _CJK_CHAR = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
 _CJK_CLAUSE = re.compile(r"[，,、。；;！!？?：:\n]|所以|然后|而且|但是|でも|ので|から|けど")
 
@@ -207,7 +208,14 @@ def repetition_reasons(text: str) -> list[str]:
         if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
             out.append("stutter")
             break
-        if len(a) >= 2 and len(b) >= 2 and a != b and (a[:-1] == b[:-1] or a[:3] == b[:3]) and len(a[:-1]) >= 2:
+        # One stem said twice with a different ending ("산책하거나 산책하지", "symbolic symploy").
+        # Outside Korean a shared three-letter prefix is often two ordinary words ("o que quer",
+        # "lo que quiere") or a year range ("1965 1967"), so there the pair must be two content
+        # words of four letters or more.
+        if (len(a) >= 3 and len(b) >= 2 and a != b and (a[:-1] == b[:-1] or a[:3] == b[:3])
+                and (_HANGUL.search(a) or _HANGUL.search(b)
+                     or (min(len(a), len(b)) >= 4 and not (a.isdigit() and b.isdigit())
+                         and a.lower() not in _STOPWORDS and b.lower() not in _STOPWORDS))):
             out.append("stutter")
             break
     return out

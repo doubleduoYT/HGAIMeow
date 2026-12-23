@@ -67,10 +67,27 @@ class GeneratedSet(unittest.TestCase):
             if len(ns) == 2:
                 self.assertNotIn(frozenset(ns), banned, r["messages"][0]["content"])
 
-    def test_regenerates_identically(self):
-        rows, _ = A.build()
-        text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
-        self.assertEqual(text, self.path.read_text(encoding="utf-8"))
+    def test_file_is_the_artifact_that_was_trained_on(self):
+        """The file is frozen: REL-6, REL-7 and REL-8 all train on these exact bytes.
+
+        It cannot be compared against a fresh build any more. The generator rejects a candidate
+        when `checks.check_reply` finds a defect, so the seeded stream depends on the validator;
+        narrowing the stutter rule on 2026-12-23 (a pair of operands such as "587 581" is not a
+        restarted word) stopped 252 rejections and moved every later draw. Regeneration from the
+        current ruler is covered by `test_build_is_deterministic`, the file's content by the tests
+        above."""
+        import hashlib
+        stats = json.loads(self.path.with_suffix(".stats.json").read_text(encoding="utf-8"))
+        # read as text: a Windows checkout with core.autocrlf stores the same rows with CRLF
+        text = self.path.read_text(encoding="utf-8")
+        self.assertEqual(hashlib.sha256(text.encode("utf-8")).hexdigest(), stats["sha256"])
+        self.assertEqual(len(text.splitlines()), stats["rows"])
+
+    def test_build_is_deterministic(self):
+        a = A.build(per_lang=40, seed=7)[0]
+        b = A.build(per_lang=40, seed=7)[0]
+        self.assertEqual(a, b)
+        self.assertEqual(len(a), 40 * len(A.LANGS))
 
 
 class Process(unittest.TestCase):
