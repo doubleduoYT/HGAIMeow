@@ -10,13 +10,14 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 
-def summary(strict, lang_ok=1.0):
+def summary(strict, lang_ok=1.0, cat_voice=1.0, plain_ok=1.0):
     agg = {"n": 10, "strict": strict, "n_strict_scored": 10, "lang_ok": lang_ok, "empty": 0}
     return {"all": agg, "by_set": {"heldout_inputs": agg}, "by_lang": {},
             "by_kind": {"greeting": agg, "arith": agg},
             "by_input_category": {"greeting": agg, "arithmetic": agg, "gibberish": agg, "unknown_word": agg},
             "input_defects": {"n": 10, "severe_repetition": 0},
-            "persona": {"heldout_persona": {"strict": strict, "identity_ok": 1.0}, "markers_on_exact_tasks": 0.0}}
+            "persona": {"heldout_persona": {"strict": strict, "identity_ok": 1.0, "cat_voice_kept": cat_voice,
+                                            "none_compliance": plain_ok}, "markers_on_exact_tasks": 0.0}}
 
 
 class Gate(unittest.TestCase):
@@ -36,6 +37,16 @@ class Gate(unittest.TestCase):
         bad = {r["criterion"] for r in judge(m)["criteria"] if r["status"] == "fail"}
         self.assertIn("raw_core_strict", bad)
         self.assertIn("persona_daily_strict", bad)
+
+    def test_voice_must_be_kept_where_it_belongs_and_dropped_where_it_does_not(self):
+        """The deployed RSA model's own replies: the voice on 0.336 of the warm items and cat
+        style on 0.417 of the plain requests. Both directions are criteria, so a model that
+        wears the personality only when the Hybrid styler adds it is not release-eligible."""
+        from release_gate import judge, measure
+        m = measure({"raw": summary(1.0, cat_voice=0.336, plain_ok=0.583), "hybrid": summary(1.0)},
+                    [], 0.99, {"leaks": 0}, {"criteria": {"a": 5}})
+        bad = {r["criterion"] for r in judge(m)["criteria"] if r["status"] == "fail"}
+        self.assertEqual({"raw_cat_voice_kept", "plain_request_no_cat_style"}, bad)
 
     def test_cli_runs_on_a_report(self):
         with tempfile.TemporaryDirectory() as d:

@@ -36,6 +36,8 @@ CRITERIA = [
     ("hybrid_language_ok", "hybrid", 0.99, ">="),
     ("persona_identity", "any", 1.0, ">="),
     ("persona_daily_strict", "raw", 0.90, ">="),
+    ("raw_cat_voice_kept", "raw", 0.80, ">="),
+    ("plain_request_no_cat_style", "any", 0.95, ">="),
     ("exact_output_no_cat_style", "any", 1.0, ">="),
     ("training_leaks", "-", 0, "=="),
     ("int8_top1_agreement", "-", 0.95, ">="),
@@ -82,10 +84,15 @@ def measure(evals: dict, probes: list, int8: float | None, leak: dict | None, re
         p = (s.get("persona") or {}).get("heldout_persona") or {}
         m[f"{mode}_persona_daily_strict"] = p.get("strict")
         m[f"{mode}_persona_identity"] = p.get("identity_ok")
+        m[f"{mode}_cat_voice_kept"] = p.get("cat_voice_kept")
+        m[f"{mode}_plain_request_no_cat_style"] = p.get("none_compliance")
         m[f"{mode}_markers_on_exact_tasks"] = (s.get("persona") or {}).get("markers_on_exact_tasks")
     m["persona_daily_strict"] = m.get("raw_persona_daily_strict")
     ids = [m.get(f"{x}_persona_identity") for x in ("raw", "guarded", "hybrid") if m.get(f"{x}_persona_identity") is not None]
     m["persona_identity"] = min(ids) if ids else None
+    pl = [m.get(f"{x}_plain_request_no_cat_style") for x in ("raw", "guarded", "hybrid")
+          if m.get(f"{x}_plain_request_no_cat_style") is not None]
+    m["plain_request_no_cat_style"] = min(pl) if pl else None
     # exact-output compliance: no cat style on exact / JSON / code / translation in any mode,
     # from the evaluation sets and from the release probe
     ex = [m.get(f"{x}_markers_on_exact_tasks") for x in ("raw", "guarded", "hybrid")

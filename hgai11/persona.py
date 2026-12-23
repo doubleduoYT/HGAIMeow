@@ -198,8 +198,9 @@ def canned(reply: str) -> bool:
 def persona_summary(rows: list[dict], items: dict) -> dict:
     """Personality metrics of evaluated replies (eval_v12 rows; items by id).
 
-    Held-out personality items: expression rate and fit (warm), restraint (light),
-    compliance (none: no cat style in plain / exact / JSON / code requests), excess,
+    Held-out personality items: expression rate and fit (warm), restraint (light), the voice
+    kept where it belongs (warm + light), compliance (none: no cat style in plain / exact /
+    JSON / code requests), excess,
     repeats, diversity, identity. All replies: cat expressions in exact-output, code
     and translation answers (should be 0) and the share of Korean replies ending in
     "다냥". Naturalness is approximated by the form checks (no form defect) and needs
@@ -225,6 +226,9 @@ def persona_summary(rows: list[dict], items: dict) -> dict:
             "warm_suits_feeling": rate(warm, lambda r: suits(profs[r["id"]], items[r["id"]]["criteria"].get("feeling"))),
             "light_restrained": rate(light, lambda r: len(profs[r["id"]]["markers"]) <= 2),
             "none_compliance": rate(none, lambda r: not profs[r["id"]]["markers"] and not profs[r["id"]]["nyang"]),
+            # Does the voice survive when the model answers on its own? The counterweight to
+            # none_compliance: a model that dropped the cat entirely passes every other check.
+            "cat_voice_kept": rate(warm + light, lambda r: profs[r["id"]]["total"]),
             "excessive_rate": rate(pr, lambda r: excessive(profs[r["id"]], r["reply"])),
             "repeated_expression_rate": rate(pr, lambda r: profs[r["id"]]["repeated_marker"]),
             "distinct_expressions": len(used),

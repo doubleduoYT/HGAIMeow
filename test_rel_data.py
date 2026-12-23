@@ -55,5 +55,74 @@ class ReleaseSet(unittest.TestCase):
                     self.assertNotIn("냥", a["content"].replace("고양이", ""))
 
 
+class CatVoicePass(unittest.TestCase):
+    """merge_extra_sft --cat-voice: the voice on the conversational bulk, nowhere else.
+
+    The deployed model carries the cat voice on 14.7% of its own Raw replies because the mix
+    it was trained on carries it on 17-28%; the pass raises the conversational share so the
+    model speaks that way itself instead of only when the Hybrid styler puts it on.
+    """
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        sys.path.insert(0, str(ROOT / "scripts"))
+
+    @staticmethod
+    def row(category, reply, lang="ko", user="오늘 어땠어?", **kw):
+        return {"category": category, "lang": lang, "source": kw.pop("source", "hgaim-gen"),
+                "messages": [{"role": "user", "content": user}, {"role": "assistant", "content": reply}], **kw}
+
+    def test_only_conversational_generated_rows_are_restyled(self):
+        from merge_extra_sft import voice_eligible
+        self.assertTrue(voice_eligible(self.row("conversation", "좋았어.", checked="topic")))
+        self.assertTrue(voice_eligible(self.row("knowledge", "프랑스의 수도는 파리야.", checked="fact")))
+        # answers scored on their form: "수박, 키위냥." is a wrong list, "42냥" a wrong exact value
+        self.assertFalse(voice_eligible(self.row("instruction", "수박, 키위.", checked="list")))
+        self.assertFalse(voice_eligible(self.row("instruction", "42", checked="exact")))
+        self.assertFalse(voice_eligible(self.row("math", "7+5=12, 그래서 72야.", checked="arith")))
+        self.assertFalse(voice_eligible(self.row("translation", "Hello.", checked="translation", reply_lang="en")))
+        # the hand-written sets place their plain replies on purpose
+        self.assertFalse(voice_eligible(self.row("release", "푹 쉬고 또 와!", source="rel-release")))
+        self.assertFalse(voice_eligible(self.row("persona", "골골…", source="v12-persona", checked="persona")))
+        # the user asked for a plain or an exact answer
+        self.assertFalse(voice_eligible(self.row("conversation", "42", user="숫자로만 답해. 40+2는?", checked="topic")))
+        self.assertFalse(voice_eligible(self.row("conversation", "알겠어.", user="고양이 말투 말고 평범하게 말해줘", checked="topic")))
+
+    def test_restyle_keeps_the_reply_otherwise_unchanged(self):
+        import random
+        from merge_extra_sft import restyle
+        rows = [self.row("conversation", "프랑스의 수도는 파리야.", checked="topic"),
+                self.row("conversation", "The capital of France is Paris.", lang="en", user="And France?", checked="topic"),
+                self.row("conversation", "골골… 좋았어!", checked="topic"),          # already a cat: left alone
+                self.row("instruction", "수박, 키위.", checked="list")]
+        before = [r["messages"][1]["content"] for r in rows]
+        restyle(rows, 1.0, random.Random(1))
+        after = [r["messages"][1]["content"] for r in rows]
+        self.assertEqual(after[0], "프랑스의 수도는 파리야냥.")
+        self.assertEqual(after[1], "The capital of France is Paris, meow.")
+        self.assertEqual(after[2], before[2])
+        self.assertEqual(after[3], before[3])
+
+    def test_english_question_replies_can_carry_the_voice(self):
+        """Half of the English conversational replies end in a question; ", meow?" reads wrong,
+        so the word goes on the sentence before it, as the runtime's own fallback says it."""
+        from hgai11.gen.common import cat
+        self.assertEqual(cat("I'm not sure what you mean. Could you tell me a bit more?", "en"),
+                         "I'm not sure what you mean, meow. Could you tell me a bit more?")
+        self.assertEqual(cat("What would you like to talk about?", "en"),
+                         "What would you like to talk about?")          # only a question: stays plain
+
+    def test_share_rises_only_where_it_should(self):
+        import random
+        from merge_extra_sft import restyle, voice_share
+        rows = [self.row("conversation", f"좋았어, 오늘은 {i}번째 이야기야.", checked="topic") for i in range(50)]
+        rows += [self.row("instruction", f"{i}", checked="exact") for i in range(50)]
+        self.assertEqual(voice_share(rows)["conversational"], 0.0)
+        restyle(rows, 1.0, random.Random(3))
+        s = voice_share(rows)
+        self.assertEqual(s["conversational"], 1.0)
+        self.assertEqual(s["all"], 0.5)   # the exact answers are untouched
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,8 @@
    val.jsonl so validation loss covers them too. An N larger than the file repeats whole
    copies of it (reported as added_repeats), so a hand-written set of a few dozen
    dialogues is not lost in a mix of tens of thousands.
+5. --cat-voice RATE: the cat voice is put on that share of the conversational replies of
+   the generated bulk, so the model's own replies keep it (see restyle below).
 
 The selection is seeded and reported (counts per source and category, sha256 of the
 inputs), so a variant can be rebuilt exactly.
@@ -102,6 +104,84 @@ def hard_arith(a: str, op: str, b: str) -> bool:
     return False   # division answers are checked by the multiplication in the reply
 
 
+# Categories whose replies are ordinary conversation, where the cat voice belongs. The
+# hand-written sets are never restyled: rel-release, v12-persona, the emotion and multi-turn
+# sets place a plain reply on purpose (plain_session, the closing turn of emo_switch), and
+# that boundary is what they teach.
+VOICE_CATEGORIES = frozenset({"daily", "conversation", "multiturn", "knowledge", "identity",
+                              "uncertainty", "emotion", "instruction", "context"})
+HAND_WRITTEN = ("rel-", "v12-persona")
+# Answers scored on their form: an exact value, a list, a translation, code output, a
+# calculation. "수박, 키위, 복숭아냥." is a wrong list, so these are never restyled.
+FORMAT_CHECKED = frozenset({"exact", "list", "code_exec", "translation", "arith", "arith_first"})
+_FENCE = re.compile(r"```|^\s*[\d\s.,:+×÷=/-]+$")
+
+
+def voice_eligible(r) -> bool:
+    """Is this a row whose replies may carry the cat voice?"""
+    from hgai11.outputmode import exact_kind, plain_request
+    if r.get("category") not in VOICE_CATEGORIES or str(r.get("source", "")).startswith(HAND_WRITTEN):
+        return False
+    if r.get("checked") in FORMAT_CHECKED or r.get("reply_lang"):
+        return False
+    for m in r["messages"]:
+        if m["role"] == "user" and (exact_kind(m["content"]) or plain_request(m["content"]) is not None):
+            return False   # the user asked for a plain or exact answer; the style would be a defect
+    return True
+
+
+def restyle(rows, rate: float, rng) -> int:
+    """Put the cat voice on `rate` of the eligible replies, in place; return how many changed.
+
+    The model reproduces the share of its training data: trained on a mix carrying the voice
+    on 17-28% of replies, the RSA model carried it on 14.7% of its own (reports/release/rel9).
+    A reply that already speaks like a cat is left alone (common.cat is idempotent) and one
+    that would end up overdone (persona.excessive) is reverted, so the style never piles up.
+    """
+    from hgai11.gen.common import cat
+    from hgai11.persona import excessive, profile
+    changed = 0
+    for r in rows:
+        if not voice_eligible(r):
+            continue
+        lang = r.get("lang", "ko")
+        for m in r["messages"]:
+            if m["role"] != "assistant" or _FENCE.search(m["content"]) or rng.random() >= rate:
+                continue
+            p = profile(m["content"], lang)
+            if p["total"]:
+                continue
+            new = cat(m["content"], lang)
+            if new != m["content"] and not excessive(profile(new, lang), new):
+                m["content"] = new
+                changed += 1
+    return changed
+
+
+def voice_share(rows) -> dict:
+    """Share of assistant replies carrying the cat voice: over every reply, over the
+    conversational replies alone (the share the model learns to speak with), per language."""
+    from hgai11.persona import profile
+    by, elig = {}, [0, 0]
+    for r in rows:
+        lang = r.get("lang", "ko")
+        ok = voice_eligible(r)
+        for m in r["messages"]:
+            if m["role"] != "assistant":
+                continue
+            voiced = bool(profile(m["content"], lang)["total"])
+            d = by.setdefault(lang, [0, 0])
+            d[0] += 1
+            d[1] += voiced
+            if ok:
+                elig[0] += 1
+                elig[1] += voiced
+    tot = [sum(v[0] for v in by.values()), sum(v[1] for v in by.values())]
+    return {"all": round(tot[1] / tot[0], 4) if tot[0] else None,
+            "conversational": round(elig[1] / elig[0], 4) if elig[0] else None,
+            "by_lang": {k: round(v[1] / v[0], 4) for k, v in sorted(by.items())}}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-dir", required=True)
@@ -113,6 +193,8 @@ def main(argv=None):
     ap.add_argument("--drop-foreign-identity", action="store_true")
     ap.add_argument("--drop-direct-arith", action="store_true",
                     help="drop rows answering a carry/borrow/multi-digit calculation in one step (no working)")
+    ap.add_argument("--cat-voice", type=float, default=None,
+                    help="share of the eligible conversational replies that carry the cat voice")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
@@ -190,6 +272,11 @@ def main(argv=None):
             rep["dropped"]["train:math_downsample"] = len(math) - cap
             math = math[:cap]
         sets["train"] = other + math
+    if a.cat_voice is not None:
+        before = voice_share(sets["train"])
+        changed = sum(restyle(rows, a.cat_voice, rng) for rows in sets.values())
+        rep["cat_voice"] = {"rate": a.cat_voice, "replies_restyled": changed,
+                            "before": before, "after": voice_share(sets["train"])}
     rng.shuffle(sets["train"])
     for name, rows in sets.items():
         write(d / f"{name}.jsonl", rows)
