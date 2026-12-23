@@ -1,30 +1,28 @@
 {
-  "purpose": "REL-7 (reports/release/REL4_RESULTS.md, REL6_ARITH.md). REL-4 found every variant under-trained: validation loss still falling at step 5000 (best = last) with the LR already at 2e-5, about 1.8M tokens seen. REL-7 asks two questions on the same step-100,000 pretraining checkpoint: (1) does a longer SFT plan (12,000 steps, same peak LR, about 2.4x the tokens) improve Raw on the same data (C, RS)? (2) does arithmetic with the working shown, without one-step multi-digit answers, make Raw arithmetic learnable (RSA = RS + arith_steps + --drop-direct-arith)? 12,000 steps do not fit one job: this run stops at the time budget and is evaluated as an intermediate point, then a second commit with sft_resume_run continues the same plan. Research only: nothing is released, approved or deployed; the deployed 100K C model stays.",
+  "purpose": "REL-8 (prepared, not started). Two questions, one shared control. RSAE: does adding the hand-written persona data the project has never trained on - data/sft_rel/emotion_20261221.jsonl (103 four-turn situational dialogues) and data/sft_rel/persona_multi_20261223.jsonl (40 six-turn dialogues for context carry and topic changes) - move Raw persona, context and the cat-style-where-it-does-not-belong failures? RSAEV: the same mix with the cat voice put on 85% of the conversational replies of the generated bulk (--cat-voice; reports/release/rel8/STYLE_RETENTION.md), which asks whether the model keeps the voice in its own replies instead of only wearing it when the Hybrid styler puts it on afterwards. The step count, the LR and the pretraining checkpoint are identical to REL-7 RSA, so RSA at SFT step 12,000 (run 50751981313) is the control for RSAE and RSAE is the control for RSAEV; neither has to be trained again. Research only: nothing is released, approved or deployed.",
   "pretrain_run": 50320693420,
   "pretrain_artifact": "auto-pretrain-1",
   "data_run": 49777148926,
   "sft_data_run": 50010274852,
   "sft_steps": 12000,
-  "sft_resume_run": 50751981313,
   "sft_lr": 0.0002,
   "sft_eval_batches": 32,
   "variants": {
-    "C": {
-      "note": "control: the deployed C mix, longer plan",
-      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl"]
-    },
-    "RS": {
-      "note": "REL-4 RS mix, longer plan",
-      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
-                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
-                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--math-share", "0.15", "--drop-foreign-identity"]
-    },
-    "RSA": {
-      "note": "RS + arithmetic with the working shown; one-step answers to carry/borrow/multi-digit calculations dropped",
+    "RSAE": {
+      "note": "REL-7 RSA mix plus the emotion and multi-turn persona sets, repeated so a few dozen hand-written dialogues are not 0.5% of the mix",
       "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
                 "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
                 "--add", "data/sft_v12/state_20261218.jsonl:6000", "--add", "data/sft_rel/arith_steps_20261221.jsonl",
+                "--add", "data/sft_rel/emotion_20261221.jsonl:500", "--add", "data/sft_rel/persona_multi_20261223.jsonl:400",
                 "--math-share", "0.15", "--drop-foreign-identity", "--drop-direct-arith"]
+    },
+    "RSAEV": {
+      "note": "RSAE with the cat voice kept: the same mix, the same seed, plus --cat-voice 0.85. Only the conversational replies of the generated bulk are restyled; the hand-written sets (rel-*, v12-persona) are left alone because their plain replies are the boundary they teach, and answers scored on their form (exact, list, translation, code, arithmetic) are never touched.",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--add", "data/sft_rel/arith_steps_20261221.jsonl",
+                "--add", "data/sft_rel/emotion_20261221.jsonl:500", "--add", "data/sft_rel/persona_multi_20261223.jsonl:400",
+                "--math-share", "0.15", "--drop-foreign-identity", "--drop-direct-arith", "--cat-voice", "0.85"]
     }
   },
   "sft_init": "last",
