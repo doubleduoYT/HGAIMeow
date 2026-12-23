@@ -10,6 +10,8 @@ on:
   push:
     branches: [ccr-f27b1a57-lk8ug6]
     paths: ['NEXTGEN_COMPARE.json']
+  # Re-run the committed config unchanged, after a fix to this workflow.
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -70,6 +72,7 @@ jobs:
       - name: Same text, two tokenizers
         run: |
           set -euo pipefail
+          mkdir -p ng   # tee opens ng/stdout.json before the script creates the directory
           python scripts/nextgen_data.py --data work/build --out ng --chars-per-lang "${{ needs.config.outputs.chars }}" \
             --val-chars-per-lang "${{ needs.config.outputs.val_chars }}" --vocab "${{ needs.config.outputs.vocab }}" | tee ng/stdout.json
           python -c "import json; r=json.load(open('ng/nextgen_data.json')); print(json.dumps(r, ensure_ascii=False, indent=1))" | tee -a "$GITHUB_STEP_SUMMARY"
