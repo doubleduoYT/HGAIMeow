@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-100k-rsa-experimental-50751981313-rt1",
-  "previous_release": "v11-pi-ml-100k-c-experimental-50320693420-rt2",
+  "tag": "v11-pi-ml-100k-rsa-experimental-50751981313-rt2",
+  "previous_release": "v11-pi-ml-100k-rsa-experimental-50751981313-rt1",
   "channel": "experimental",
   "model": {
     "run_id": 50751981313,
@@ -15,5 +15,5 @@
     "profile": "pi-ml"
   },
   "authorization_file": "reports/v11/experimental/50751981313-RSA-owner-authorization.json",
-  "note": "REL-7 RSA 12K SFT experimental release. Best and Last INT8 weights are byte-identical. Not production-approved."
+  "note": "REL-7 RSA 12K SFT experimental release, runtime revision 2: identical model bytes to rt1, repackaged with the pointer-driven updater so the Pi can follow an authorized lineage change. Not production-approved."
 }
