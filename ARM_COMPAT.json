@@ -1,10 +1,16 @@
 {
-  "purpose": "ARM64 (native Arm runner) and ARMv7 (QEMU) compatibility of the numpy runtime with int8 and int4 files; 100M GQA candidates with random weights (memory/speed) and the deployed 25k model (quantization quality). Not Raspberry Pi validation.",
+  "purpose": "ARM64 (native Arm runner) and ARMv7 (QEMU) compatibility of the numpy runtime with int8 and int4 files; 100M GQA candidates with random weights (memory/speed) and the authorized trained model named in trained_model (quantization quality). Not Raspberry Pi validation.",
   "candidates": [
     "B-gqa3-768x12",
     "C-gqa5-640x16",
     "E-gqa7-896x10"
   ],
-  "rev": 3,
-  "rev_note": "adds integer decode combined with 2-4 decode threads (pi_bench.sh on the 25k model, 4-row integer kernel) and the 100M candidates with both options"
+  "trained_model": {
+    "label": "rel7-rsa-100k-sft12k",
+    "run": 50751981313,
+    "artifact": "ablation-RSA-unapproved",
+    "int8_sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870"
+  },
+  "rev": 4,
+  "rev_note": "measures the REL-7 RSA model (run 50751981313, SFT step 12,000) instead of the 25k one: it is what the Pi now runs as v11-pi-ml-100k-rsa-experimental-50751981313-rt2. Which checkpoint is measured is read from trained_model, so the workflow follows the authorized model."
 }
