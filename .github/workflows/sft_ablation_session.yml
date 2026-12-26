@@ -1,0 +1,231 @@
+name: HGAIM SFT ablation session (reusable; one variant, one session)
+# Called by sft_ablation_v12.yml. One session trains for two halves of at most 140 minutes and saves the
+# checkpoint after each (model, optimizer, step, RNG, LR plan, best and step snapshots), so a lost runner
+# costs one half at most. The next session continues from the newest one. Publishes and deploys nothing.
+on:
+  workflow_call:
+    inputs:
+      c: {type: string, required: true}
+      variant: {type: string, required: true}
+      session: {type: number, required: true}
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+  C: ${{ inputs.c }}
+jobs:
+  sft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this variant already trained in this run?
+        id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if scripts/fetch_sft_checkpoint.sh "$GITHUB_RUN_ID" "${{ inputs.variant }}" prior &&
+             jq -e '."hgai11_sft.last.pt".complete' prior/reports/sft_progress.json; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -rf prior
+      - uses: actions/setup-python@v5
+        if: steps.before.outputs.complete != 'true'
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        if: steps.before.outputs.complete != 'true'
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32 training"
+          python -m pip install sentencepiece protobuf numpy
+      - uses: actions/download-artifact@v4
+        if: steps.before.outputs.complete != 'true'
+        with:
+          name: ablation-generated-sft
+          path: gen
+      - uses: actions/download-artifact@v4
+        if: steps.before.outputs.complete != 'true'
+        with:
+          name: ml-training-data
+          path: work
+          run-id: ${{ fromJSON(inputs.c).data_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: steps.before.outputs.complete != 'true'
+        with:
+          name: ml-sft-data
+          path: sftdata
+          run-id: ${{ fromJSON(inputs.c).sft_data_run }}
+          github-token: ${{ github.token }}
+      - name: Pretraining checkpoint and the SFT-only data build
+        if: steps.before.outputs.complete != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
+          mkdir -p work/checkpoints work/reports got
+          NAME="$(c pretrain_artifact)"
+          if [ "${NAME#latest:}" != "$NAME" ]; then   # newest <prefix>-<n> artifact of that run
+            P="${NAME#latest:}"
+            NAME=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$(c pretrain_run)/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false) | .name
+              | select(test(\"^$P-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty")
+          fi
+          test -n "$NAME"
+          echo "pretraining checkpoint: run $(c pretrain_run) artifact $NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$NAME" -D got
+          cp -a got/. work/
+          rm -rf work/build/sft; mkdir -p work/build/sft; cp -a sftdata/build/sft/. work/build/sft/
+          if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
+          cp gen/data/sft_v12/*.jsonl data/sft_v12/
+          cp -a gen/work/reports/. work/reports/
+          ls -la work/checkpoints work/build/sft
+      - name: Continue from the newest saved checkpoint of this variant (this run, else config "sft_resume_run")
+        if: steps.before.outputs.complete != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$GITHUB_RUN_ID
+          if ! scripts/fetch_sft_checkpoint.sh "$RUN" "${{ inputs.variant }}" resume; then
+            RUN=$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_resume_run', ''))")
+            if [ -z "$RUN" ]; then echo "new SFT"; exit 0; fi
+            scripts/fetch_sft_checkpoint.sh "$RUN" "${{ inputs.variant }}" resume   # a named source must exist
+          fi
+          cp resume/checkpoints/hgai11_sft*.pt work/checkpoints/
+          cp resume/reports/sft_log.jsonl work/reports/sft_log.jsonl
+          python - "$RUN" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, sys, torch
+          c = json.loads(os.environ["C"])
+          k = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
+          print(json.dumps({"resume_from_run": sys.argv[1], "step": int(k["step"]), "total_steps": k.get("total_steps"), "best_val": k.get("best_val")}))
+          # Never pass a completed plan to --resume (it would extend the plan).
+          assert int(k.get("total_steps", 0)) == int(c["sft_steps"]), (k.get("total_steps"), c["sft_steps"])
+          assert 0 < int(k["step"]) <= int(k["total_steps"])
+          assert k["mode"] == "sft" and "optimizer" in k and "np_rng" in k
+          with open("work/reports/sft_log.jsonl") as log:
+              rows = [json.loads(line) for line in log if line.strip()]
+          # equal after a planned stop; a crashed half leaves a checkpoint newer than its last logged evaluation
+          assert rows[-1]["step"] <= k["step"], "log is ahead of the checkpoint"
+          if k["step"] == k["total_steps"]:
+              open("resume/complete", "w").close()
+          PY
+      - name: Variant ${{ inputs.variant }} SFT set (evaluation-overlap filter on every row, then fatal leak audit)
+        if: steps.before.outputs.complete != 'true'
+        run: |
+          set -euo pipefail
+          mapfile -t ARGS < <(python -c "import json,os; print('\\n'.join(json.loads(os.environ['C'])['variants']['${{ inputs.variant }}']['merge']))")
+          python scripts/merge_extra_sft.py --sft-dir work/build/sft "${ARGS[@]}" --out work/reports/variant_merge.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/leak_audit.py --sft work/build/sft --out work/reports/leak_audit_sft_final.json
+      - name: Data record (external sets included), languages, vocabulary and leaks
+        if: steps.before.outputs.complete != 'true'
+        run: |
+          INIT=$(python -c "import json,os; print('work/checkpoints/hgai11_pretrain' + ('.last' if json.loads(os.environ['C']).get('sft_init') == 'last' else '') + '.pt')")
+          python scripts/sft_data_report.py --sft work/build/sft --merge work/reports/variant_merge.json --leaks work/reports/leak_audit_sft_final.json \
+            --checkpoint "$INIT" --steps "${{ fromJSON(inputs.c).sft_steps }}" --out work/reports/data_report.json
+      - name: SFT, first half of the session (same settings for every variant)
+        if: steps.before.outputs.complete != 'true'
+        env:
+          STEPS: ${{ fromJSON(inputs.c).sft_steps }}
+          LR: ${{ fromJSON(inputs.c).sft_lr }}
+          EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
+          CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
+          INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}
+        run: |
+          set -euo pipefail
+          INIT=work/checkpoints/hgai11_pretrain.pt
+          if [ "$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_init', 'best'))")" = last ]; then
+            INIT=work/checkpoints/hgai11_pretrain.last.pt
+          fi
+          python - "$INIT" "$(python -c "import json,os; print(json.loads(os.environ['C']).get('require_step', 0))")" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys, torch
+          c = torch.load(sys.argv[1], map_location="cpu", weights_only=False, mmap=True)
+          print(json.dumps({"sft_init": sys.argv[1], "step": int(c["step"]), "best_val": c.get("best_val"), "last_val": c.get("last_val")}))
+          if int(c["step"]) < int(sys.argv[2]):
+              sys.exit(f"pretraining checkpoint at step {c['step']} < required {sys.argv[2]}")
+          PY
+          if [ -d resume ]; then
+            python - <<'PY'
+          import json
+          before, after = [json.load(open(d + "/reports/variant_merge.json")) for d in ("resume", "work")]
+          for key in ("inputs_sha256", "train_rows", "val_rows", "by_source", "by_category", "dropped", "added"):
+              assert before[key] == after[key], f"resume data mismatch: {key}"
+          # runs before 2026-12-26 have no "mix": resuming one needs --legacy-mix in its merge args
+          assert before.get("mix") == after.get("mix"), "resume data mismatch: mix"
+          PY
+          fi
+          if [ ! -f resume/complete ]; then
+            scripts/run_sft_half.sh
+          fi
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, torch
+          out = {}
+          # Best is an inference snapshot. Only Last stores the optimizer and target.
+          for k in ("hgai11_sft.last.pt", "hgai11_sft.pt"):
+              c = torch.load("work/checkpoints/" + k, map_location="cpu", weights_only=False, mmap=True)
+              out[k] = {x: c.get(x) for x in ("step", "total_steps", "best_val")}
+              target = int(out["hgai11_sft.last.pt"]["total_steps"])
+              out[k]["total_steps"] = target
+              out[k]["complete"] = c["step"] >= target
+          open("work/reports/sft_progress.json", "w").write(json.dumps(out, indent=2))
+          print(json.dumps(out))
+          PY
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.before.outputs.complete != 'true' && !cancelled() && hashFiles('work/checkpoints/hgai11_sft.last.pt') != '' }}
+        with:
+          name: ablation-${{ inputs.variant }}-s${{ inputs.session }}a-unapproved
+          path: |
+            work/checkpoints/hgai11_sft*.pt
+            work/checkpoints/hgai11_int8*.npz
+            work/build/hgai11_spm.model
+            work/reports/
+          overwrite: true   # a re-run of this job saves under the same name
+          retention-days: 30
+      - name: SFT, second half of the session
+        if: steps.before.outputs.complete != 'true'
+        id: half2
+        env:
+          STEPS: ${{ fromJSON(inputs.c).sft_steps }}
+          LR: ${{ fromJSON(inputs.c).sft_lr }}
+          EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
+          CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
+          INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}
+        run: |
+          set -euo pipefail
+          if python -c "import json,sys; sys.exit(not json.load(open('work/reports/sft_progress.json'))['hgai11_sft.last.pt']['complete'])"; then
+            echo "SFT plan complete"; exit 0
+          fi
+          echo "trained=true" >> "$GITHUB_OUTPUT"
+          scripts/run_sft_half.sh
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, torch
+          out = {}
+          # Best is an inference snapshot. Only Last stores the optimizer and target.
+          for k in ("hgai11_sft.last.pt", "hgai11_sft.pt"):
+              c = torch.load("work/checkpoints/" + k, map_location="cpu", weights_only=False, mmap=True)
+              out[k] = {x: c.get(x) for x in ("step", "total_steps", "best_val")}
+              target = int(out["hgai11_sft.last.pt"]["total_steps"])
+              out[k]["total_steps"] = target
+              out[k]["complete"] = c["step"] >= target
+          open("work/reports/sft_progress.json", "w").write(json.dumps(out, indent=2))
+          print(json.dumps(out))
+          PY
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
+          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.before.outputs.complete != 'true' && !cancelled() && steps.half2.outputs.trained == 'true' && hashFiles('work/checkpoints/hgai11_sft.last.pt') != '' }}
+        with:
+          name: ablation-${{ inputs.variant }}-s${{ inputs.session }}b-unapproved
+          path: |
+            work/checkpoints/hgai11_sft*.pt
+            work/checkpoints/hgai11_int8*.npz
+            work/build/hgai11_spm.model
+            work/reports/
+          overwrite: true   # a re-run of this job saves under the same name
+          retention-days: 30

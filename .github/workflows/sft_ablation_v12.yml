@@ -8,7 +8,8 @@ name: HGAIM SFT ablation A/B/C/D (input understanding, hallucination, conversati
 # from the newest pretraining checkpoint (.last.pt) instead of the lowest-validation-loss one,
 # and "require_step" refuses a checkpoint below that pretraining step. "sft_resume_run": <run id>
 # continues each variant's unfinished SFT (same plan, same seeded data) from that run's
-# ablation-<variant>-unapproved artifact, for SFT plans longer than one job's time budget.
+# ablation-<variant>-unapproved artifact. A plan longer than one job continues by itself: up to six
+# sessions per variant (sft_ablation_session.yml), each resuming the newest checkpoint of this run.
 on:
   push:
     paths: ['SFT_ABLATION.json']
@@ -91,152 +92,109 @@ jobs:
             work/reports/
           retention-days: 30
 
-  sft:
+  sft1:
     needs: [config, data]
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
-    env:
-      C: ${{ needs.config.outputs.c }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 1
+
+  sft2:
+    needs: [config, data, sft1]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.data.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 2
+
+  sft3:
+    needs: [config, data, sft2]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.data.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 3
+
+  sft4:
+    needs: [config, data, sft3]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.data.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 4
+
+  sft5:
+    needs: [config, data, sft4]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.data.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 5
+
+  sft6:
+    needs: [config, data, sft5]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.data.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+    uses: ./.github/workflows/sft_ablation_session.yml
+    with:
+      c: ${{ needs.config.outputs.c }}
+      variant: ${{ matrix.variant }}
+      session: 6
+
+  sft:   # the final copy of each variant, under the name every other tool reads
+    needs: [config, sft6]
+    if: ${{ !cancelled() && needs.config.result == 'success' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install CPU dependencies
-        run: |
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          lscpu | grep -E "Model name|^CPU\(s\)" ; grep -o -m1 -E "amx_bf16|avx512_bf16" /proc/cpuinfo || echo "no native bf16: fp32 training"
-          python -m pip install sentencepiece protobuf numpy
-      - uses: actions/download-artifact@v4
-        with:
-          name: ablation-generated-sft
-          path: gen
-      - uses: actions/download-artifact@v4
-        with:
-          name: ml-training-data
-          path: work
-          run-id: ${{ fromJSON(needs.config.outputs.c).data_run }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ml-sft-data
-          path: sftdata
-          run-id: ${{ fromJSON(needs.config.outputs.c).sft_data_run }}
-          github-token: ${{ github.token }}
-      - name: Pretraining checkpoint and the SFT-only data build
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
-          mkdir -p work/checkpoints work/reports got
-          NAME="$(c pretrain_artifact)"
-          if [ "${NAME#latest:}" != "$NAME" ]; then   # newest <prefix>-<n> artifact of that run
-            P="${NAME#latest:}"
-            NAME=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$(c pretrain_run)/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired == false) | .name
-              | select(test(\"^$P-[0-9]+\$\"))] | sort_by(split(\"-\") | last | tonumber) | last // empty")
-          fi
-          test -n "$NAME"
-          echo "pretraining checkpoint: run $(c pretrain_run) artifact $NAME" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$NAME" -D got
-          cp -a got/. work/
-          rm -rf work/build/sft; mkdir -p work/build/sft; cp -a sftdata/build/sft/. work/build/sft/
-          if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
-          cp gen/data/sft_v12/*.jsonl data/sft_v12/
-          cp -a gen/work/reports/. work/reports/
-          ls -la work/checkpoints work/build/sft
-      - name: Continue an unfinished SFT of the same variant (config "sft_resume_run")
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          RUN=$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_resume_run', ''))")
-          if [ -z "$RUN" ]; then echo "new SFT"; exit 0; fi
-          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "ablation-${{ matrix.variant }}-unapproved" -D resume
-          cp resume/checkpoints/hgai11_sft.pt resume/checkpoints/hgai11_sft.last.pt work/checkpoints/
-          test -s resume/reports/sft_log.jsonl
-          cp resume/reports/sft_log.jsonl work/reports/sft_log.jsonl
-          python - "$RUN" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, os, sys, torch
-          c = json.loads(os.environ["C"])
-          k = torch.load("work/checkpoints/hgai11_sft.last.pt", map_location="cpu", weights_only=False, mmap=True)
-          print(json.dumps({"resume_from_run": sys.argv[1], "step": int(k["step"]), "total_steps": k.get("total_steps"), "best_val": k.get("best_val")}))
-          # Never pass a completed plan to --resume (it would extend the plan).
-          assert int(k.get("total_steps", 0)) == int(c["sft_steps"]), (k.get("total_steps"), c["sft_steps"])
-          assert 0 < int(k["step"]) <= int(k["total_steps"])
-          assert k["mode"] == "sft" and "optimizer" in k and "np_rng" in k
-          with open("work/reports/sft_log.jsonl") as log:
-              rows = [json.loads(line) for line in log if line.strip()]
-          assert rows[-1]["step"] == k["step"], "last checkpoint/log mismatch"
-          if k["step"] == k["total_steps"]:
-              open("resume/complete", "w").close()
-          PY
-      - name: Variant ${{ matrix.variant }} SFT set (evaluation-overlap filter on every row, then fatal leak audit)
-        run: |
-          set -euo pipefail
-          mapfile -t ARGS < <(python -c "import json,os; print('\\n'.join(json.loads(os.environ['C'])['variants']['${{ matrix.variant }}']['merge']))")
-          python scripts/merge_extra_sft.py --sft-dir work/build/sft "${ARGS[@]}" --out work/reports/variant_merge.json | tee -a "$GITHUB_STEP_SUMMARY"
-          python scripts/leak_audit.py --sft work/build/sft --out work/reports/leak_audit_sft_final.json
-      - name: SFT (same settings for every variant)
-        run: |
-          c() { python -c "import json,os; print(json.loads(os.environ['C'])['$1'])"; }
-          INIT=work/checkpoints/hgai11_pretrain.pt
-          if [ "$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_init', 'best'))")" = last ]; then
-            INIT=work/checkpoints/hgai11_pretrain.last.pt
-          fi
-          python - "$INIT" "$(python -c "import json,os; print(json.loads(os.environ['C']).get('require_step', 0))")" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, sys, torch
-          c = torch.load(sys.argv[1], map_location="cpu", weights_only=False, mmap=True)
-          print(json.dumps({"sft_init": sys.argv[1], "step": int(c["step"]), "best_val": c.get("best_val"), "last_val": c.get("last_val")}))
-          if int(c["step"]) < int(sys.argv[2]):
-              sys.exit(f"pretraining checkpoint at step {c['step']} < required {sys.argv[2]}")
-          PY
-          if [ -d resume ]; then
-            python - <<'PY'
-          import json
-          before, after = [json.load(open(d + "/reports/variant_merge.json")) for d in ("resume", "work")]
-          for key in ("inputs_sha256", "train_rows", "val_rows", "by_source", "by_category", "dropped", "added"):
-              assert before[key] == after[key], f"resume data mismatch: {key}"
-          # runs before 2026-12-26 have no "mix": resuming one needs --legacy-mix in its merge args
-          assert before.get("mix") == after.get("mix"), "resume data mismatch: mix"
-          PY
-          fi
-          if [ ! -f resume/complete ]; then
-            python run_hgai11.py sft --profile pi-ml --data work/build/sft --init "$INIT" --out work/checkpoints/hgai11_sft.pt --log work/reports/sft_log.jsonl --resume --steps "$(c sft_steps)" --lr "$(c sft_lr)" --batch-size 8 --threads 4 --warmup 100 --eval-every 200 --eval-batches "$(c sft_eval_batches)" --max-epochs 6 --max-minutes 285 --save-every-minutes 5 --cpu-amp auto
-          fi
-          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, torch
-          out = {}
-          # Best is an inference snapshot. Only Last stores the optimizer and target.
-          for k in ("hgai11_sft.last.pt", "hgai11_sft.pt"):
-              c = torch.load("work/checkpoints/" + k, map_location="cpu", weights_only=False, mmap=True)
-              out[k] = {x: c.get(x) for x in ("step", "total_steps", "best_val")}
-              target = int(out["hgai11_sft.last.pt"]["total_steps"])
-              out[k]["total_steps"] = target
-              out[k]["complete"] = c["step"] >= target
-          open("work/reports/sft_progress.json", "w").write(json.dumps(out, indent=2))
-          print(json.dumps(out))
-          PY
-          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
-          python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+          scripts/fetch_sft_checkpoint.sh "$GITHUB_RUN_ID" "${{ matrix.variant }}" final | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -c . final/reports/sft_progress.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: ablation-${{ matrix.variant }}-unapproved
-          path: |
-            work/checkpoints/hgai11_sft*.pt
-            work/checkpoints/hgai11_int8*.npz
-            work/build/hgai11_spm.model
-            work/reports/
-          retention-days: 30
+          path: final/
+          overwrite: true
+          retention-days: 90
 
   evaluate:
     needs: [config, sft]
-    if: always() && needs.config.result == 'success'
+    if: ${{ !cancelled() && needs.config.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -268,6 +226,8 @@ jobs:
           # release diagnostic probe (reports/release/DIAGNOSIS.md): defect flags and every reply, kept as generated
           python scripts/release_probe.py --checkpoint "$N" --modes ${{ matrix.mode }} --out out/probe.json || true
           python scripts/print_probe.py out/probe.json || true
+          # 냥체 and its naturalness, plain requests, context, HGSoft / HGAI / HGAIM / DoubDu relations
+          if [ "${{ matrix.mode }}" != guarded ]; then python scripts/eval_rel9.py --checkpoint "$N" --modes ${{ matrix.mode }} --out out/rel9.json; fi
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
           r = json.load(open("out/eval.json"))
@@ -305,31 +265,38 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install sentencepiece protobuf numpy
-      - name: Reuse the original 25k reference on resume
+      - name: Reuse the original reference on resume
         if: fromJSON(needs.config.outputs.c).sft_resume_run
         uses: actions/download-artifact@v4
         with:
-          name: ablation-eval-base25k-deployed-${{ matrix.mode }}
+          name: ablation-eval-${{ fromJSON(needs.config.outputs.c).baseline.name || 'base25k' }}-deployed-${{ matrix.mode }}
           path: out
           run-id: ${{ fromJSON(needs.config.outputs.c).sft_resume_run }}
           github-token: ${{ github.token }}
-      - name: Deployed 25k model on the same sets and runners
+      - name: Reference model (config "baseline", the deployed one; default 25k) on the same sets and runners
         if: ${{ !fromJSON(needs.config.outputs.c).sft_resume_run }}
         env:
           GH_TOKEN: ${{ github.token }}
+          B: ${{ toJSON(fromJSON(needs.config.outputs.c).baseline) }}
         run: |
           set -euo pipefail
           python run_hgai11.py build-kernel || true
-          mkdir -p out b25 b50
-          gh run download 49477336808 -R "$GITHUB_REPOSITORY" -n ml-continue-candidate-unapproved -D b25
-          echo "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af  b25/checkpoints/hgai11_int8.npz" | sha256sum -c -
-          cp b25/build/hgai11_spm.model b25/checkpoints/ 2>/dev/null || true
-          python scripts/eval_v12.py --checkpoint b25/checkpoints/hgai11_int8.npz --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label "25k deployed" --out out/eval.json
-          if [ "${{ matrix.mode }}" = raw ]; then python scripts/repro_session_v12.py --int8 b25/checkpoints/hgai11_int8.npz --seeds 2 --out out/context.json | tail -5; fi
+          if [ "$B" = null ] || [ -z "$B" ]; then
+            B='{"run": 49477336808, "artifact": "ml-continue-candidate-unapproved", "label": "25k deployed", "sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af"}'
+          fi
+          mkdir -p out
+          gh run download "$(jq -r .run <<< "$B")" -R "$GITHUB_REPOSITORY" -n "$(jq -r .artifact <<< "$B")" -D ref
+          N=$(sha256sum ref/checkpoints/*.npz | awk -v s="$(jq -r .sha256 <<< "$B")" '$1 == s {print $2}' | head -1)
+          test -n "$N"   # exactly the bytes named in the config
+          cp ref/build/hgai11_spm.model ref/checkpoints/ 2>/dev/null || true
+          python scripts/eval_v12.py --checkpoint "$N" --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label "$(jq -r .label <<< "$B")" --out out/eval.json
+          python scripts/release_probe.py --checkpoint "$N" --modes ${{ matrix.mode }} --out out/probe.json
+          if [ "${{ matrix.mode }}" != guarded ]; then python scripts/eval_rel9.py --checkpoint "$N" --modes ${{ matrix.mode }} --out out/rel9.json; fi
+          if [ "${{ matrix.mode }}" = raw ]; then python scripts/repro_session_v12.py --int8 "$N" --seeds 2 --out out/context.json | tail -5; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ablation-eval-base25k-deployed-${{ matrix.mode }}
+          name: ablation-eval-${{ fromJSON(needs.config.outputs.c).baseline.name || 'base25k' }}-deployed-${{ matrix.mode }}
           path: out/
           retention-days: 30
 
@@ -358,10 +325,13 @@ jobs:
             echo "== $name"
             python scripts/release_gate.py "${args[@]}" --label "$name" --out "gates/$name.json" || true
           done | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Against the deployed model, Raw and Hybrid (a worse candidate is marked; nothing deploys here)
+        run: python scripts/compare_deployed.py evals --out compare_deployed.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: ablation-summary
           path: |
             ablation_summary.json
+            compare_deployed.json
             gates/
           retention-days: 30

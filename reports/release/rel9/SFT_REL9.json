@@ -1,5 +1,5 @@
 {
-  "purpose": "REL-9 (prepared, not started). The added SFT sets were filed under the 'legacy' family and shared 3.9% of the batches in REL-8; they now get their own weight (sft_data.ADDED_MIX). RSAEVM: the RSAEV data with the corrected weights only. RSAEVN: the same plus --ko-nyang, 냥체 on every eligible Korean reply. RSAEVM is the control for RSAEVN. Research only: nothing is released, approved or deployed. See reports/release/rel9/README.md.",
+  "purpose": "REL-9. The added SFT sets were filed under the 'legacy' family and shared 3.9% of the batches in REL-8; they now get their own weight (sft_data.ADDED_MIX). RSAEVM: the RSAEV data with the corrected weights only. RSAEVN: the same plus --ko-nyang, 냥체 on every eligible Korean reply, never ~요냥. RSAEVM is the control for RSAEVN. Research only: nothing is released, approved or deployed. See reports/release/rel9/README.md.",
   "pretrain_run": 50320693420,
   "pretrain_artifact": "auto-pretrain-1",
   "data_run": 49777148926,
@@ -65,5 +65,13 @@
     }
   },
   "sft_init": "last",
-  "require_step": 100000
+  "require_step": 100000,
+  "cpu_amp": "off",
+  "baseline": {
+    "name": "rsart2",
+    "label": "RSA rt2 deployed",
+    "run": 50751981313,
+    "artifact": "ablation-RSA-unapproved",
+    "sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870"
+  }
 }

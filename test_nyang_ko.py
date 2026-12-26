@@ -23,9 +23,26 @@ class Endings(unittest.TestCase):
     def test_conjugation(self):
         for a, b in {"서울이야.": "서울이다냥.", "프랑스의 수도는 파리야.": "프랑스의 수도는 파리다냥.",
                      "잘 모르겠어.": "잘 모르겠다냥.", "그건 아니야.": "그건 아니다냥.", "처음 들어 봐.": "처음 들어 봐냥.",
-                     "오늘 뭐 했어?": "오늘 뭐 했어냥?", "푹 쉬세요.": "푹 쉬세요냥.", "물을 뜻합니다.": "물을 뜻합니다냥.",
+                     "오늘 뭐 했어?": "오늘 뭐 했어냥?", "푹 쉬세요.": "푹 쉬면 좋겠다냥.", "물을 뜻합니다.": "물을 뜻합니다냥.",
                      "30이야.": "30이다냥.", "꼭 해야.": "꼭 해야냥."}.items():
             self.assertEqual(ko_nyang(a), b)
+
+    def test_never_yo_nyang(self):
+        for a, b in {"태평양이에요.": "태평양이다냥.", "파이썬은 언어예요.": "파이썬은 언어다냥.", "아니에요.": "아니다냥.",
+                     "운동이 필요해요.": "운동이 필요하다냥.", "매일 운동해요.": "매일 운동한다냥.", "정말 쉬워요.": "정말 쉽다냥.",
+                     "버스로 가요.": "버스로 간다냥.", "책이 많아요.": "책이 많다냥.", "밥을 먹어요.": "밥을 먹는다냥.",
+                     "같이 해 볼게요.": "같이 해 보겠다냥.", "네, 알겠어요.": "응, 알겠다냥.", "점심 먹었어요?": "점심 먹었어냥?",
+                     "그쪽으로 가지 마세요.": "그쪽으로 가지 않으면 좋겠다냥.",
+                     "저도 즐거웠어요. 좋은 하루 보내세요냥.": "나도 즐거웠어. 좋은 하루 보내면 좋겠다냥.",
+                     "안녕하세요! 만나서 반가워요.": "안녕! 만나서 반갑다냥."}.items():
+            self.assertEqual(ko_nyang(a), b)
+        self.assertEqual(ko_nyang("정말 중요."), "정말 중요.")   # a noun, not an ending
+
+    def test_hybrid_never_yo_nyang(self):
+        from hgai11.engine import style
+        for t in ("물은 100도에서 끓어요.", "야옹! 푹 쉬세요.", "바다는 태평양이에요."):
+            self.assertNotIn("요냥", style(t, "ko"))
+            self.assertIn("다냥", style(t, "ko"))
 
     def test_statement_before_question(self):
         self.assertEqual(ko_nyang("처음 봐. 더 말해 줄래?"), "처음 봐냥. 더 말해 줄래?")
@@ -64,6 +81,7 @@ class Boundary(unittest.TestCase):
         apply(rows, random.Random(0))
         voiced = [nyang_count(r["messages"][i]["content"]) > 0 for r in rows for i in eligible_turns(r)]
         self.assertGreater(sum(voiced) / len(voiced), 0.99)
+        self.assertFalse([1 for r in rows for i in eligible_turns(r) if "요냥" in r["messages"][i]["content"]])
         for r, i, before in exempt:
             self.assertEqual(r["messages"][i]["content"], before)
 

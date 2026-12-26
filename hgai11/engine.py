@@ -47,6 +47,15 @@ _EMOTICON_NYANG = re.compile(r"((?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU))�
 
 
 def style(text: str, lang: str) -> str:
+    """The cat style of a finished Hybrid reply; Korean never ends in "~요냥" (yo_to_da)."""
+    out = _style(text, lang)
+    if lang == "ko" and "요냥" in out and "```" not in out:
+        from .gen.nyang_ko import yo_to_da
+        return yo_to_da(out)
+    return out
+
+
+def _style(text: str, lang: str) -> str:
     """nyangify, but never glue 냥 onto a trailing emoticon (":3냥", "-w-냥"). A reply
     that already speaks like a cat (야옹, 갸르릉, (갸웃), *tilts head*, ...) is left as the
     model wrote it, except that a Korean reply without any 냥 gets one: the personality is

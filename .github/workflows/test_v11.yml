@@ -18,6 +18,8 @@ on:
       - test_rel_gate.py
       - test_rel_arith.py
       - test_rel_resume.py
+      - test_nyang_ko.py
+      - test_rel9.py
       - data/eval_arith/**
       - scripts/arith_generalization.py
       - data/sft_rel/**
@@ -62,7 +64,7 @@ jobs:
           pip install sentencepiece numpy pyyaml
       - name: All unit tests (v10 runtime + v11 engine)
         run: |
-          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v12_data test_v12_sft test_v12_persona test_v11_pi_deploy test_hgai12 test_hgai_grow test_v12_context test_v12_quant test_v12_redact test_v12_training_ops test_rel_utf8 test_rel_outputmode test_rel_data test_rel_gate test_rel_arith test_rel_resume
+          python -m unittest -v test_v10_fixes test_v14_style test_v16_grounded test_v16_1_routing test_v16_stable_integration test_v11 test_v11_runtime test_v11_multilingual test_generated test_v11_generation test_v11_arith test_v11_pi test_v11_rt3 test_v12_data test_v12_sft test_v12_persona test_v11_pi_deploy test_hgai12 test_hgai_grow test_v12_context test_v12_quant test_v12_redact test_v12_training_ops test_rel_utf8 test_rel_outputmode test_rel_data test_rel_gate test_rel_arith test_rel_resume test_nyang_ko test_rel9
       - name: v11 CLI smoke test without a checkpoint
         run: |
           python run_hgai11.py chat --checkpoint none.pt --once "Gunsaw 개발자는 누구야?" | tee /tmp/a.txt

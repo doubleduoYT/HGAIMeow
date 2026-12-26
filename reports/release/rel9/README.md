@@ -1,4 +1,4 @@
-# REL-9: 냥체 in the model's own replies (prepared, not started)
+# REL-9: 냥체 in the model's own replies
 
 ## REL-8 result (run 51319466761, 2026-12-23)
 
@@ -56,10 +56,37 @@ prompt of models already deployed. Training and runtime share the same text, so 
 
 A Korean reply with 야옹 or (갸웃) but no 냥 was delivered without 냥체. It now gets one ending.
 
-## Start
+A polite sentence that takes 냥 becomes ~다냥, never ~요냥 (owner's request, 2026-12-26): 태평양이에요 → 태평양이다냥,
+쉬세요 → 쉬면 좋겠다냥, 알려 드릴게요 → 알려 주겠다냥; the other 요 sentences of that reply follow in plain speech. Questions
+take the plain question form (먹었어요? → 먹었어냥?). Hybrid output is rewritten the same way.
 
-`SFT_REL9.json` trains RSAEVM (weights only, the control) and RSAEVN (weights + 냥체) in parallel. On the development branch
-`ccr-f27b1a57-lk8ug6`: copy it over `SFT_REL_NEXT.json`, commit and push. At REL-8 speed 12,000 steps take about 17 hours,
-four sessions; each later session needs `sft_resume_run`.
+## Run
 
-Read first: Raw `cat_voice_kept`, `ko_nyang_rate`, severe repetition, and `plain_request_no_cat_style`.
+- `SFT_REL9.json` = `SFT_REL_NEXT.json`: **RSAEVM** (corrected weights only, the control) and **RSAEVN** (the same merge
+  arguments plus `--ko-nyang`). Same pretraining checkpoint (step 100,000), 26,450,304 parameters, 32K tokenizer, 8 languages,
+  12,000 steps, learning rate, seed and fp32 arithmetic. Validation sets differ in voice, so validation losses are not
+  comparable between the two; compare the evaluations at the same step (`last`).
+- Up to six sessions per variant follow each other in one run (`sft_ablation_session.yml`). A checkpoint artifact
+  (`ablation-<variant>-s<n><a|b>-unapproved`: model, optimizer, step, RNG, LR plan, best, 3,000-step snapshots) is saved after
+  every 140 minutes; the next session resumes the newest. If a whole run dies, put its id in `sft_resume_run`.
+- `data_report.json` in every checkpoint artifact: rows, sampling weight and epochs per family (external sets included),
+  language shares, leak audit, parameters and vocabulary. A leak, a missing language, a family without weight or
+  another vocabulary stops the run before training.
+
+## Evaluation
+
+Best and last of each variant and the **deployed RSA rt2 model** (earlier rounds used the 25k model) on the same items:
+
+- `eval_v12.py`: accuracy, unknown inputs, languages, repetition, persona (Raw, Guarded, Hybrid)
+- `eval_rel9.py` (Raw, Hybrid; 88 dialogues, 3 seeds): 냥체 rate, form and nonsense checks, context recall, tone requests, calculation, code,
+  translation, and whether HGSoft (company), HGAI (service), HGAIM (cat AI) and DoubDu (developer) are kept apart in 8 languages
+- `repro_session_v12.py`: fixation on earlier turns
+
+The form checks do not see fluent nonsense. The deployed model answers "퇴근하고 나니까 아무것도 하기 싫어" with "그럼이 가냥. 와냥?" in
+Raw and passes them, so a high 냥 rate alone proves nothing: read the replies.
+
+`compare_deployed.py` marks a candidate that falls behind the deployed model by more than 0.02 on any metric. Nothing in
+this run packages, approves or deploys.
+
+Hybrid weaknesses found with the deployed model while writing this set (runtime, not training): fixed fallback replies
+("잘 모르겠다냥 …") and calculator replies ("계산하면 42다냥 :3") ignore a request for a plain tone.
