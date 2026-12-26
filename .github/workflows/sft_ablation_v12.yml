@@ -201,6 +201,8 @@ jobs:
           before, after = [json.load(open(d + "/reports/variant_merge.json")) for d in ("resume", "work")]
           for key in ("inputs_sha256", "train_rows", "val_rows", "by_source", "by_category", "dropped", "added"):
               assert before[key] == after[key], f"resume data mismatch: {key}"
+          # runs before 2026-12-26 have no "mix": resuming one needs --legacy-mix in its merge args
+          assert before.get("mix") == after.get("mix"), "resume data mismatch: mix"
           PY
           fi
           if [ ! -f resume/complete ]; then

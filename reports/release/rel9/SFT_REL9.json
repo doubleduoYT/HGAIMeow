@@ -1,0 +1,69 @@
+{
+  "purpose": "REL-9 (prepared, not started). The added SFT sets were filed under the 'legacy' family and shared 3.9% of the batches in REL-8; they now get their own weight (sft_data.ADDED_MIX). RSAEVM: the RSAEV data with the corrected weights only. RSAEVN: the same plus --ko-nyang, 냥체 on every eligible Korean reply. RSAEVM is the control for RSAEVN. Research only: nothing is released, approved or deployed. See reports/release/rel9/README.md.",
+  "pretrain_run": 50320693420,
+  "pretrain_artifact": "auto-pretrain-1",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 12000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "variants": {
+    "RSAEVM": {
+      "note": "RSAEV data, corrected sampling weights",
+      "merge": [
+        "--add",
+        "data/sft_v12/persona_20261216.jsonl",
+        "--add",
+        "data/sft_v12/halluc_20261218.jsonl",
+        "--add",
+        "data/sft_rel/release_20261221.jsonl",
+        "--add",
+        "data/sft_v12/inputs_20261218.jsonl:15000",
+        "--add",
+        "data/sft_v12/state_20261218.jsonl:6000",
+        "--add",
+        "data/sft_rel/arith_steps_20261221.jsonl",
+        "--add",
+        "data/sft_rel/emotion_20261221.jsonl:500",
+        "--add",
+        "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--math-share",
+        "0.15",
+        "--drop-foreign-identity",
+        "--drop-direct-arith",
+        "--cat-voice",
+        "0.85"
+      ]
+    },
+    "RSAEVN": {
+      "note": "RSAEVM plus 냥체 on every eligible Korean reply of every set",
+      "merge": [
+        "--add",
+        "data/sft_v12/persona_20261216.jsonl",
+        "--add",
+        "data/sft_v12/halluc_20261218.jsonl",
+        "--add",
+        "data/sft_rel/release_20261221.jsonl",
+        "--add",
+        "data/sft_v12/inputs_20261218.jsonl:15000",
+        "--add",
+        "data/sft_v12/state_20261218.jsonl:6000",
+        "--add",
+        "data/sft_rel/arith_steps_20261221.jsonl",
+        "--add",
+        "data/sft_rel/emotion_20261221.jsonl:500",
+        "--add",
+        "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--math-share",
+        "0.15",
+        "--drop-foreign-identity",
+        "--drop-direct-arith",
+        "--cat-voice",
+        "0.85",
+        "--ko-nyang"
+      ]
+    }
+  },
+  "sft_init": "last",
+  "require_step": 100000
+}

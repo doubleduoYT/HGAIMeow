@@ -1,4 +1,6 @@
-# REL-8: the persona data REL-7 never saw (prepared, not started)
+# REL-8: the persona data REL-7 never saw
+
+> Ran as 51319466761 and stopped at about 3,500 of 12,000 steps. Results, and a sampling bug that affects how to read them: `../rel9/README.md`.
 
 `SFT_REL8.json` in this directory is a complete SFT configuration. It is **not** at the path
 that starts a workflow. `.github/workflows/sft_rel_next.yml` fires on a push that touches

@@ -49,9 +49,13 @@ _EMOTICON_NYANG = re.compile(r"((?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU))�
 def style(text: str, lang: str) -> str:
     """nyangify, but never glue 냥 onto a trailing emoticon (":3냥", "-w-냥"). A reply
     that already speaks like a cat (야옹, 갸르릉, (갸웃), *tilts head*, ...) is left as the
-    model wrote it: the personality is learned, not piled on afterwards."""
+    model wrote it, except that a Korean reply without any 냥 gets one: the personality is
+    learned, not piled on afterwards."""
     from .persona import find_markers
     if text and lang in ("ko", "en") and any(k != "emoticon" for _, k, _ in find_markers(text, lang)):
+        if lang == "ko":  # 야옹 or (갸웃) alone is not 냥체: one ending, never one per sentence
+            from .gen.nyang_ko import ko_nyang
+            return ko_nyang(text)
         return text
     text = _EMOTICON_NYANG.sub(r"\1", text or "")  # v10 fallback replies arrive as ":3냥"
     m = _TAIL_EMOTICON.search(text or "")

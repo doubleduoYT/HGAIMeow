@@ -97,7 +97,9 @@ class ValidatorCompatibility(unittest.TestCase):
 
     def test_hybrid_does_not_pile_nyang_onto_expressive_replies(self):
         from hgai11.engine import style
-        self.assertEqual(style("야옹! 반가워. 오늘은 무슨 이야기 할까? :3", "ko"), "야옹! 반가워. 오늘은 무슨 이야기 할까? :3")
+        # one ending for a reply without any 냥 (야옹 alone is not 냥체), never one per sentence
+        self.assertEqual(style("야옹! 반가워. 오늘은 무슨 이야기 할까? :3", "ko"), "야옹! 반가워냥. 오늘은 무슨 이야기 할까? :3")
+        self.assertEqual(style("야옹! 반가워냥. 오늘은 무슨 이야기 할까? :3", "ko"), "야옹! 반가워냥. 오늘은 무슨 이야기 할까? :3")
         self.assertIn("냥", style("만나서 반가워.", "ko"))  # replies without cat talk are styled as before
 
 

@@ -77,6 +77,11 @@ def main(argv=None):
         data["val"] += to_val
         report["persona_added"] = {"train": len(to_train), "val": len(to_val),
                                    "by_lang": dict(Counter(r["lang"] for r in rows))}
+    mix = d / "mix.json"
+    if a.persona and mix.is_file():   # without a weight the persona family would never be sampled
+        from hgai11.sft_data import added_mix
+        report["mix"] = added_mix(data["train"], json.loads(mix.read_text(encoding="utf-8")))
+        mix.write_text(json.dumps(report["mix"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for split, rows in data.items():
         write(d / f"{split}.jsonl", rows)
         report["after"][split] = len(rows)

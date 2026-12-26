@@ -20,6 +20,12 @@
    dialogues is not lost in a mix of tens of thousands.
 5. --cat-voice RATE: the cat voice is put on that share of the conversational replies of
    the generated bulk, so the model's own replies keep it (see restyle below).
+6. --ko-nyang: every eligible Korean reply, of every set, speaks 냥체 at least once
+   (hgai11/gen/nyang_ko.py). Calculations, translations, code, exact answers and dialogues
+   where the user asked for a plain tone stay as they are. Korean is then left out of 5.
+7. mix.json is rewritten so the added sets get their own share of the batches
+   (sft_data.ADDED_MIX). --legacy-mix keeps the behaviour of runs before 2026-12-26, where
+   they all shared the small "legacy" weight; use it only to resume or rebuild such a run.
 
 The selection is seeded and reported (counts per source and category, sha256 of the
 inputs), so a variant can be rebuilt exactly.
@@ -195,6 +201,10 @@ def main(argv=None):
                     help="drop rows answering a carry/borrow/multi-digit calculation in one step (no working)")
     ap.add_argument("--cat-voice", type=float, default=None,
                     help="share of the eligible conversational replies that carry the cat voice")
+    ap.add_argument("--ko-nyang", action="store_true",
+                    help="냥체 on every eligible Korean reply of every set")
+    ap.add_argument("--legacy-mix", action="store_true",
+                    help="reproduce runs before 2026-12-26: added sets share the legacy weight")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
@@ -274,9 +284,28 @@ def main(argv=None):
         sets["train"] = other + math
     if a.cat_voice is not None:
         before = voice_share(sets["train"])
-        changed = sum(restyle(rows, a.cat_voice, rng) for rows in sets.values())
+        changed = sum(restyle([r for r in rows if not (a.ko_nyang and r.get("lang", "ko") == "ko")],
+                              a.cat_voice, rng) for rows in sets.values())
         rep["cat_voice"] = {"rate": a.cat_voice, "replies_restyled": changed,
                             "before": before, "after": voice_share(sets["train"])}
+    if a.ko_nyang:
+        from hgai11.gen import nyang_ko
+        before = nyang_ko.share(sets["train"])
+        # its own generator: the row order and the other languages stay those of the control
+        krng = random.Random(a.seed + 1)
+        changed = sum(nyang_ko.apply(rows, krng, blocked=g.answer_reason) for rows in sets.values())
+        rep["ko_nyang"] = {"replies_changed": changed, "before": before, "after": nyang_ko.share(sets["train"])}
+    mix_path = d / "mix.json"
+    if a.legacy_mix:
+        from hgai11.sft_data import ADDED_MIX
+        for rows in sets.values():
+            for r in rows:
+                if r.get("source") in ADDED_MIX:
+                    r["family"] = "legacy"
+    elif mix_path.is_file():
+        from hgai11.sft_data import added_mix
+        rep["mix"] = added_mix(sets["train"], json.loads(mix_path.read_text(encoding="utf-8")))
+        mix_path.write_text(json.dumps(rep["mix"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rng.shuffle(sets["train"])
     for name, rows in sets.items():
         write(d / f"{name}.jsonl", rows)
@@ -288,7 +317,8 @@ def main(argv=None):
     rep["dropped"] = dict(rep["dropped"])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps({k: rep[k] for k in ("train_rows", "val_rows", "math_share", "dropped", "added")}, ensure_ascii=False))
+    print(json.dumps({k: rep[k] for k in ("train_rows", "val_rows", "math_share", "dropped", "added", "cat_voice", "ko_nyang", "mix")
+                      if k in rep}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

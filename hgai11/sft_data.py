@@ -370,6 +370,32 @@ for _k in V12_MIX:
 ML_MIX_V12 = {k: v * (1 - sum(V12_MIX.values())) for k, v in ML_MIX.items()} | V12_MIX
 
 
+# Sets added to a built SFT directory by the merge scripts. Until 2026-12-26 these sources had
+# no family: family_of() filed them under "legacy", whose weight was planned for ~1,900 rows. In
+# REL-8 53,748 of 99,530 rows shared 3.9% of the batches (0.07 epochs in 12,000 steps), so the
+# persona, release, arithmetic and input sets were hardly trained at all.
+# Values: share of the batches each set gets when it is present (reports/release/rel9/README.md).
+ADDED_MIX = {"v12-persona": 0.08, "rel-release": 0.08, "rel-emotion": 0.015, "rel-persona-multi": 0.015,
+             "rel-arith-steps": 0.04, "v12-inputs": 0.08, "v12-halluc": 0.05, "v12-state": 0.05,
+             "hgai-grow": 0.03}
+for _k in ADDED_MIX:
+    FAMILY[_k] = _k
+
+
+def added_mix(train, base: dict, max_oversample: float = 8.0) -> dict:
+    """mix.json for a built set after rows of ADDED_MIX sources joined it: the added families
+    get their share, the families of the build keep their relative weights in the rest."""
+    present = {family_of(e["source"]) for e in train}
+    extra = {k: v for k, v in ADDED_MIX.items() if k in present}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX}
+    rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
+    mix = {k: v * rest for k, v in old.items()} | extra
+    lost = present - set(mix)
+    if lost:
+        raise ValueError(f"SFT families without a sampling weight would never be trained: {sorted(lost)}")
+    return mix_weights(train, mix, max_oversample)
+
+
 def family_of(source: str) -> str:
     if source in FAMILY:
         return FAMILY[source]

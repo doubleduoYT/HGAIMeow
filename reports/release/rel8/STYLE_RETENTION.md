@@ -1,5 +1,7 @@
 # Keeping the cat voice when the model answers (REL-8 variant RSAEV)
 
+> Results and a correction (the Raw figures below are the 100K C model, not RSA rt2): `../rel9/README.md`.
+
 The deployed experimental model answers in the cat voice on the website only because Hybrid
 puts it there. Asked for its own reply, it mostly does not. This is the measurement of why,
 and the change staged for the next SFT run.
