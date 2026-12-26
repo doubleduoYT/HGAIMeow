@@ -21,7 +21,7 @@ LANGS = ("ko", "en", "ja", "zh-Hans", "zh-Hant", "ru", "es", "pt")
 
 
 def report(rows: list[dict], mix: dict, steps: int, batch: int) -> dict:
-    from hgai11.gen.nyang_ko import share
+    from hgai11.gen.nyang_ko import polite_nyang, share
     from hgai11.sft_data import family_of
     fam, lang = Counter(), defaultdict(Counter)
     for r in rows:
@@ -40,7 +40,7 @@ def report(rows: list[dict], mix: dict, steps: int, batch: int) -> dict:
             "unsampled": [f for f in fam if not mix.get(f)],
             "lang_rows": dict(Counter(r.get("lang", "ko") for r in rows).most_common()),
             "lang_weight": {k: round(v, 4) for k, v in seen.most_common()}, "korean_nyang": share(rows),
-            "yonyang_replies": sum("요냥" in m["content"] for r in rows for m in r["messages"] if m["role"] == "assistant")}
+            "yonyang_replies": sum(polite_nyang(m["content"]) for r in rows for m in r["messages"] if m["role"] == "assistant")}
 
 
 def main(argv=None) -> int:

@@ -35,7 +35,8 @@ _PLAIN_ASK = re.compile(r"(?:냥|고양이|야옹)[^.?!]{0,12}(?:없이|말고|�
                         r"담백하게|평범하게|따옴표 없이|띄어쓰기 없이|(?:만|라고)\s*(?:다시\s*)?(?:[가-힣]+로\s*)?(?:써|적어|출력|답해|말해)")
 _NO_VOICE = {"arithmetic", "arith_steps", "math", "mathcode", "translation", "lexicon", "code", "science"}
 _FORMAT_CHECKED = {"exact", "list", "code_exec", "translation", "arith", "arith_first"}
-_BLOCK = re.compile(r"```|`|^\s*(?:[-*•]|\d+[.)])\s", re.M)
+# code, lists, and "key: value" lines ("미국: 포드, 테슬라")
+_BLOCK = re.compile(r"```|`|^\s*(?:[-*•]|\d+[.)])\s|^[^:\n]{1,30}:\s[^\n]*\n+[^:\n]{1,30}:\s", re.M)
 
 
 # --- 요 endings. "~요냥" is not this character's voice: a polite sentence that takes 냥 is
@@ -55,7 +56,7 @@ _FIXED = {  # sentence tail -> (with 냥, plain)
     "주셔도 괜찮아요": ("줘도 괜찮다냥", "줘도 괜찮아"),
     "그래요": ("그렇다냥", "그래"), "아니요": ("아니다냥", "아니")}
 _HA_ADJ = ("필요|중요|가능|불가능|행복|유명|다양|비슷|편안|안전|건강|간단|충분|적당|편리|복잡|특별|소중|따뜻|훌륭|완벽|"
-           "정확|확실|궁금|피곤|심심|조용|깨끗|신선|부드러워|독특|유용|위험|똑똑|귀여워|시원|친절|단순|강력|풍부|뚜렷|못|착|강|약|급|흔|편|선")
+           "정확|확실|궁금|피곤|심심|조용|깨끗|신선|부드러워|독특|유용|위험|똑똑|귀여워|시원|친절|단순|강력|풍부|뚜렷")
 _C_ADJ = "많적높낮같싶좋넓좁깊얕짧작맑밝괜찮굵얇옳낫"      # adjective stems ending in a consonant
 
 
@@ -70,8 +71,67 @@ def _with(ch: str, jong: int) -> str:
     return chr(ord(ch) - _jong(ch) + jong)
 
 
+_HA_ADJ2 = ("적합|불편|가득|저렴|튼튼|심각|순수|위대|거대|동일|용이|양호|불가피|원활|활발|유리|불리|부족|익숙|유사|밀접|신비|일정|당연|"
+            "타당|적절|부적절|상이|무관|고유|엄격|평범|선명|화려|단단|부유|가난|건조|습|온화|쾌적|강인|날씬|느긋|솔직|성실|"
+            "신중|우수|탁월|저명|희귀|드문|미묘|모호|명확|분명|불분명|정당|부당|긴급|시급|절실|막대|방대|무한|유일|영원|불안정|"
+            "불안|초조|답답|억울|서운|섭섭|허전|창피|민망|죄송|미안|선선|편편")
+_HA_ADJ1 = "못|착|강|약|급|흔|편|선|심|진|험|순|후|귀|천|독"    # only as a whole word: 급하다, but 공급한다
+_V_ADJ = re.compile(r"(?:^|[^가-힣]|[가-힣])(?:크|다르|빠르|나쁘|바쁘|예쁘|아프|기쁘|슬프|고프|비싸|느리|흐리|아니|뛰어나|게으르|서투르|"
+                    r"푸르|누르|이르|쓰리|시리|어리|여리|질기|차갑|짜|희|둥그)$")
+_NIDA = re.compile(r"니다$")
+_NIDA_IN = re.compile(r"([^.!?~…\n]*니다)(?![가-힣'\"’”」』])")
+
+
+def _ha_adj(stem: str) -> bool:
+    """중요하-, 급하-: a 하다 adjective (plain form ~하다), not a verb (~한다)."""
+    return bool(re.search(rf"(?:{_HA_ADJ}|{_HA_ADJ2})하$|(?:^|[^가-힣])(?:{_HA_ADJ1})하$", stem))
+
+
+def _nida(body: str) -> str | None:
+    """합니다 -> 한다, 파리입니다 -> 파리다, 많습니다 -> 많다: the plain form of a formal statement."""
+    if not _NIDA.search(body) or len(body) < 3:
+        return None
+    for a, b in (("축하드립니다", "축하한다"), ("감사드립니다", "고맙다"), ("감사합니다", "고맙다"), ("죄송합니다", "미안하다"),
+                 ("깁니다", "길다"), ("멉니다", "멀다"), ("힘듭니다", "힘들다")):
+        if re.search(rf"(?:^|[^가-힣]){a}$", body):
+            return body[:-len(a)] + b
+    b = re.sub(r"드리(?=겠습니다$)", "주", re.sub(r"드립(?=니다$)", "줍", body))[:-2]     # without 니다
+    if b.endswith("습"):
+        stem = b[:-1]
+        j = _jong(stem[-1:] or "a")
+        if stem.endswith("않"):
+            before = re.sub(r"\s*지\s*않$", "", stem)
+            adj = _ha_adj(before) or re.search(rf"(?:[{_C_ADJ}쉽렵깝겁답럽맵춥덥])$", before) or _V_ADJ.search(before)
+            return stem + ("다" if adj else "는다")
+        if j in (18, 20) or stem[-1:] in _C_ADJ or (j == 17 and not re.search(r"(?:입|잡|씹|뽑|돕|굽|줍|눕|접|집|꼽|업|뵙)$", stem)):
+            return stem + "다"
+        return stem + "는다"
+    if _jong(b[-1]) != 17:
+        return None
+    if b.endswith("입") and not b.endswith(("보입", "쓰입", "먹입", "붙입", "줄입", "높입", "움직입", "모입", "섞입", "쌓입", "놓입", "속입", "들입", "기울입")):
+        prev = b[:-1].rstrip()[-1:]
+        return b[:-1].rstrip() + ("다" if _jong(prev) == 0 else "이다")                       # 태평양이다, 파리다
+    stem = b[:-1] + _with(b[-1], 0)
+    if _V_ADJ.search(stem) or _ha_adj(stem):
+        return stem + "다"
+    return b[:-1] + _with(b[-1], 4) + "다"
+
+
 def _unyo(body: str, question: bool = False) -> tuple[str, str] | None:
-    """(냥 form, plain form) of a sentence that ends in 요; None when it does not."""
+    """(냥 form, plain form) of a sentence that ends in 요 or 니다; None when it does not."""
+    if question and body.endswith("니까") and len(body) > 3:
+        b = body[:-2]
+        if b.endswith("습"):
+            return b[:-1] + "냥", b[:-1] + "나"
+        if _jong(b[-1]) == 17:
+            stem = b[:-1] + _with(b[-1], 0)
+            return stem + "냥", stem[:-1] + "인가" if b.endswith("입") else stem + "나"
+    if not question and (plain := _nida(body)):
+        return plain + "냥", plain
+    body = re.sub(r"십시오$", "세요", body)
+    if not question and re.search(r"[가-힣]시다$", body) and _jong(body[-3]) == 17 and not body.endswith("읍시다"):
+        b = body[:-3] + _with(body[-3], 0) + "자"                    # 갑시다 -> 가자냥
+        return b + "냥", b
     if not body.endswith("요") or len(body.split()[-1]) < 2 or re.search(r"(?:^|\s)(?:중|필|수|개|주|강|동|소)요$", body):
         return None
     if not question:
@@ -102,8 +162,7 @@ def _unyo(body: str, question: bool = False) -> tuple[str, str] | None:
             else head[:-1] + _with(head[-1], 0)
         return stem + "겠다냥", head + "게"
     if b.endswith("해"):
-        adj = re.search(rf"(?:{_HA_ADJ})해$", b)
-        return b[:-1] + ("하다냥" if adj else "한다냥"), b
+        return b[:-1] + ("하다냥" if _ha_adj(b[:-1] + "하") else "한다냥"), b
     if b.endswith("돼"):
         return b[:-1] + "된다냥", b
     if len(b) > 1 and b[-1] in "아어" and b[-2] in _C_ADJ:
@@ -128,19 +187,26 @@ def _unyo(body: str, question: bool = False) -> tuple[str, str] | None:
     return b + "냥", b                                              # not derivable: at least never 요냥
 
 
+# 요냥, or 냥 on a formal ending: 입니다냥, 합니다냥 (a ㅂ-final syllable before 니다; not 아니다냥)
+_POLITE_NYANG = re.compile("(?:요|[" + "".join(chr(c) for c in range(0xAC00 + 17, 0xD7A4, 28)) + "]니다)냥")
+
+
+def polite_nyang(text: str) -> bool:
+    return bool(_POLITE_NYANG.search(text or ""))
+
+
 def yo_to_da(text: str) -> str:
-    """Rewrite every "~요냥" of a finished reply as "~다냥" ("쉬세요냥." -> "쉬면 좋겠다냥.")."""
+    """Rewrite every "~요냥" and "~니다냥" of a finished reply ("쉬세요냥." -> "쉬면 좋겠다냥.",
+    "서울입니다냥." -> "서울이다냥.")."""
     def one(m):
         new = _unyo(m.group(1), "?" in m.group(2))
         return (new[0] if new else m.group(1) + "냥") + m.group(2)
-    return re.sub(r"([^.!?~…\n]*[가-힣]요)냥([.!?~…]*)", one, text or "")
+    return re.sub(r"([^.!?~…\n]*(?:[가-힣]요|니다))냥([.!?~…]*)", one, text or "")
 
 
 def _follow(text: str) -> str:
-    """The remaining 요 sentences of a reply that now speaks 다냥, in plain speech. Replies with
-    합니다 endings keep them: they are not converted halfway."""
-    if re.search(r"니다(?=[.!?~…]|$)|니까(?=[?]|$)", text):
-        return text
+    """The remaining 요 and 니다 sentences of a reply that now speaks 다냥, in plain speech."""
+    text = _NIDA_IN.sub(lambda m: _nida(m.group(1)) or m.group(1), text)
 
     def one(m):
         new = _unyo(m.group(1), "?" in m.group(2))
@@ -192,7 +258,7 @@ def _convert(body: str, punct: str) -> str | None:
 def ko_nyang(text: str, second: bool = False) -> str:
     """`text` with 냥 on its last sentence that can carry it (a statement before a question);
     `second`: also on an earlier one when the reply has three sentences or more."""
-    if text and "요냥" in text and not _BLOCK.search(text):
+    if text and _POLITE_NYANG.search(text) and not _BLOCK.search(text):
         return _follow(yo_to_da(text))
     if not text or nyang_count(text) or _BLOCK.search(text):
         return text
@@ -208,7 +274,7 @@ def ko_nyang(text: str, second: bool = False) -> str:
     out = text
     for m, new in sorted(chosen, key=lambda x: -x[0].start()):
         out = out[:m.start(1)] + new + out[m.end(1):]
-    if any(m.group(1).endswith("요") for m, _ in chosen):
+    if any(m.group(1).endswith(("요", "니다", "니까", "십시오")) for m, _ in chosen):
         out = _follow(out)
     return text if excessive(profile(out, "ko"), out) else out
 

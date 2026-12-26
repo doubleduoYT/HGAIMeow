@@ -47,11 +47,11 @@ _EMOTICON_NYANG = re.compile(r"((?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU))�
 
 
 def style(text: str, lang: str) -> str:
-    """The cat style of a finished Hybrid reply; Korean never ends in "~요냥" (yo_to_da)."""
+    """The cat style of a finished Hybrid reply; Korean never ends in "~요냥" or "~니다냥" (yo_to_da)."""
     out = _style(text, lang)
-    if lang == "ko" and "요냥" in out and "```" not in out:
-        from .gen.nyang_ko import yo_to_da
-        return yo_to_da(out)
+    if lang == "ko" and "```" not in out:
+        from .gen.nyang_ko import polite_nyang, yo_to_da
+        return yo_to_da(out) if polite_nyang(out) else out
     return out
 
 

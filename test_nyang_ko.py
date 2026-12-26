@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hgai11.gen.nyang_ko import apply, eligible_turns, ko_nyang
+from hgai11.gen.nyang_ko import apply, eligible_turns, ko_nyang, polite_nyang
 from hgai11.persona import nyang_count
 from hgai11.sft_data import ADDED_MIX, FAMILY, added_mix, family_of
 
@@ -23,7 +23,7 @@ class Endings(unittest.TestCase):
     def test_conjugation(self):
         for a, b in {"서울이야.": "서울이다냥.", "프랑스의 수도는 파리야.": "프랑스의 수도는 파리다냥.",
                      "잘 모르겠어.": "잘 모르겠다냥.", "그건 아니야.": "그건 아니다냥.", "처음 들어 봐.": "처음 들어 봐냥.",
-                     "오늘 뭐 했어?": "오늘 뭐 했어냥?", "푹 쉬세요.": "푹 쉬면 좋겠다냥.", "물을 뜻합니다.": "물을 뜻합니다냥.",
+                     "오늘 뭐 했어?": "오늘 뭐 했어냥?", "푹 쉬세요.": "푹 쉬면 좋겠다냥.", "물을 뜻합니다.": "물을 뜻한다냥.",
                      "30이야.": "30이다냥.", "꼭 해야.": "꼭 해야냥."}.items():
             self.assertEqual(ko_nyang(a), b)
 
@@ -38,10 +38,28 @@ class Endings(unittest.TestCase):
             self.assertEqual(ko_nyang(a), b)
         self.assertEqual(ko_nyang("정말 중요."), "정말 중요.")   # a noun, not an ending
 
+    def test_never_formal_nyang(self):
+        for a, b in {"조지 워싱턴입니다.": "조지 워싱턴이다냥.", "아프리카입니다.": "아프리카다냥.", "아닙니다.": "아니다냥.",
+                     "밥을 먹습니다.": "밥을 먹는다냥.", "사람이 많습니다.": "사람이 많다냥.", "날씨가 춥습니다.": "날씨가 춥다냥.",
+                     "서로 다릅니다.": "서로 다르다냥.", "매우 중요합니다.": "매우 중요하다냥.", "내용을 요약합니다.": "내용을 요약한다냥.",
+                     "전기를 공급합니다.": "전기를 공급한다냥.", "마음이 급합니다.": "마음이 급하다냥.", "별이 보입니다.": "별이 보인다냥.",
+                     "사용하지 않습니다.": "사용하지 않는다냥.", "중요하지 않습니다.": "중요하지 않다냥.", "같이 갑시다.": "같이 가자냥.",
+                     "무엇입니까?": "무엇이냥?", "'감사합니다'라는 뜻입니다.": "'감사합니다'라는 뜻이다냥.",
+                     "바다가 넓습니다. 고래가 삽니다냥.": "바다가 넓다. 고래가 산다냥."}.items():
+            self.assertEqual(ko_nyang(a), b)
+        for t in ("프랑스: DS\n미국: 포드, 테슬라", "망치: 유용하다\n부리토: 유용하지 않다"):
+            self.assertEqual(ko_nyang(t), t)
+
+    def test_polite_nyang(self):
+        for t in ("쉬세요냥", "서울입니다냥.", "있습니다냥"):
+            self.assertTrue(polite_nyang(t), t)
+        for t in ("아니다냥.", "혼자가 아니다냥", "서울이다냥."):
+            self.assertFalse(polite_nyang(t), t)
+
     def test_hybrid_never_yo_nyang(self):
         from hgai11.engine import style
-        for t in ("물은 100도에서 끓어요.", "야옹! 푹 쉬세요.", "바다는 태평양이에요."):
-            self.assertNotIn("요냥", style(t, "ko"))
+        for t in ("물은 100도에서 끓어요.", "야옹! 푹 쉬세요.", "바다는 태평양이에요.", "바다는 태평양입니다."):
+            self.assertFalse(polite_nyang(style(t, "ko")))
             self.assertIn("다냥", style(t, "ko"))
 
     def test_statement_before_question(self):
@@ -81,7 +99,7 @@ class Boundary(unittest.TestCase):
         apply(rows, random.Random(0))
         voiced = [nyang_count(r["messages"][i]["content"]) > 0 for r in rows for i in eligible_turns(r)]
         self.assertGreater(sum(voiced) / len(voiced), 0.99)
-        self.assertFalse([1 for r in rows for i in eligible_turns(r) if "요냥" in r["messages"][i]["content"]])
+        self.assertFalse([1 for r in rows for i in eligible_turns(r) if polite_nyang(r["messages"][i]["content"])])
         for r, i, before in exempt:
             self.assertEqual(r["messages"][i]["content"], before)
 

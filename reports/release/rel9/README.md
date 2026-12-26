@@ -58,7 +58,10 @@ A Korean reply with 야옹 or (갸웃) but no 냥 was delivered without 냥체. 
 
 A polite sentence that takes 냥 becomes ~다냥, never ~요냥 (owner's request, 2026-12-26): 태평양이에요 → 태평양이다냥,
 쉬세요 → 쉬면 좋겠다냥, 알려 드릴게요 → 알려 주겠다냥; the other 요 sentences of that reply follow in plain speech. Questions
-take the plain question form (먹었어요? → 먹었어냥?). Hybrid output is rewritten the same way.
+take the plain question form (먹었어요? → 먹었어냥?). Formal sentences follow the same rule: 조지 워싱턴입니다 → 조지 워싱턴이다냥,
+and the other 니다 sentences of the reply become 한다체. Hybrid output is rewritten the same way.
+
+Run 51944982029 was stopped in its first session and replaced for this (it trained on "~입니다냥").
 
 ## Run
 

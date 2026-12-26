@@ -45,6 +45,7 @@ def salad(sc: dict, text: str) -> bool:
 
 def judge(sc: dict, reply: str) -> dict:
     from hgai11.checks import FORM_DEFECTS, check_reply
+    from hgai11.gen.nyang_ko import polite_nyang
     from hgai11.langs import detect_lang
     from hgai11.persona import excessive, nyang_count, profile
     lang = sc["lang"]
@@ -54,7 +55,7 @@ def judge(sc: dict, reply: str) -> dict:
     lang_ok = got[:2] == lang[:2] or sc["kind"] in ("translate", "code")
     need = sc.get("need")
     form = sorted(set(check_reply(sc["turns"][-1], reply, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
-    r = {"cat": cat, "nyang": p["nyang"], "danyang": lang == "ko" and "다냥" in reply, "yonyang": "요냥" in reply,
+    r = {"cat": cat, "nyang": p["nyang"], "danyang": lang == "ko" and "다냥" in reply, "yonyang": polite_nyang(reply),
          "broken_ending": bool(_BROKEN.search(reply)), "excessive": excessive(p, reply), "loop": loops(reply),
          "empty": not reply.strip(), "lang_ok": lang_ok, "form_defects": form,
          "correct": None if not need else all(re.search(x, reply) for x in need) and lang_ok,
