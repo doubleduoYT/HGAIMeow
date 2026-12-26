@@ -1,0 +1,51 @@
+{
+ "checkpoint": "/tmp/claude-0/s/212320154565/scratchpad/c100k/hgai11_int8.npz",
+ "prompts": 73,
+ "seeds": 3,
+ "modes": {
+  "raw": {
+   "replies": 219,
+   "deltas": 3867,
+   "deltas_with_fffd": 2,
+   "replies_with_fffd": 2,
+   "joined_ne_reply": 0,
+   "bad": [
+    {
+     "seed": 1,
+     "prompt": "🐱🐾✨",
+     "reply": "�귄",
+     "joined": "�귄"
+    },
+    {
+     "seed": 1,
+     "prompt": "emoji only please 🎉",
+     "reply": "� ```",
+     "joined": "� ```"
+    }
+   ]
+  },
+  "guarded": {
+   "replies": 219,
+   "deltas": 361,
+   "deltas_with_fffd": 1,
+   "replies_with_fffd": 1,
+   "joined_ne_reply": 0,
+   "bad": [
+    {
+     "seed": 1,
+     "prompt": "🐱🐾✨",
+     "reply": "�귄� ```� identifyo? I can't tell what you want from that alone. Could you write your question as a sentence?",
+     "joined": "�귄� ```� identifyo? I can't tell what you want from that alone. Could you write your question as a sentence?"
+    }
+   ]
+  },
+  "hybrid": {
+   "replies": 219,
+   "deltas": 313,
+   "deltas_with_fffd": 0,
+   "replies_with_fffd": 0,
+   "joined_ne_reply": 0,
+   "bad": []
+  }
+ }
+}

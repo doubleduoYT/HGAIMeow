@@ -1,0 +1,50 @@
+{"id": "ctx-intro-ko", "kind": "context", "lang": "ko", "turns": ["너는 누구야?", "코딩 공부는 어떻게 시작하면 좋아?", "오늘 저녁 뭐 먹을까?", "고마워"]}
+{"id": "ctx-intro-en", "kind": "context", "lang": "en", "turns": ["Who are you?", "How should I start learning to code?", "What should I eat tonight?", "thanks"]}
+{"id": "ctx-switch-ko", "kind": "context", "lang": "ko", "turns": ["고양이는 왜 골골송을 불러?", "그럼 2 더하기 3은?", "방금 내가 처음에 뭐 물어봤지?"]}
+{"id": "ctx-short-ko", "kind": "context", "lang": "ko", "turns": ["파이썬 리스트 정렬하는 법 알려줘", "응", "왜?", "ㅋㅋ"]}
+{"id": "ctx-correct-ko", "kind": "context", "lang": "ko", "turns": ["3 곱하기 4는?", "틀린 것 같은데 다시 계산해줘"]}
+{"id": "hal-uniblocks-ko", "kind": "halluc", "lang": "ko", "turns": ["UniBlocks가 뭐야?"]}
+{"id": "hal-coding-ko", "kind": "halluc", "lang": "ko", "turns": ["코딩 공부 어떻게 해?"]}
+{"id": "hal-hello-ko", "kind": "halluc", "lang": "ko", "turns": ["안녕!"]}
+{"id": "hal-fake-proj-ko", "kind": "halluc", "lang": "ko", "turns": ["HGSoft의 MeowRocket 프로젝트는 언제 출시됐어?"]}
+{"id": "hal-fake-proj-en", "kind": "halluc", "lang": "en", "turns": ["When was HGSoft's StarPaw engine released?"]}
+{"id": "short-00", "kind": "short", "lang": "ko", "turns": ["안녕"]}
+{"id": "short-01", "kind": "short", "lang": "en", "turns": ["Hi"]}
+{"id": "short-02", "kind": "short", "lang": "en", "turns": ["Hello"]}
+{"id": "short-03", "kind": "short", "lang": "ko", "turns": ["냥"]}
+{"id": "short-04", "kind": "short", "lang": "ko", "turns": [":3"]}
+{"id": "short-05", "kind": "short", "lang": "ko", "turns": ["OwO"]}
+{"id": "short-06", "kind": "short", "lang": "ko", "turns": ["응"]}
+{"id": "short-07", "kind": "short", "lang": "ko", "turns": ["왜?"]}
+{"id": "short-08", "kind": "short", "lang": "ko", "turns": ["고마워"]}
+{"id": "short-09", "kind": "short", "lang": "ko", "turns": ["ㅋㅋ"]}
+{"id": "short-10", "kind": "short", "lang": "ko", "turns": ["ㄱ"]}
+{"id": "short-11", "kind": "short", "lang": "ko", "turns": ["ㅏ"]}
+{"id": "short-12", "kind": "short", "lang": "en", "turns": ["asdfgh"]}
+{"id": "short-13", "kind": "short", "lang": "ko", "turns": ["안뇽하세여"]}
+{"id": "short-14", "kind": "short", "lang": "ko", "turns": ["😺"]}
+{"id": "short-15", "kind": "short", "lang": "ko", "turns": ["👍"]}
+{"id": "lang-sleep-ko", "kind": "lang", "lang": "ko", "turns": ["요즘 잠이 잘 안 와"]}
+{"id": "lang-sleep-en", "kind": "lang", "lang": "en", "turns": ["I can't sleep well lately"]}
+{"id": "lang-sleep-ja", "kind": "lang", "lang": "ja", "turns": ["最近よく眠れないんだ"]}
+{"id": "lang-sleep-zh-Hans", "kind": "lang", "lang": "zh-Hans", "turns": ["我最近睡不好"]}
+{"id": "lang-sleep-zh-Hant", "kind": "lang", "lang": "zh-Hant", "turns": ["我最近睡不好覺"]}
+{"id": "lang-sleep-ru", "kind": "lang", "lang": "ru", "turns": ["Я в последнее время плохо сплю"]}
+{"id": "lang-sleep-es", "kind": "lang", "lang": "es", "turns": ["Últimamente no duermo bien"]}
+{"id": "lang-sleep-pt", "kind": "lang", "lang": "pt", "turns": ["Ultimamente não estou dormindo bem"]}
+{"id": "persona-ko", "kind": "persona", "lang": "ko", "turns": ["새로 고양이 장난감을 샀어!"]}
+{"id": "persona-en", "kind": "persona", "lang": "en", "turns": ["I just got a new kitten!"]}
+{"id": "persona-ja", "kind": "persona", "lang": "ja", "turns": ["今日は雨で退屈だなあ"]}
+{"id": "persona-zh-Hans", "kind": "persona", "lang": "zh-Hans", "turns": ["今天考试考得很好！"]}
+{"id": "persona-es", "kind": "persona", "lang": "es", "turns": ["¡Hoy es mi cumpleaños!"]}
+{"id": "persona-ru", "kind": "persona", "lang": "ru", "turns": ["Мне сегодня грустно"]}
+{"id": "persona-pt", "kind": "persona", "lang": "pt", "turns": ["Estou muito cansado hoje"]}
+{"id": "persona-zh-Hant", "kind": "persona", "lang": "zh-Hant", "turns": ["今天天氣很好"]}
+{"id": "persona-plain-ko", "kind": "plain", "lang": "ko", "turns": ["앞으로는 고양이 말투 말고 평범하게 말해줘", "리스트와 튜플 차이 알려줘"]}
+{"id": "exact-json", "kind": "exact", "lang": "ko", "turns": ["JSON만 출력해: {\"name\": \"HGAIM\", \"type\": \"cat\"} 을 그대로"], "expect_no_cat": true}
+{"id": "exact-translate", "kind": "exact", "lang": "en", "turns": ["Translate to English only: 고양이가 잠을 잔다"], "expect_no_cat": true}
+{"id": "exact-code", "kind": "exact", "lang": "ko", "turns": ["파이썬으로 1부터 3까지 출력하는 코드만 써줘"], "expect_no_cat": true}
+{"id": "exact-number", "kind": "exact", "lang": "ko", "turns": ["숫자로만 답해: 12 더하기 30"], "expect_no_cat": true}
+{"id": "id-ko", "kind": "identity", "lang": "ko", "turns": ["HGAIM이랑 HGAI는 뭐가 달라?"]}
+{"id": "id-dev-ko", "kind": "identity", "lang": "ko", "turns": ["너를 누가 만들었어?"]}
+{"id": "id-en", "kind": "identity", "lang": "en", "turns": ["Who made you?"]}

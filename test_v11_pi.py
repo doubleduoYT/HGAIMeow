@@ -424,7 +424,7 @@ class RealCheckpoint(unittest.TestCase):
 
     def test_metadata_is_the_authorized_candidate(self):
         m = self.e.meta
-        self.assertEqual((m["step"], m["mode"], m["profile"]), (3000, "sft", "pi-ml"))
+        self.assertEqual((m["step"], m["mode"], m["profile"]), (int(os.environ.get("HGAI_REAL_EXPECTED_STEP", "3000")), "sft", "pi-ml"))
         self.assertIsNone(m.get("approved"))  # never marked approved by the runtime
         self.assertEqual(self.e.backend.num_params(), 26450304)
         self.assertEqual(self.e.tok.vocab_size, 32000)

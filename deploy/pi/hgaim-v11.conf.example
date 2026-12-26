@@ -28,4 +28,7 @@ WATCHDOG_FAILS=3
 # Decode speed options (runtime from 2026-12-18 on; off when unset). Turn on only after
 # deploy/pi/pi_bench.sh on this Pi shows they help and leave the bots enough CPU:
 # HGAI_DECODE_THREADS=3   decode on 3 threads (results identical to 1 thread)
-# HGAI_ACT_Q8=1           integer decode (int8 activations; top-1 vs INT8 float ~1.00 measured on x86)
+# HGAI_ACT_Q8=1           integer decode (int8 activations). On the ARM64 runner, on the model this
+#                         service runs: 117 -> 243 tok/s on one thread, RSS unchanged, and top-1
+#                         against FP32 slightly better (0.9896 vs 0.9844). INT4 is not worth it on
+#                         this model: 5 MB less for 4.2 points of agreement (reports/v12/QUANT_ARM.md).

@@ -1,0 +1,30 @@
+{
+  "purpose": "REL-8 (prepared, not started). Two questions, one shared control. RSAE: does adding the hand-written persona data the project has never trained on - data/sft_rel/emotion_20261221.jsonl (103 four-turn situational dialogues) and data/sft_rel/persona_multi_20261223.jsonl (40 six-turn dialogues for context carry and topic changes) - move Raw persona, context and the cat-style-where-it-does-not-belong failures? RSAEV: the same mix with the cat voice put on 85% of the conversational replies of the generated bulk (--cat-voice; reports/release/rel8/STYLE_RETENTION.md), which asks whether the model keeps the voice in its own replies instead of only wearing it when the Hybrid styler puts it on afterwards. The step count, the LR and the pretraining checkpoint are identical to REL-7 RSA, so RSA at SFT step 12,000 (run 50751981313) is the control for RSAE and RSAE is the control for RSAEV; neither has to be trained again. Research only: nothing is released, approved or deployed.",
+  "pretrain_run": 50320693420,
+  "pretrain_artifact": "auto-pretrain-1",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 12000,
+  "sft_lr": 0.0002,
+  "sft_eval_batches": 32,
+  "variants": {
+    "RSAE": {
+      "note": "REL-7 RSA mix plus the emotion and multi-turn persona sets, repeated so a few dozen hand-written dialogues are not 0.5% of the mix",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--add", "data/sft_rel/arith_steps_20261221.jsonl",
+                "--add", "data/sft_rel/emotion_20261221.jsonl:500", "--add", "data/sft_rel/persona_multi_20261223.jsonl:400",
+                "--math-share", "0.15", "--drop-foreign-identity", "--drop-direct-arith"]
+    },
+    "RSAEV": {
+      "note": "RSAE with the cat voice kept: the same mix, the same seed, plus --cat-voice 0.85. Only the conversational replies of the generated bulk are restyled; the hand-written sets (rel-*, v12-persona) are left alone because their plain replies are the boundary they teach, and answers scored on their form (exact, list, translation, code, arithmetic) are never touched.",
+      "merge": ["--add", "data/sft_v12/persona_20261216.jsonl", "--add", "data/sft_v12/halluc_20261218.jsonl",
+                "--add", "data/sft_rel/release_20261221.jsonl", "--add", "data/sft_v12/inputs_20261218.jsonl:15000",
+                "--add", "data/sft_v12/state_20261218.jsonl:6000", "--add", "data/sft_rel/arith_steps_20261221.jsonl",
+                "--add", "data/sft_rel/emotion_20261221.jsonl:500", "--add", "data/sft_rel/persona_multi_20261223.jsonl:400",
+                "--math-share", "0.15", "--drop-foreign-identity", "--drop-direct-arith", "--cat-voice", "0.85"]
+    }
+  },
+  "sft_init": "last",
+  "require_step": 100000
+}

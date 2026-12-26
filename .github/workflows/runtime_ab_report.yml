@@ -1,0 +1,37 @@
+name: Runtime A/B text report (reads a finished Runtime A/B run; read-only)
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['RUNTIME_AB_REPORT.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy sentencepiece protobuf
+      - name: Config
+        id: c
+        run: python -c 'import json; c=json.load(open("RUNTIME_AB_REPORT.json")); print("run=%s" % c["run"]); print("sets=%s" % c["sets"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-ab-report
+          path: ab
+          run-id: ${{ steps.c.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Report
+        run: |
+          set -euo pipefail
+          python scripts/runtime_ab.py items --sets "${{ steps.c.outputs.sets }}" --out items.json
+          python scripts/runtime_ab_report.py --items items.json --a ab/old.jsonl --b ab/new.jsonl | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-ab-text
+          path: report.txt
+          retention-days: 90

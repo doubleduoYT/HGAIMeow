@@ -6,6 +6,7 @@ regression questions, the free-chat prompts and the multilingual held-out set.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -65,7 +66,20 @@ def protected_short() -> list[str]:
     ordinary training text contains everywhere, so they are protected by exact match (and,
     from 8 characters, near-duplicate), never by containment or shared spans."""
     return ([r["prompt"] for r in input_regression_eval()] + [r["prompt"] for r in input_eval_items()]
-            + [t for r in context_regression_eval() for t in r["turns"]] + private_regression_user_turns())
+            + [t for r in context_regression_eval() for t in r["turns"]] + private_regression_user_turns()
+            + release_probe_turns())
+
+
+def release_probe_turns() -> list[str]:
+    """User turns of the release diagnostic probe (data/eval_release/*.jsonl), evaluation only.
+    Turns under 8 characters ("응", "Hi", ":3", "Hello", "thanks", "asdfgh") are everyday inputs
+    that training must keep covering: protecting them would remove them from every SFT set."""
+    out = []
+    for p in sorted((BASE / "data" / "eval_release").glob("*.jsonl")):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                out += [t for t in json.loads(line).get("turns", []) if len(re.sub(r"\s+", "", t)) >= 8]
+    return out
 
 
 def private_regression_user_turns() -> list[str]:
@@ -130,6 +144,26 @@ def protected_answers() -> list[str]:
 
 
 WEB_SETS = ("web_raw_failures_20261216.jsonl", "web_robustness_20261216.jsonl")
+
+
+HOLDOUT_SETS = ("rt2_holdout_20261221.jsonl", "rt2_holdout_v2_20261221.jsonl")
+
+
+def holdout_eval(names=HOLDOUT_SETS) -> list[dict]:
+    """Independent held-out items written after the runtime work and never used to develop or
+    tune a runtime (RT2 overfitting check). 8 languages; evaluation only, never training.
+    Not part of protected_texts(): adding it there would silently change SFT files already
+    built and in training. New generators check it themselves (hgai11/gen/emotion.py); the
+    existing sets were checked against it when it was written (no exact or near match).
+    It lives in data/holdout/, outside the data/eval*/ glob of hgai11/gen/arith_steps.py, for
+    the same reason; its few small calculations (8x7, 72/8, ...) do occur in that arithmetic
+    set, so they measure the runtime on the deployed weights, not arithmetic generalization."""
+    rows = []
+    for n in names:
+        p = BASE / "data" / "holdout" / n
+        if p.exists():
+            rows += [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return rows
 
 
 def web_eval(names=WEB_SETS) -> list[dict]:

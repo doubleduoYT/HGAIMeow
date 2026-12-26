@@ -69,6 +69,19 @@ class ValidatorCompatibility(unittest.TestCase):
                            ("en", "Hi", "Hello 안녕 반가워 friend")]:
             self.assertTrue(check_reply(q, r, lang=lang, finish_reason="stop").reasons, r)
 
+    def test_stutter_separates_restarted_stems_from_neighbouring_words(self):
+        from hgai11.checks import repetition_reasons
+        restarted = ["산책하거나 산책하지 않았어.", "나비는 나비야 하고 불렀어.", "Gunsaw는 Gunsaw를 만들었어.",
+                     "The symbolic symploy is the symonth of the snack.",   # the 26M model's invented words
+                     "The typical typically known to be able to be less."]
+        ordinary = ["O que quer fazer agora?", "No sé lo que quiere decir.",   # que/quer, que/quiere
+                    "She was in office 1965 1967, by the record.",            # a year range, not a restart
+                    "def snack_num(nums): return num"]
+        for t in restarted:
+            self.assertIn("stutter", repetition_reasons(t), t)
+        for t in ordinary:
+            self.assertNotIn("stutter", repetition_reasons(t), t)
+
     def test_every_training_reply_passes(self):
         from hgai11.checks import FORM_DEFECTS, check_reply
         bad = []
@@ -178,6 +191,78 @@ class Scoring(unittest.TestCase):
         self.assertFalse(score(it, "OK 냥 :3")["strict"])
         js = self.item(style="none", json={"name": "Nabi", "age": 3})
         self.assertTrue(score(js, '{"name": "Nabi", "age": 3}')["strict"])
+
+
+class EmotionSet(unittest.TestCase):
+    """Situational 4-turn dialogues (hgai11/gen/emotion.py): fitting expressions, restraint."""
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = rows(ROOT / "data" / "sft_rel" / "emotion_20261221.jsonl")
+
+    def test_every_language_and_situation(self):
+        self.assertEqual({r["lang"] for r in self.rows}, set(LANGS))
+        sits = Counter(r["situation"] for r in self.rows)
+        for s in ("joy", "comfort", "surprise", "curious", "sleepy", "playful", "restraint", "plain", "switch", "translate"):
+            self.assertGreater(sits[s], 0, s)
+
+    def test_feelings_and_restraint(self):
+        from hgai11.persona import profile, suits
+        for r in self.rows:
+            replies = [m["content"] for m in r["messages"] if m["role"] == "assistant"]
+            profs = [profile(a, r["lang"]) for a in replies]
+            if r["feeling"]:
+                self.assertTrue(any(suits(p, r["feeling"]) for p in profs), r["messages"])
+            else:   # plain / restraint / switch / translate: the last answer has no cat voice
+                self.assertFalse(profs[-1]["markers"] or profs[-1]["nyang"], replies[-1])
+            for a in replies:
+                self.assertFalse(re.search(r"HGAIM|DoubDu|덥듀|HGSoft", a), a)
+
+    def test_no_eval_overlap_and_file_matches_generator(self):
+        from hgai11.evalguard import EvalGuard
+        from hgai11.evalsets import holdout_eval
+        from hgai11.gen.emotion import build
+        guards = (EvalGuard(), EvalGuard(texts=[r["prompt"] for r in holdout_eval()], answers=[]))
+        for r in self.rows:
+            for g in guards:
+                self.assertIsNone(g.messages_reason(r["messages"]), r["messages"])
+        kept, _ = build(write=False)
+        self.assertEqual(kept, self.rows)
+
+
+class MultiTurnSet(unittest.TestCase):
+    """Six-turn dialogues (hgai11/gen/persona_multi.py): context carry and topic changes."""
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = rows(ROOT / "data" / "sft_rel" / "persona_multi_20261223.jsonl")
+
+    def test_every_language_and_situation(self):
+        self.assertEqual({r["lang"] for r in self.rows}, set(LANGS))
+        sits = Counter(r["situation"] for r in self.rows)
+        for s in ("emo_switch", "carry", "unknown", "switch_back"):
+            self.assertGreater(sits[s], 0, s)
+        for r in self.rows:
+            self.assertEqual(len(r["messages"]), 6)
+
+    def test_switch_closes_plain_and_refusal_has_no_number(self):
+        from hgai11.persona import profile
+        for r in self.rows:
+            replies = [m["content"] for m in r["messages"] if m["role"] == "assistant"]
+            if r["situation"] == "emo_switch":   # the subject changed: no cat voice on the answer
+                last = profile(replies[-1], r["lang"])
+                self.assertFalse(last["markers"] or last["nyang"], replies[-1])
+            if r["situation"] == "unknown":      # a number it cannot know is never invented
+                self.assertIsNone(re.search(r"\d", replies[-1]), replies[-1])
+
+    def test_no_eval_overlap_and_file_matches_generator(self):
+        from hgai11.evalguard import EvalGuard
+        from hgai11.evalsets import holdout_eval
+        from hgai11.gen.persona_multi import build
+        guards = (EvalGuard(), EvalGuard(texts=[r["prompt"] for r in holdout_eval()], answers=[]))
+        for r in self.rows:
+            for g in guards:
+                self.assertIsNone(g.messages_reason(r["messages"]), r["messages"])
+        kept, _ = build(write=False)
+        self.assertEqual(kept, self.rows)
 
 
 class Merge(unittest.TestCase):

@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "4c2239045961faf580ba8db44342d9e0ecd3a1a7",
+  "run_id": 50320693420,
+  "artifact_id": 17318570275,
+  "artifact_archive_sha256": "5b5ac882d584093eeac01bab947fd6f69af604c85e9b13b51cea361e537c4b1d",
+  "int8_npz_sha256": "6476d6ae6ca4d21721298aacae3f4a4a7a78a59f7fbc952d541afccf3e5ad768",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 100000,
+  "sft_steps": 5000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner requested experimental deployment on 2026-12-20 before production quality targets are met. This applies only to the hash-pinned 100k C candidate, not production approval or future candidates. Existing Pi installer checks and rollback remain mandatory.",
+  "requirements_before_experimental_install": [
+    "Verify artifact archive and extracted model SHA256",
+    "Pass runtime regression, ARM kernel and socket smoke checks",
+    "Verify Pi service and socket, backup and health checks; rollback on failure",
+    "Keep experimental release clearly labeled; never overwrite existing release"
+  ],
+  "metrics": {
+    "heldout_raw": 0.197,
+    "heldout_guarded": 0.258,
+    "heldout_hybrid": 0.364
+  },
+  "failed_checks": [
+    "production quality thresholds not met"
+  ]
+}

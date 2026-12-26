@@ -31,18 +31,27 @@ echo "verified install: $tag"
 install -d -m 700 /var/lib/hgaim-experimental-update
 install -d -m 755 /etc/hgaim
 install -m 700 "$src/hgaim-experimental-update.sh" /usr/local/sbin/hgaim-experimental-update
-if [ ! -f /etc/hgaim/experimental-update.conf ]; then
-  cat > /etc/hgaim/experimental-update.conf <<'CONF'
-# Experimental runtime releases of the owner-authorized pi-ml 25k model only.
+# The target release comes from the owner-committed pointer, so the config names no tag and
+# no model hash. A config from an earlier version pinned one lineage by regex and one model
+# hash: it is replaced (a copy is kept) because those keys would hold the Pi on that lineage.
+CONF_FILE=/etc/hgaim/experimental-update.conf
+if [ -f "$CONF_FILE" ] && grep -qE '^[[:space:]]*(TAG_RE|MODEL_SHA256)=' "$CONF_FILE"; then
+  cp -a "$CONF_FILE" "$CONF_FILE.pinned-$(date +%Y%m%d%H%M%S)"
+  echo "replaced the single-lineage config (old copy kept next to it)"
+  rm -f "$CONF_FILE"
+fi
+if [ ! -f "$CONF_FILE" ]; then
+  cat > "$CONF_FILE" <<'CONF'
+# Experimental runtime releases of the one owner-authorized model.
+# Which release that is comes from the pointer below, committed by the owner.
 REPO=doubleduoYT/HGAIMeow
-TAG_RE='^v11-pi-ml-25k-experimental-49477336808-rt[0-9]+$'
-MODEL_SHA256=2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af
+POINTER_URL='https://raw.githubusercontent.com/doubleduoYT/HGAIMeow/ccr-f27b1a57-lk8ug6/deploy/pi/EXPERIMENTAL_RELEASE.json'
 CONF
-  chmod 644 /etc/hgaim/experimental-update.conf
+  chmod 644 "$CONF_FILE"
 fi
 cat > /etc/systemd/system/hgaim-experimental-update.service <<'UNIT'
 [Unit]
-Description=Install HGAIM experimental runtime releases (authorized pi-ml 25k model only)
+Description=Install HGAIM experimental runtime releases (the one owner-authorized model)
 After=network-online.target
 Wants=network-online.target
 [Service]

@@ -67,8 +67,16 @@ def en_cat(text: str) -> str:
     while i > 0 and t[i - 1] in ".!?\"'":
         i -= 1
     body, tail = t[:i], t[i:]
-    if not body or tail.startswith("?"):
+    if not body:
         return text
+    if tail.startswith("?"):
+        # ", meow?" reads wrong, so the cat word goes at the end of the sentence before the
+        # question, the way the runtime's own fallback says it ("..., meow. Could you tell me
+        # a bit more?"). A reply that is only a question stays plain. Half of the English
+        # replies of the conversational sets end in a question, so without this the voice
+        # cannot be kept in English at all.
+        ms = list(re.finditer(r"[.!](?=\s+\S)", t))
+        return f"{t[:ms[-1].start()]}, meow{t[ms[-1].start():]}" if ms else text
     return f"{body}, meow{tail or '.'}"
 
 

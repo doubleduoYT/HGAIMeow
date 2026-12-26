@@ -286,6 +286,50 @@ class NpKVCache:
         return k, v
 
 
+class Utf8Mask:
+    """Keeps byte-fallback tokens to valid UTF-8 (RFC 3629): after a lead byte only the
+    right continuation bytes, and no stray continuation or invalid lead byte otherwise.
+    A decoding constraint like top-k: it only removes choices that cannot be decoded."""
+
+    def __init__(self, byte_tokens: dict, vocab: int):
+        self.val = {int(t): int(b) for t, b in byte_tokens.items() if int(t) < vocab}
+        ids = np.array(sorted(self.val), dtype=np.int64)
+        vals = np.array([self.val[i] for i in ids], dtype=np.int64)
+        self.ids, self.vals = ids, vals
+        self.allowed_start = ids[(vals < 0x80) | ((vals >= 0xC2) & (vals <= 0xF4))]
+        self.bad_start = np.setdiff1d(ids, self.allowed_start)
+        self.vocab = vocab
+        self.need = 0     # continuation bytes still required
+        self.open = 0     # bytes of the unfinished character emitted so far
+        self.lo, self.hi = 0x80, 0xBF
+
+    def apply(self, z):
+        if self.need == 0:
+            z[self.bad_start] = -np.inf
+            return
+        keep = self.ids[(self.vals >= self.lo) & (self.vals <= self.hi)]
+        saved = z[keep].copy()
+        z[:] = -np.inf
+        z[keep] = saved
+
+    def push(self, t: int):
+        b = self.val.get(int(t))
+        if b is None:
+            self.need = self.open = 0
+            return
+        if self.need:
+            self.need -= 1
+            self.open = 0 if self.need == 0 else self.open + 1
+            self.lo, self.hi = 0x80, 0xBF
+            return
+        if b < 0x80:
+            return
+        self.need = 1 if b < 0xE0 else 2 if b < 0xF0 else 3
+        self.open = 1
+        self.lo, self.hi = {0xE0: (0xA0, 0xBF), 0xED: (0x80, 0x9F), 0xF0: (0x90, 0xBF),
+                            0xF4: (0x80, 0x8F)}.get(b, (0x80, 0xBF))
+
+
 class NumpyLM:
     def __init__(self, path, weights: str = "fp32", threads: int = 0, kernel: str = "auto"):
         """kernel: "auto" uses the native int8 kernel when it is built and passes
@@ -542,7 +586,7 @@ class NumpyLM:
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
                  repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0,
                  on_token=None, cancel=None, no_repeat_ngram=0, prefill_chunk=16, use_prefix_cache=True,
-                 avoid=None, avoid_ngram=0):
+                 avoid=None, avoid_ngram=0, byte_tokens=None):
         """Sample up to max_new_tokens after `prompt`.
 
         Deadline/cancel are checked between bounded chunks: the prompt is processed
@@ -555,6 +599,9 @@ class NumpyLM:
         of the conversation, whose avoid_ngram-grams the output may not reproduce, so a new
         question cannot get a word-for-word copy of the last answer. A decoding rule like
         no_repeat_ngram: every token is still the model's own sample, nothing is replaced.
+        byte_tokens ({token id: byte value}, None = off): byte-fallback tokens may only form
+        valid UTF-8 (Utf8Mask), so the output never decodes to U+FFFD; an incomplete
+        sequence left at the token limit is dropped (last_perf["dropped_bytes"]).
         """
         limit = self.cfg.block_size
         max_new_tokens = max(0, min(max_new_tokens, limit - 1))
@@ -610,6 +657,7 @@ class NumpyLM:
                 for j in range(len(seq) - avoid_ngram + 1):
                     avoid_next.setdefault(tuple(seq[j:j + avoid_ngram - 1]), set()).add(seq[j + avoid_ngram - 1])
         self.last_avoided = 0
+        u8 = Utf8Mask(byte_tokens, logits.shape[-1]) if byte_tokens else None
         for _ in range(max_new_tokens):
             h = halted()
             if h:
@@ -636,6 +684,8 @@ class NumpyLM:
                 if banned:
                     z[np.array(sorted(banned))] = -np.inf
                     self.last_avoided += 1
+            if u8 is not None:
+                u8.apply(z)
             if not np.isfinite(z).any():
                 stopped = finish = "repetition"
                 break
@@ -664,6 +714,8 @@ class NumpyLM:
                 stopped, finish = "stop_token", "stop"
                 break
             out.append(nxt)
+            if u8 is not None:
+                u8.push(nxt)
             if no_repeat_ngram and len(out) >= 8 and len(set(out[-8:])) == 1:
                 stopped = finish = "repetition"
                 break
@@ -675,7 +727,13 @@ class NumpyLM:
                 finish = "length" if len(out) >= max_new_tokens else "context_full"
                 break
             logits = self.forward([nxt], cache)
-        return result(out, logps, stopped, finish, t_prefill, t_first, cached)
+        if u8 is not None and u8.open:
+            k = u8.open  # an unfinished multi-byte character (token limit): it would decode to U+FFFD
+            out, logps = out[:-k], logps[:-k]
+        res = result(out, logps, stopped, finish, t_prefill, t_first, cached)
+        if u8 is not None:
+            self.last_perf["dropped_bytes"] = u8.open
+        return res
 
 
 def _limit_threads(n: int):

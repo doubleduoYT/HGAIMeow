@@ -382,6 +382,18 @@ UNKNOWN = {
     "es": "No tengo información verificada sobre eso, así que no voy a inventar, miau.",
     "pt": "Não tenho informações verificadas sobre isso, então não vou inventar, miau.",
 }
+# Guarded Neural could not produce a reply that passed its checks, for a question that is not
+# asking for a fact (daily chat, arithmetic, a short input): saying "no verified data" would be untrue.
+GUARD_FAILED = {
+    "ko": "미안, 이번에는 제대로 된 답을 만들지 못했어냥. 조금 다르게 다시 말해 줄래?",
+    "en": "Sorry, I couldn't make a good answer this time, meow. Could you say it a little differently?",
+    "ja": "ごめんにゃ、今回はちゃんとした答えが作れなかったにゃ。少し言い方を変えてもう一度聞いてくれる？",
+    "zh-Hans": "抱歉喵，这次我没能给出好的回答。可以换个说法再问一次吗？",
+    "zh-Hant": "抱歉喵，這次我沒能給出好的回答。可以換個說法再問一次嗎？",
+    "ru": "Прости, мяу, в этот раз не получилось хорошо ответить. Можешь сказать это немного иначе?",
+    "es": "Perdón, miau, esta vez no pude dar una buena respuesta. ¿Puedes decirlo de otra forma?",
+    "pt": "Desculpa, miau, desta vez não consegui dar uma boa resposta. Pode dizer de outro jeito?",
+}
 # The fallback engine (v10) only speaks Korean and English.
 LIMITED = {
     "ja": "ごめんにゃ、日本語はまだ勉強中で、その質問にはうまく答えられないにゃ。",

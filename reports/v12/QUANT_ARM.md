@@ -198,3 +198,62 @@ ARMv7 (32-bit, QEMU, same run): the 4-row integer kernel builds and passes all 9
 INT4 0.9479, INT8 integer 0.9844, INT4 integer 0.9479). Correctness only: QEMU speeds mean nothing.
 
 Nothing is enabled for the service by these measurements.
+
+## The trained model, not a study export (ARM64 + ARMv7, run 51272965472, 2026-12-23)
+
+Every table above measures models exported for the architecture study. This run measured the
+**checkpoint the Pi serves** — the REL-7 RSA SFT model released as the experimental build — on the
+native ARM64 runner and under ARMv7 QEMU, one decode thread, native kernel:
+
+| 26.45M trained, 1 thread | file MB | RSS after generate | ARM64 decode tok/s | ARMv7 QEMU | top-1 vs FP32 | mean KL |
+|---|---|---|---|---|---|---|
+| INT8, float activations (what the service runs today) | 26.23 | 77.6 | 117.1 | 3.80 | 0.9844 | 0.0012 |
+| **INT8, integer activations (`HGAI_ACT_Q8=1`)** | 26.23 | 77.3 | **243.0** | 16.29 | **0.9896** | 0.0014 |
+| INT4, float activations | 21.05 | 72.1 | 94.3 | 3.09 | 0.9427 | 0.0193 |
+| INT4, integer activations | 21.05 | 72.0 | 232.7 | 15.03 | 0.9375 | 0.0193 |
+
+x86 for scale: 96.9 (INT8) and 75.8 (INT4) tok/s with float activations. QEMU speeds are emulation,
+not an ARMv7 device; their value here is that the integer path agrees to the same four decimals on a
+32-bit machine as on a 64-bit one.
+
+Two conclusions, both about the model that is actually deployed:
+
+- **Integer decode is the setting to run, INT4 is not.** On ARM64 integer activations give ×2.1 and
+  slightly *better* agreement with FP32 than float activations (0.9896 vs 0.9844; the KL difference,
+  0.0012 → 0.0014, is in the noise). INT4 buys 5.2 MB of file and 5 MB of RSS for 4.2 points of
+  top-1 agreement and 16× the KL, and once activations are integer it is no longer faster. For a
+  26.45M model that already fits in 77 MB of RSS, that trade is not worth taking.
+- Together with the earlier thread measurements, the gap between the current service setting and the
+  measured best on an ARM64 core is roughly ×2 to ×3. `deploy/pi/hgaim-v11.conf.example` now records
+  the ARM numbers next to `HGAI_ACT_Q8`, but **nothing is switched on here**: the A53 has a weaker
+  core and shares it with the bots, so `deploy/pi/pi_bench.sh` on the Pi decides.
+
+### On the Raspberry Pi itself: integer decode did not help (2026-12-23)
+
+The ×2 above is a Neoverse core. On the Pi (`HG`, under-voltage throttling, website and bots on the
+same four A53 cores) the same switch was measured through the live socket, three fixed prompts in
+Raw mode with a 64-token budget, before and after adding `HGAI_ACT_Q8=1` to the service:
+
+| | prompt 1 | prompt 2 | prompt 3 | total |
+|---|---|---|---|---|
+| float activations | 2.4 s | 4.4 s | 4.9 s | 11.6 s |
+| integer activations | 8.1 s | 2.1 s | 6.6 s | 16.8 s |
+
+Wall time per prompt is not comparable one to one — each reply stops at its own token count and the
+cores are shared — but there is no sign of the ARM64 speed-up, so the flag was **removed again** and
+the service runs float activations. The A53 is the machine that decides, as this file already said;
+what the ARM64 runner proves is that the integer path is correct, not that it is faster everywhere.
+
+For the architecture choice, the 100M GQA candidates on the same runner, one thread:
+
+| 100M candidate, INT8 | decode float | decode integer | RSS peak | INT4 RSS peak |
+|---|---|---|---|---|
+| B-gqa3-768x12 | 31.9 | 65.3 | 140.4 | 113.0 |
+| C-gqa5-640x16 | 31.5 | 60.2 | 136.9 | 108.3 |
+| E-gqa7-896x10 | 31.1 | 66.3 | 143.8 | 116.1 |
+
+All three fit a 1 GB Pi 3B in INT8 (137–144 MB) and leave more room in INT4, so memory does not
+decide between them. Speed does: on this runner a 100M candidate decodes at about a quarter of the
+26.45M model's rate, and the A53 is several times slower again. If the next-generation comparison
+selects a 100M candidate, the Pi 3B build will need INT4 or a lower token budget, and that is a
+quality decision rather than a packaging one.

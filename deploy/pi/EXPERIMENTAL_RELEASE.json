@@ -1,19 +1,19 @@
 {
-  "tag": "v11-pi-ml-25k-experimental-49477336808-rt4",
-  "previous_release": "v11-pi-ml-25k-experimental-49477336808-rt3",
+  "tag": "v11-pi-ml-100k-rsa-experimental-50751981313-rt2",
+  "previous_release": "v11-pi-ml-100k-rsa-experimental-50751981313-rt1",
   "channel": "experimental",
   "model": {
-    "run_id": 49477336808,
-    "artifact_id": 16899812724,
-    "artifact_archive_sha256": "cbf654fda377f3ef89c8a3d1fc498137070e4f5794cea4ac83d7d40f366650ef",
-    "int8_npz_sha256": "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af",
-    "source_commit": "e2c96860d3cda93ec3175cf4627098c9a661fbd0"
+    "run_id": 50751981313,
+    "artifact_id": 17442293548,
+    "artifact_archive_sha256": "736e4aa365747f3c226f404c9335601f7001a4cb82d4cde27625c4ee33acc006",
+    "int8_npz_sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870",
+    "source_commit": "f26a0c99cf2388686b0b212174581d48ad976c33"
   },
   "checkpoint": {
-    "step": 3000,
+    "step": 12000,
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/49477336808-owner-authorization.json",
-  "note": "Runtime revision 4 of the same owner-authorized experimental model (model bytes unchanged): rt3 (cancellable chunked prefill, prefix KV cache, JSONL streaming with validated Hybrid output, finish_reason, cancellation on disconnect, stateless requests without a session id, per-session memory with TTL, 99-hgaim-experimental.conf installer with ExecStart/PID/readiness checks) plus stricter Hybrid checks (repeated CJK words, foreign-script contamination such as Korean inside Japanese) and a smaller prefix cache (384 tokens, about 9.4 MB). Not production-approved; the automatic quality gate failed."
+  "authorization_file": "reports/v11/experimental/50751981313-RSA-owner-authorization.json",
+  "note": "REL-7 RSA 12K SFT experimental release, runtime revision 2: identical model bytes to rt1, repackaged with the pointer-driven updater so the Pi can follow an authorized lineage change. Not production-approved."
 }

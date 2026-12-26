@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "f26a0c99cf2388686b0b212174581d48ad976c33",
+  "run_id": 50751981313,
+  "artifact_id": 17442293548,
+  "artifact_archive_sha256": "736e4aa365747f3c226f404c9335601f7001a4cb82d4cde27625c4ee33acc006",
+  "int8_npz_sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 100000,
+  "sft_steps": 12000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner authorized RSA experimental deployment on 2026-12-22. Integrity checks, runtime tests and rollback remain mandatory.",
+  "requirements_before_experimental_install": [
+    "Verify artifact and model SHA256",
+    "Pass runtime regression and ARM kernel tests",
+    "Pass Pi health checks with rollback"
+  ],
+  "failed_checks": [
+    "production quality thresholds not met"
+  ]
+}

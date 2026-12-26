@@ -1,0 +1,9 @@
+{
+ "old_commit": "47c5c0e4d2833be35728d4649218b9caefd75253",
+ "artifact_id": 17318570275,
+ "artifact_archive_sha256": "5b5ac882d584093eeac01bab947fd6f69af604c85e9b13b51cea361e537c4b1d",
+ "int8_npz_sha256": "6476d6ae6ca4d21721298aacae3f4a4a7a78a59f7fbc952d541afccf3e5ad768",
+ "sets": "answers,web,skills,persona,inputs,holdout",
+ "modes": "raw,guarded,hybrid",
+ "note": "RT2 round 3: rt1 runtime (47c5c0e) vs this commit (round 2 + two spellings of one name are not a stutter) on the same authorized 100K C weights; holdout v1 + v2. Evaluation only."
+}

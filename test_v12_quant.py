@@ -180,5 +180,38 @@ class Runtime(unittest.TestCase):
         self.assertEqual(len(out), 6)
 
 
+class RandomNpzWithoutTorch(unittest.TestCase):
+    """scripts/make_random_npz.py: the Pi's 100M measurement files, made with numpy only."""
+
+    def test_same_layout_as_export_and_loads(self):
+        import importlib.util
+        import sys
+        sys.path.insert(0, str(Path(__file__).parent / "scripts"))
+        from make_random_npz import make, shapes
+        from hgai12.archcalc import Arch, params
+        from hgai12.npmodel import NumpyLM12
+        arch = Arch("tiny-gqa", 64, 2, 4, 2, 128, vocab_size=300, block_size=64)
+        d = Path(tempfile.mkdtemp(prefix="hgai-rnd-"))
+        for q in ("int8", "int4"):
+            make(arch, q, b"tok", d / f"r.{q}.npz")
+            m = NumpyLM12(d / f"r.{q}.npz", weights="int8", threads=1)
+            self.assertEqual(m.num_params(), params(arch)["total"])
+            self.assertEqual(len(m.forward([5, 6, 7], m.new_cache())), 300)
+        if importlib.util.find_spec("torch") is None:
+            return
+        import torch
+        from hgai11.npmodel import export_npz
+        from hgai12.model import Config12, HGAI12LM
+        lm = HGAI12LM(Config12(**arch.model_kwargs()))
+        self.assertEqual({k: tuple(v.shape) for k, v in lm.state_dict().items() if k != "head.weight"}, dict(shapes(arch)))
+        torch.save({"model": lm.state_dict(), "config": lm.cfg.to_dict(), "tokenizer": b"tok"}, d / "c.pt")
+        for q in ("int8", "int4"):
+            export_npz(d / "c.pt", d / f"t.{q}.npz", quant=q)
+            with np.load(d / f"t.{q}.npz") as a, np.load(d / f"r.{q}.npz") as b:
+                self.assertEqual({k: (a[k].shape, a[k].dtype) for k in a.files if k != "meta.json"},
+                                 {k: (b[k].shape, b[k].dtype) for k in b.files if k != "meta.json"})
+                self.assertEqual(json.loads(bytes(a["config.json"])), json.loads(bytes(b["config.json"])))
+
+
 if __name__ == "__main__":
     unittest.main()

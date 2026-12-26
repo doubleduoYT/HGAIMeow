@@ -88,6 +88,25 @@ class TestStore(unittest.TestCase):
         self.assertEqual(st["by_status"], {"approved": 3, "rejected": 1})
         self.assertEqual(st["contributors_credited"], 1)
 
+    def test_export_rescreens_personal_data_and_consent(self):
+        # approved before a screening rule existed (simulated by editing the stored payload),
+        # or with a missing licence: the export leaves both out and says why
+        a = self.s.submit(body(prompt="고양이 간식 추천해줘", answer="참치 간식이 좋아, 냥."), "5.5.5.1")
+        b = self.s.submit(body(prompt="고양이 장난감 추천해줘", answer="깃털 낚싯대가 좋아, 냥."), "5.5.5.2")
+        c = self.s.submit(body(prompt="고양이 물 얼마나 마셔?", answer="하루에 몸무게 1kg당 50ml 정도야, 냥."), "5.5.5.3")
+        for x in (a, b, c):
+            self.s.decide(x["id"], "approved", "mod1")
+        p = json.loads(self.s.db.execute("SELECT payload FROM submissions WHERE id=?", (a["id"],)).fetchone()[0])
+        p["answer"] = "참치 간식이 좋아. 더 궁금하면 cat@example.com 으로 물어봐."
+        self.s.db.execute("UPDATE submissions SET payload=? WHERE id=?", (json.dumps(p, ensure_ascii=False), a["id"]))
+        self.s.db.execute("UPDATE submissions SET license='' WHERE id=?", (b["id"],))
+        m = self.s.export(Path(self.d.name) / "out", "mod1")
+        why = {x["id"]: x["reason"] for x in m["skipped"]}
+        self.assertTrue(why[a["id"]].startswith("personal_information"), why)
+        self.assertEqual(why[b["id"]], "consent_or_license")
+        self.assertEqual(m["items"], [c["id"]])
+        self.assertNotIn("example.com", (Path(self.d.name) / "out/grow-v0001/sft.jsonl").read_text())
+
     def test_hard_rejects_and_duplicates(self):
         r = self.s.submit(body(answer="연락은 cat@example.com 으로 해"), "2.2.2.2")
         self.assertEqual((r["status"], r["reasons"]), ("rejected", ["personal_information"]))
@@ -274,6 +293,122 @@ class TestAPI(unittest.TestCase):
                 "from hgai_grow import checks; print(checks.screen('안녕 고양이야', '안녕! 냥'))")
         p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).parent)
         self.assertEqual(p.returncode, 0, p.stderr)
+
+
+class TestHandoverCheck(unittest.TestCase):
+    """scripts/grow_handover_check.py: counts only, fails on tampering."""
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.s = Store(Path(self.d.name) / "g.sqlite", salt="t")
+        for i, (pr, an) in enumerate([("고양이는 하루에 몇 시간 자?", "보통 12~16시간쯤 자, 냥!"),
+                                      ("What do cats like to play with?", "Strings and small balls. Mrrp!")]):
+            r = self.s.submit(body(prompt=pr, answer=an, lang="ko" if i == 0 else "en"), f"1.1.1.{i}")
+            self.s.decide(r["id"], "approved", "mod1")
+        self.out = Path(self.d.name) / "exports"
+        self.s.export(self.out, "mod1")
+
+    def tearDown(self):
+        self.s.db.close()
+        self.d.cleanup()
+
+    def test_clean_export_passes_and_prints_no_text(self):
+        p = subprocess.run([sys.executable, "scripts/grow_handover_check.py", str(self.out)],
+                           capture_output=True, text=True, cwd=Path(__file__).parent)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        rep = json.loads(p.stdout)
+        self.assertEqual(rep["usable_rows"], 2)
+        self.assertEqual(rep["by_lang"], {"ko": 1, "en": 1})
+        self.assertNotIn("고양이", p.stdout)
+        self.assertNotIn("Strings", p.stdout)
+
+    def test_server_snapshot(self):
+        from scripts.grow_handover_check import check
+        db = Path(self.d.name) / "g.sqlite"
+        self.assertTrue(check(self.out, db_path=db)["server_verified"])
+        self.s.db.execute("UPDATE submissions SET status='withdrawn' WHERE id=1")
+        self.s.db.commit()
+        self.assertFalse(check(self.out, db_path=db)["ok"])
+
+    def test_edited_export_fails(self):
+        f = next(self.out.glob("grow-v*/sft.jsonl"))
+        f.write_text(f.read_text(encoding="utf-8").replace("12~16", "20"), encoding="utf-8")
+        p = subprocess.run([sys.executable, "scripts/grow_handover_check.py", str(self.out)],
+                           capture_output=True, text=True, cwd=Path(__file__).parent)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("does not match its manifest", p.stdout)
+
+
+class TestTrainingMerge(unittest.TestCase):
+    """The last mile: scripts/merge_extra_sft.py --grow puts verified rows into an SFT build."""
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.db = Path(self.d.name) / "g.sqlite"
+        self.s = Store(self.db, salt="t")
+        self.ids, self.receipts = [], {}
+        for i, (pr, an) in enumerate([("고양이가 발을 꾹꾹 누르는 건 왜 그래?", "기분이 좋을 때 하는 행동이야. 꾹꾹이라고 불러, 냥!"),
+                                      ("What does a slow blink from a cat mean?", "It is a sign of trust. Slow blink back at her.")]):
+            r = self.s.submit(body(prompt=pr, answer=an, lang="ko" if i == 0 else "en"), f"2.2.2.{i}")
+            self.s.decide(r["id"], "approved", "mod1")
+            self.ids.append(r["id"])
+            self.receipts[r["id"]] = r["receipt"]
+        self.out = Path(self.d.name) / "exports"
+        self.s.export(self.out, "mod1")
+        self.sft = Path(self.d.name) / "sft"
+        self.sft.mkdir()
+        (self.sft / "train.jsonl").write_text(json.dumps(
+            {"messages": [{"role": "user", "content": "오늘 뭐 먹을까 고민이야"}, {"role": "assistant", "content": "김밥 어때?"}],
+             "source": "base", "group": "g1", "lang": "ko"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        (self.sft / "val.jsonl").write_text("", encoding="utf-8")
+
+    def tearDown(self):
+        self.s.db.close()
+        self.d.cleanup()
+
+    def merge(self, db=False):
+        out = Path(self.d.name) / "merge.json"
+        cmd = [sys.executable, "scripts/merge_extra_sft.py", "--sft-dir", str(self.sft),
+               "--grow", str(self.out), "--out", str(out)]
+        if db:
+            cmd += ["--grow-db", str(self.db)]
+        p = subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).parent)
+        return p, (json.loads(out.read_text(encoding="utf-8")) if p.returncode == 0 else None)
+
+    def groups(self):
+        rows = []
+        for name in ("train", "val"):
+            rows += [json.loads(l) for l in (self.sft / f"{name}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        return {r["group"] for r in rows}
+
+    def test_verified_export_reaches_the_training_set(self):
+        p, rep = self.merge(db=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(rep["added"]["grow"]["rows"], 2)
+        self.assertTrue(rep["added"]["grow"]["versions"])
+        self.assertLessEqual({f"grow-{i}" for i in self.ids}, self.groups())
+
+    def test_withdrawn_row_does_not_reach_training(self):
+        self.s.delete_own(self.ids[0], self.receipts[self.ids[0]])
+        self.s.export(self.out, "mod1")
+        p, rep = self.merge(db=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(rep["added"]["grow"]["rows"], 1)
+        self.assertNotIn(f"grow-{self.ids[0]}", self.groups())
+
+    def test_edited_export_is_refused_before_training(self):
+        f = next(self.out.glob("grow-v*/sft.jsonl"))
+        f.write_text(f.read_text(encoding="utf-8").replace("꾹꾹이", "멍멍이"), encoding="utf-8")
+        p, _ = self.merge()
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("does not match its manifest", p.stdout + p.stderr)
+
+    def test_server_disagreeing_with_the_export_is_refused(self):
+        self.s.db.execute("UPDATE submissions SET decided_by='someone_else' WHERE id=?", (self.ids[0],))
+        self.s.db.commit()
+        p, _ = self.merge(db=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Grow handover rejected", p.stdout + p.stderr)
 
 
 if __name__ == "__main__":

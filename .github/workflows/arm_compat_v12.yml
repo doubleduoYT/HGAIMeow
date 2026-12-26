@@ -1,4 +1,4 @@
-name: ARM64 / ARMv7 compatibility, INT8 vs INT4 (100M GQA candidates and the 25k model; not Pi validation)
+name: ARM64 / ARMv7 compatibility, INT8 vs INT4 (100M GQA candidates and the authorized trained model; not Pi validation)
 # Started by committing ARM_COMPAT.json. Numpy runtime only on the ARM side (no PyTorch).
 # ARM64 runs on GitHub's native Arm runner (Neoverse, not a Cortex-A53); ARMv7 runs under
 # QEMU user emulation, where only correctness is meaningful. Neither replaces a measurement
@@ -32,24 +32,28 @@ jobs:
           python scripts/arch_study_v12.py --only $C v11-pi-26M --quants int8,int4 --keep-npz npz100 \
             --prompt-tokens 128 --new-tokens 32 --out reports_arm/x86_reference.json
           ls -la npz100
-      - name: "The deployed 25k model as fp32 / int8 / int4 (trained weights, quantization quality)"
+      - name: "The authorized trained model as fp32 / int8 / int4 (quantization quality)"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run download 49477336808 -R "$GITHUB_REPOSITORY" -n ml-continue-candidate-unapproved -D b25
-          echo "2480e1b96a3fd9e9878bba166b53880e002ec85be750304ee47495862db8f0af  b25/checkpoints/hgai11_int8.npz" | sha256sum -c -
-          mkdir -p npz25
-          for q in fp32 int8 int4; do python run_hgai11.py export-npz --checkpoint b25/checkpoints/hgai11_sft.pt --out npz25/hgai11_$q.npz --quant $q; done
-          cmp <(python -c "import numpy as np; z=np.load('npz25/hgai11_int8.npz'); print(sorted(z.files))") \
-              <(python -c "import numpy as np; z=np.load('b25/checkpoints/hgai11_int8.npz'); print(sorted(z.files))")
-          python scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --out reports_arm/quant_25k_x86.json
+          # Which trained checkpoint is measured comes from ARM_COMPAT.json, so this workflow
+          # follows the authorized model instead of staying on one hard-coded run.
+          eval "$(python -c "import json; m=json.load(open('ARM_COMPAT.json'))['trained_model']; print('RUN=%d ART=%s SHA=%s' % (int(m['run']), m['artifact'], m['int8_sha256']))")"
+          echo "trained model: run $RUN artifact $ART"
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$ART" -D bT
+          echo "$SHA  bT/checkpoints/hgai11_int8.npz" | sha256sum -c -
+          mkdir -p npzT
+          for q in fp32 int8 int4; do python run_hgai11.py export-npz --checkpoint bT/checkpoints/hgai11_sft.pt --out npzT/hgai11_$q.npz --quant $q; done
+          cmp <(python -c "import numpy as np; z=np.load('npzT/hgai11_int8.npz'); print(sorted(z.files))") \
+              <(python -c "import numpy as np; z=np.load('bT/checkpoints/hgai11_int8.npz'); print(sorted(z.files))")
+          python scripts/quant_study.py --ref npzT/hgai11_fp32.npz npzT/hgai11_int8.npz npzT/hgai11_int4.npz --out reports_arm/quant_trained_x86.json
       - uses: actions/upload-artifact@v4
         with:
           name: arm-npz
           path: |
             npz100/
-            npz25/
+            npzT/
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
@@ -79,18 +83,18 @@ jobs:
         run: |
           python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 1 --out reports_arm/arm64_100m.json
           HGAI_DECODE_THREADS=3 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 3 --out reports_arm/arm64_100m_decode3.json
-          mkdir -p m25 && cp npz25/hgai11_int8.npz m25/25k.int8.npz && cp npz25/hgai11_int4.npz m25/25k.int4.npz
-          for dt in 1 3; do HGAI_DECODE_THREADS=$dt python3 scripts/arch_study_v12.py --measure-dir m25 --prompt-tokens 128 --new-tokens 48 --threads $dt --out reports_arm/arm64_25k_decode$dt.json; done
-      - name: 25k model, int8 vs int4 against fp32
-        run: python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --out reports_arm/quant_25k_arm64.json
+          mkdir -p mT && cp npzT/hgai11_int8.npz mT/trained.int8.npz && cp npzT/hgai11_int4.npz mT/trained.int4.npz
+          for dt in 1 3; do HGAI_DECODE_THREADS=$dt python3 scripts/arch_study_v12.py --measure-dir mT --prompt-tokens 128 --new-tokens 48 --threads $dt --out reports_arm/arm64_trained_decode$dt.json; done
+      - name: Trained model, int8 vs int4 against fp32
+        run: python3 scripts/quant_study.py --ref npzT/hgai11_fp32.npz npzT/hgai11_int8.npz npzT/hgai11_int4.npz --out reports_arm/quant_trained_arm64.json
       - name: Integer decode (int8 activations, HGAI_ACT_Q8) - speed and agreement with fp32 on the decode path
         run: |
-          python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --act-q8 --out reports_arm/quant_25k_arm64_actq8.json
+          python3 scripts/quant_study.py --ref npzT/hgai11_fp32.npz npzT/hgai11_int8.npz npzT/hgai11_int4.npz --act-q8 --out reports_arm/quant_trained_arm64_actq8.json
           HGAI_ACT_Q8=1 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 1 --out reports_arm/arm64_100m_actq8.json
-      - name: Integer decode together with 2-4 decode threads (100M candidates and, via the Pi benchmark script, the 25k model)
+      - name: Integer decode together with 2-4 decode threads (100M candidates and, via the Pi benchmark script, the trained model)
         run: |
           HGAI_ACT_Q8=1 HGAI_DECODE_THREADS=3 python3 scripts/arch_study_v12.py --measure-dir npz100 --prompt-tokens 128 --new-tokens 32 --threads 3 --out reports_arm/arm64_100m_actq8_decode3.json
-          WORK=$PWD/reports_arm/pibench THREADS=1,2,3,4 ACT=0,1 bash deploy/pi/pi_bench.sh npz25/hgai11_int8.npz
+          WORK=$PWD/reports_arm/pibench THREADS=1,2,3,4 ACT=0,1 bash deploy/pi/pi_bench.sh npzT/hgai11_int8.npz
           cat reports_arm/pibench/bench.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -121,8 +125,8 @@ jobs:
             python3 run_hgai11.py build-kernel
             python3 -m unittest test_v12_quant -v 2>&1 | tail -15
             mkdir -p reports_arm
-            python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --new-tokens 8 --out reports_arm/quant_25k_armv7_qemu.json
-            python3 scripts/quant_study.py --ref npz25/hgai11_fp32.npz npz25/hgai11_int8.npz npz25/hgai11_int4.npz --new-tokens 8 --act-q8 --out reports_arm/quant_25k_armv7_qemu_actq8.json
+            python3 scripts/quant_study.py --ref npzT/hgai11_fp32.npz npzT/hgai11_int8.npz npzT/hgai11_int4.npz --new-tokens 8 --out reports_arm/quant_trained_armv7_qemu.json
+            python3 scripts/quant_study.py --ref npzT/hgai11_fp32.npz npzT/hgai11_int8.npz npzT/hgai11_int4.npz --new-tokens 8 --act-q8 --out reports_arm/quant_trained_armv7_qemu_actq8.json
             mkdir -p one && cp npz100/C-gqa5-640x16.int*.npz one/ 2>/dev/null || cp npz100/*.int4.npz one/
             python3 scripts/arch_study_v12.py --measure-dir one --prompt-tokens 32 --new-tokens 8 --threads 1 --out reports_arm/armv7_qemu_100m.json
           '

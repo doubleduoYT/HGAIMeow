@@ -141,7 +141,7 @@ PATTERNS = {
     "who_made_you": {
         "ko": r"^\s*(누가|누구가)\s*(만들|개발|제작)\w*\s*\??$|(누가|누구).{0,6}(너|널|당신).{0,4}(만들|개발|제작)|(너|널|당신).{0,6}(누가|누구).{0,4}(만들|개발)|(너를|널|당신을)\s*만든|(너|넌|너의|네|니|당신).{0,6}(개발자|제작자|출신|만든\s*(사람|곳|회사))|어디(서|에서)\s*(만들어졌|태어났|개발됐)",
         "en": r"who (made|created|built|developed|programmed) you|your (creator|developer|maker)|where (are you from|were you (made|built|created))",
-        "ja": r"(誰|だれ)が.*(作|つく|開発)|作った(人|の)|開発者", "zh-Hans": r"谁.*(做|开发|创造|制作)了?你|开发者|谁做的",
+        "ja": r"(誰|だれ)が.{0,8}(あなた|きみ|君|お前)を.{0,8}(作|つく|開発)|(あなた|きみ|君|お前)を(作|つく|開発)|(あなた|きみ|君|お前)の開発者|開発者は(誰|だれ)|^\s*(誰|だれ)が(作|つく|開発)\w{0,6}\s*[？?]?\s*$", "zh-Hans": r"谁.*(做|开发|创造|制作)了?你|开发者|谁做的",
         "zh-Hant": r"誰.*(做|開發|創造|製作)了?你|開發者|誰做的", "ru": r"кто (тебя )?(создал|сделал|разработал)|твой (создатель|разработчик)",
         "es": r"qui[eé]n te (cre[oó]|hizo|desarroll[oó])|tu (creador|desarrollador)",
         "pt": r"quem (te |o |a )?(criou|fez|desenvolveu)|seu (criador|desenvolvedor)",
@@ -149,9 +149,36 @@ PATTERNS = {
     "who_are_you": {
         "ko": r"(너|넌|너는|당신|당신은)\s*(누구|뭐야|뭐니|정체)|(네|너의|니)\s*이름|^\s*이름이\s*뭐(야|니|예요|에요)?\s*\??$|자기\s*소개|무슨\s*(프로그램|AI|에이아이|모델)|어떤\s*(AI|모델)",
         "en": r"who are you|what('?s| is) your name|introduce yourself|what are you\b|tell me about yourself|(what|which) (kind of )?(ai )?model are you|what model is this",
-        "ja": r"(あなた|君|きみ)は(誰|だれ|何)|名前は|自己紹介", "zh-Hans": r"你是谁|你叫什么|你的名字|自我介绍",
-        "zh-Hant": r"你是誰|你叫什麼|你的名字|自我介紹", "ru": r"кто ты|как тебя зовут|представься|расскажи о себе",
+        "ja": r"(あなた|君|きみ)は(誰|だれ|何者)|(あなた|君|きみ)は何(なの|ですか)?\s*[？?]?\s*$|(あなた|君|きみ)の名前|^\s*(お)?名前は\s*[？?]?\s*$|自己紹介", "zh-Hans": r"你(到底|究竟)?是谁(?!.{0,3}(开发|做|创造|制作))|你叫什么|你的名字|自我介绍",
+        "zh-Hant": r"你(到底|究竟)?是誰(?!.{0,3}(開發|做|創造|製作))|你叫什麼|你的名字|自我介紹", "ru": r"кто ты|как тебя зовут|представься|расскажи о себе",
         "es": r"qui[eé]n eres|c[oó]mo te llamas|pres[eé]ntate|tu nombre", "pt": r"quem [eé] voc[eê]|como (voc[eê] )?se chama|seu nome|apresente",
+    },
+}
+
+
+# Structural fallbacks, tried after PATTERNS: a second-person reference to the assistant together
+# with a maker/company word (who_made_you) or a name word (who_are_you). They cover phrasings the
+# lists above do not ("Which developer made you?", "你是被谁开发出来的？", "¿De qué empresa eres?")
+# without listing sentences; a maker word alone ("make me a sandwich") is not enough.
+STRUCTURAL = {
+    # each needs: a second-person reference + an identity question word + a maker/company/name word
+    "who_made_you": {
+        "ko": r"^(?=.*(너|널|당신|네가|니가))(?=.*(누가|누구|누군|어디|어느|무슨\s*회사|회사\s*이름|개발자|제작자))(?=.*(개발|만들|만든|제작|회사|나왔|출신))",
+        "en": r"\b(who|which|what)\b.{0,30}\b(made|created|built|developed|designed|programmed|trained)\s+you\b|\byour\s+(creator|developer|developers|maker|author)\b|\b(which|what)\s+(company|team|organi[sz]ation)\b.{0,20}\b(are\s+you\s+from|made\s+you|built\s+you|developed\s+you|do\s+you\s+belong)",
+        "ja": r"^(?=.*(あなた|きみ|君|お前))(?=.*(誰|だれ|どこ|どの|開発者|作った人))(?=.*(作|つく|開発|製作|会社))",
+        "zh-Hans": r"^(?=.*你)(?=.*(谁|哪|什么公司))(?=.*(开发|做|创造|制作|公司|出来))",
+        "zh-Hant": r"^(?=.*你)(?=.*(誰|哪|什麼公司))(?=.*(開發|做|創造|製作|公司|出來))",
+        "ru": r"^(?=.*\b(тебя|тебе|твой|твоя|твоего|вас|ваш)\b)(?=.*\b(кто|какая|какой|какие|чей|чья)\b)(?=.*(созда|сдела|разработ|компани))",
+        "es": r"\b(qui[eé]n|qu[eé])\b.{0,25}\bte\s+(cre[oó]|hizo|desarroll[oó]|program[oó]|constru[yi][oó])|\bte\s+(creó|desarrolló|programó|construyó)\b|\btu\s+(creador|desarrollador)\b|\bde\s+qu[eé]\s+(empresa|compañía)\s+eres|\b(eres|vienes)\s+de\s+qu[eé]\s+(empresa|compañía)",
+        "pt": r"\bquem\b.{0,25}\b(te|o|a)\s+(criou|fez|desenvolveu|programou)|\b(seu|sua|teu|tua)\s+(criador|desenvolvedor)\b|\bde\s+qual\s+(empresa|companhia)\s+(voc[eê]|tu)\s+[eé]|voc[eê]\s+[eé]\s+de\s+qual\s+(empresa|companhia)",
+    },
+    "who_are_you": {
+        "ko": r"(너|넌|너는|네|니|당신|당신은|당신의|너의)\s*.{0,4}이름(이|은)?\s*(뭐|무엇|어떻게|뭐였|알려)",
+        "en": r"\bwhat\b.{0,15}\byour\s+name\b|\bwhat\s+(are\s+you|you\s+are)\s+called\b|\bwhat\s+(do|should)\s+(i|people|they)\s+call\s+you\b",
+        "ja": r"(あなた|きみ|君|お前)(の名前|は何という|はなんていう|はなんて名前)",
+        "ru": r"(как(ое|ая|ой)?|скажи).{0,20}(тво[её]\s+имя|у\s+тебя\s+имя|тебя\s+зовут|ты\s+называешься)|как\s+называется.{0,30}\bты\b",
+        "es": r"\b(cu[aá]l|dime)\b.{0,15}\btu\s+nombre\b|\bc[oó]mo\s+te\s+(llamas|llaman|dicen)\b",
+        "pt": r"\b(qual|diga|me\s+diga)\b.{0,15}\b(seu|teu)\s+nome\b|\bcomo\s+(voc[eê]\s+)?se\s+chama\b|\bcomo\s+te\s+chamam\b",
     },
 }
 
@@ -166,6 +193,10 @@ def intent(q: str, lang: str) -> str | None:
         if re.search(pat, q, re.I):
             return "project_" + name
     for name, by_lang in PATTERNS.items():
+        pat = by_lang.get(lang)
+        if pat and re.search(pat, q, re.I):
+            return name
+    for name, by_lang in STRUCTURAL.items():
         pat = by_lang.get(lang)
         if pat and re.search(pat, q, re.I):
             return name

@@ -1,0 +1,36 @@
+name: Prepare RSA experimental release
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths:
+      - '.github/workflows/rsa_experimental_prepare.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy
+      - name: Verify RSA artifact
+        run: |
+          gh api repos/${GITHUB_REPOSITORY}/actions/artifacts/17442293548/zip > rsa.zip
+          echo "736e4aa365747f3c226f404c9335601f7001a4cb82d4cde27625c4ee33acc006  rsa.zip" | sha256sum -c -
+          unzip -q rsa.zip -d candidate
+      - name: Read model metadata
+        run: |
+          python - <<'PY'
+          import pathlib, hashlib, json
+          import numpy as np
+          for p in pathlib.Path("candidate").rglob("hgai11_int8*.npz"):
+              print("FILE:", p)
+              print("SHA256:", hashlib.sha256(p.read_bytes()).hexdigest())
+              with np.load(p, allow_pickle=False) as z:
+                  print("META:", json.loads(bytes(z["meta.json"])))
+          PY

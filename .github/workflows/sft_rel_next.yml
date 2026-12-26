@@ -1,0 +1,60 @@
+name: HGAIM release SFT comparison, next round (REL-7+; unapproved research)
+# Started only by committing SFT_REL_NEXT.json on the development branch. SFT from the step-100,000
+# pretraining checkpoint of the deployed C model, the variants and SFT plan of SFT_REL_NEXT.json
+# (a plan longer than one job continues with "sft_resume_run"), then Raw / Guarded / Hybrid evaluation and the release probe. Nothing is published,
+# released, approved or deployed. Refuses to start while another SFT ablation or pi-ml training
+# run is active (no duplicate training).
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['SFT_REL_NEXT.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-sft-rel-next-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify resume source after the concurrency lock is acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$(jq -r '.sft_resume_run // empty' SFT_REL_NEXT.json)
+          case "$RUN" in
+            50737460942) SHA=165c7dd99986b718fb2793ee4cfe8c66ac8a869d ;;
+            50751981313) SHA=f26a0c99cf2388686b0b212174581d48ad976c33 ;;
+            *) SHA= ;;
+          esac
+          if [ -n "$SHA" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > source.json
+            jq -e --arg sha "$SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha' source.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" > files.json
+            for name in C RS RSA; do
+              jq -e --arg n "ablation-$name-unapproved" 'any(.artifacts[]; .name == $n and .expired == false)' files.json
+            done
+          fi
+      - name: Refuse to overlap another SFT ablation or pi-ml training run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for wf in sft_ablation_v12.yml sft_rel_v12.yml sft_rel_next.yml continue_pi_ml.yml pretrain_auto_v12.yml train_pi_ml_extended.yml; do
+            for st in in_progress queued; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?status=$st&per_page=20" \
+                --jq ".workflow_runs[] | select(.id != ${{ github.run_id }}) | .id" || true
+            done
+          done | sort -u > others.txt
+          if [ -s others.txt ]; then echo "other runs active: $(tr '\n' ' ' < others.txt)"; exit 1; fi
+          echo "no other SFT or pi-ml training run active"
+  ablation:
+    needs: guard
+    uses: ./.github/workflows/sft_ablation_v12.yml
+    with:
+      config: SFT_REL_NEXT.json
+      pretrain_run: '50320693420'
+      pretrain_artifact: auto-pretrain-1

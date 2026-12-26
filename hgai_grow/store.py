@@ -312,6 +312,17 @@ class Store:
             if ov:
                 skipped.append({"id": r["id"], "reason": "evaluation_overlap:" + ov})
                 continue
+            # re-screened at export: personal data (patterns may be newer than the submission) and
+            # the consent / licence the contributor gave; any failure keeps the item out of the export
+            texts = [p.get(k) or "" for k in ("prompt", "answer", "answer_b", "model_answer")]
+            texts += [m.get("content") or "" for m in p.get("context") or []]
+            pii = sorted({x for t in texts for x in checks.find_pii(t)})
+            if pii:
+                skipped.append({"id": r["id"], "reason": "personal_information:" + ",".join(pii)})
+                continue
+            if not str(r["consent_version"] or "").startswith("grow-consent-") or not r["license"]:
+                skipped.append({"id": r["id"], "reason": "consent_or_license"})
+                continue
             meta = {"source": "hgai-grow", "grow_id": r["id"], "grow_version": version, "lang": r["lang"],
                     "license": r["license"], "consent": r["consent_version"], "origin": "community",
                     "reviewed_by": r["decided_by"], "attribution": r["attribution"]}

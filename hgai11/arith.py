@@ -63,16 +63,22 @@ def calc_text(v: str) -> str:
     return f"계산하면 {v}다냥 :3"
 
 
+_CHAIN_RE = re.compile(r"(?<![\d.])(-?\d+(?:\.\d+)?(?:\s*[+\-*/×÷xX]\s*\d+(?:\.\d+)?)+)\s*=\s*" + _NUM)
+
+
 def arithmetic_reasons(text: str) -> list[str]:
     """Reject a reply that states wrong arithmetic ("137 ÷ 8 = 24")."""
-    for m in re.finditer(_NUM + r"\s*([+\-*/×÷xX])\s*" + _NUM + r"\s*=\s*" + _NUM, text):
-        a, op, b, c = m.groups()
-        op = {"×": "*", "x": "*", "X": "*", "÷": "/"}.get(op, op)
-        if op == "/" and float(b) == 0:
+    # The whole chain left of "=" is one expression: "1+1+1=3" and "1×8+3=11" are right,
+    # reading only the last two operands ("1+3", "8+3") would call them wrong.
+    for m in _CHAIN_RE.finditer(text):
+        expr, c = m.group(1), m.group(2)
+        expr = re.sub(r"[×xX]", "*", expr).replace("÷", "/")
+        if re.search(r"/\s*0+(?:\.0+)?(?![\d.])", expr):
             return ["wrong_arithmetic"]
-        v = safe_eval(f"{a}{op}{b}")
+        v = safe_eval(re.sub(r"\s+", "", expr))
         if v is None:
             continue
+        op = "/" if "/" in expr else ""
         if abs(float(v) - float(c)) > 1e-6 * max(1.0, abs(float(v))) and not (
                 op == "/" and abs(round(float(v), 2) - float(c)) < 0.011):
             return ["wrong_arithmetic"]

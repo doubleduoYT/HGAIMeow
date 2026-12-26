@@ -1,0 +1,114 @@
+{
+  "train.jsonl": {
+    "sha256": "5f07b8db245a257f94be0e0d6126b493402e4d95b0e8e1867a8302449660c0e3",
+    "excluded": [
+      "ag-new_phrasing-128",
+      "ag-new_phrasing-164",
+      "ag-new_phrasing-236",
+      "ag-new_phrasing-272",
+      "ag-new_phrasing-275",
+      "ag-new_phrasing-311",
+      "ag-new_phrasing-380",
+      "ag-unseen_same_range-101",
+      "ag-unseen_same_range-113",
+      "ag-unseen_same_range-116",
+      "ag-unseen_same_range-119",
+      "ag-unseen_same_range-134",
+      "ag-unseen_same_range-137",
+      "ag-unseen_same_range-143",
+      "ag-unseen_same_range-155",
+      "ag-unseen_same_range-176",
+      "ag-unseen_same_range-179",
+      "ag-unseen_same_range-191",
+      "ag-unseen_same_range-206",
+      "ag-unseen_same_range-209",
+      "ag-unseen_same_range-218",
+      "ag-unseen_same_range-221",
+      "ag-unseen_same_range-224",
+      "ag-unseen_same_range-242",
+      "ag-unseen_same_range-254",
+      "ag-unseen_same_range-257",
+      "ag-unseen_same_range-263",
+      "ag-unseen_same_range-284",
+      "ag-unseen_same_range-287",
+      "ag-unseen_same_range-299",
+      "ag-unseen_same_range-320",
+      "ag-unseen_same_range-326",
+      "ag-unseen_same_range-353",
+      "ag-unseen_same_range-359",
+      "ag-unseen_same_range-368",
+      "ag-unseen_same_range-371"
+    ]
+  },
+  "val.jsonl": {
+    "sha256": "807fdc100d0e05d1867d4f58ed369d2ffdc2970b8387ebd683b07da4945db0be",
+    "excluded": [
+      "ag-new_phrasing-272",
+      "ag-new_phrasing-311",
+      "ag-unseen_same_range-119",
+      "ag-unseen_same_range-179",
+      "ag-unseen_same_range-191",
+      "ag-unseen_same_range-218",
+      "ag-unseen_same_range-353",
+      "ag-unseen_same_range-359"
+    ]
+  },
+  "persona_20261216.jsonl": {
+    "sha256": "542b771c0dee95761cd8975e2cdadc704b405247037a42a313ee994d79f14119",
+    "excluded": []
+  },
+  "inputs_20261218.jsonl": {
+    "sha256": "f43ef353436650f3aacf86ca50a0060bd403979e004bfc6d3c93210133bc9a00",
+    "excluded": [
+      "ag-new_phrasing-164",
+      "ag-new_phrasing-236",
+      "ag-new_phrasing-311",
+      "ag-unseen_same_range-113",
+      "ag-unseen_same_range-119",
+      "ag-unseen_same_range-134",
+      "ag-unseen_same_range-176",
+      "ag-unseen_same_range-179",
+      "ag-unseen_same_range-206",
+      "ag-unseen_same_range-209",
+      "ag-unseen_same_range-218",
+      "ag-unseen_same_range-221",
+      "ag-unseen_same_range-254",
+      "ag-unseen_same_range-257",
+      "ag-unseen_same_range-263",
+      "ag-unseen_same_range-287",
+      "ag-unseen_same_range-293",
+      "ag-unseen_same_range-326",
+      "ag-unseen_same_range-353",
+      "ag-unseen_same_range-359",
+      "ag-unseen_same_range-368"
+    ]
+  },
+  "state_20261218.jsonl": {
+    "sha256": "46524faec898c7773b4e990d887a5e96024697187199d35f99c034c01114569a",
+    "excluded": [
+      "ag-new_phrasing-275",
+      "ag-unseen_same_range-218",
+      "ag-unseen_same_range-359"
+    ]
+  },
+  "halluc_20261218.jsonl": {
+    "sha256": "406268bf84a97bf6773a2b43de636a3e9e2705009c74ae30b3b590bc37b864a7",
+    "excluded": []
+  },
+  "release_20261221.jsonl": {
+    "sha256": "481e46a7b81a3243fe6f7ef546a95fab0ec4e3dfe8f8fa103a1c2a5e71fc606f",
+    "excluded": [
+      "ag-new_phrasing-311",
+      "ag-unseen_same_range-134",
+      "ag-unseen_same_range-179",
+      "ag-unseen_same_range-254",
+      "ag-unseen_same_range-257",
+      "ag-unseen_same_range-263",
+      "ag-unseen_same_range-287"
+    ]
+  },
+  "arith_steps_20261221.jsonl": {
+    "sha256": "485c76b806b90e9f60a113bfdeb559238e445604298f7a29fd997d80a5656fac",
+    "excluded": []
+  }
+}

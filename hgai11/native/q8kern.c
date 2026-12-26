@@ -9,6 +9,15 @@
  */
 #include <stdint.h>
 
+/* Benchmark metadata from the loaded binary, including compiler fallbacks. */
+int hgai_neon(void) {
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+    return 1;
+#else
+    return 0;
+#endif
+}
+
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
 #include <arm_neon.h>
 static float dot_q8(const int8_t *w, const float *x, int n) {

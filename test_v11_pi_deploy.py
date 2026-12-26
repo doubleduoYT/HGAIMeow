@@ -319,50 +319,90 @@ class Installer(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("unexpected socket mode 640", r.stderr)
 
-    def test_updater_picks_newest_pins_model_and_remembers_failure(self):
-        """The updater with a fake GitHub (curl stub): newest rtN wins, a failed archive
-        is not retried, a wrong model is refused before the installer runs."""
-        rel = self.t / "rel"
+    def _fake_github(self, tag, broken_health=False):
+        """A release served from disk, plus a curl stub and the pointer that names it."""
+        rel = self.t / ("rel-" + tag)
         rel.mkdir()
-        tag = "v11-pi-ml-25k-experimental-49477336808-rt9"
-        bad = make_bundle(self.t, tag, self.model, broken_health=True)
+        b = make_bundle(self.t, tag, self.model, broken_health=broken_health)
         with tarfile.open(rel / "hgaim-experimental.tar.gz", "w:gz") as tf:
-            for p in bad.iterdir():
+            for p in b.iterdir():
                 tf.add(p, arcname=p.name)
         digest = hashlib.sha256((rel / "hgaim-experimental.tar.gz").read_bytes()).hexdigest()
         (rel / "SHA256SUMS").write_text(f"{digest}  hgaim-experimental.tar.gz\n")
-        releases = [{"tag_name": t, "draft": d, "assets": [
+        (rel / "release.json").write_text(json.dumps({"tag_name": tag, "draft": False, "assets": [
             {"name": "hgaim-experimental.tar.gz", "browser_download_url": f"file://{rel}/hgaim-experimental.tar.gz"},
-            {"name": "SHA256SUMS", "browser_download_url": f"file://{rel}/SHA256SUMS"}]}
-            for t, d in ((tag, False), ("v11-pi-ml-25k-experimental-49477336808-rt10", True),
-                         ("v11-pi-ml-25k-experimental-49477336808-rt1", False), ("v11.0.0-github-run2", False))]
-        (rel / "releases.json").write_text(json.dumps(releases))
+            {"name": "SHA256SUMS", "browser_download_url": f"file://{rel}/SHA256SUMS"}]}))
+        return rel, digest
+
+    def _pointer(self, tag, model_sha):
+        p = self.t / f"pointer-{tag}.json"
+        p.write_text(json.dumps({"tag": tag, "channel": "experimental",
+                                 "model": {"int8_npz_sha256": model_sha}}))
+        return p
+
+    def test_updater_follows_the_pointer_pins_model_and_remembers_failure(self):
+        """The updater with a fake GitHub (curl stub): it installs the tag the pointer names,
+        a failed archive is not retried, and a model the pointer does not authorize is refused
+        before the installer runs."""
+        tag = "v11-pi-ml-25k-experimental-49477336808-rt9"
+        rel, digest = self._fake_github(tag, broken_health=True)
+        model_sha = hashlib.sha256(self.model.read_bytes()).hexdigest()
         curl = self.bin / "fakecurl"
         curl.write_text(textwrap.dedent(f'''\
             #!/usr/bin/env bash
             out=""; url=""
             while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -H|--connect-timeout|--max-time) shift 2;; -*) shift;; *) url="$1"; shift;; esac; done
-            case "$url" in *api*/releases*) cp {rel}/releases.json "$out";; file://*) cp "${{url#file://}}" "$out";; *) exit 22;; esac
+            case "$url" in *releases/tags/*) cp "{self.t}/rel-${{url##*/}}/release.json" "$out";; file://*) cp "${{url#file://}}" "$out";; *) exit 22;; esac
             '''))
         curl.chmod(0o755)
-        model_sha = hashlib.sha256(self.model.read_bytes()).hexdigest()
-        env = self.env | {"CURL": str(curl), "API": "https://api.example", "MODEL_SHA256": model_sha,
-                          "HGAIM_UPDATE_CONF": str(self.t / "none.conf"), "TMPDIR": str(self.t)}
+        env = self.env | {"CURL": str(curl), "API": "https://api.example", "TMPDIR": str(self.t),
+                          "HGAIM_UPDATE_CONF": str(self.t / "none.conf"),
+                          "POINTER_URL": f"file://{self._pointer(tag, model_sha)}"}
         upd = ["bash", str(BASE / "deploy/pi/hgaim-experimental-update.sh")]
         r = subprocess.run(upd, env=env, capture_output=True, text=True, timeout=600)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)            # picked rt9 (rt10 is a draft), health failed
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)             # health failed -> rolled back
+        self.assertIn(f"pointer authorizes {tag}", r.stdout)
         self.assertTrue((self.t / f"state/failed/{tag}-{digest}").exists())
         self.assertEqual(self.ask(), "v10-old-server")
         r = subprocess.run(upd, env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0)
         self.assertIn("not retried automatically", r.stdout)
-        r = subprocess.run(upd, env=env | {"MODEL_SHA256": "1" * 64}, capture_output=True, text=True, timeout=120)
-        self.assertIn("not retried automatically", r.stdout)               # failure memory comes first
+        wrong = env | {"POINTER_URL": f"file://{self._pointer(tag, '1' * 64)}"}
+        r = subprocess.run(upd, env=wrong, capture_output=True, text=True, timeout=120)
+        self.assertIn("not retried automatically", r.stdout)                # failure memory comes first
         os.remove(self.t / f"state/failed/{tag}-{digest}")
-        r = subprocess.run(upd, env=env | {"MODEL_SHA256": "1" * 64}, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(upd, env=wrong, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 1)
         self.assertIn("not the authorized", r.stdout)
         self.assertEqual({p.name: p.read_bytes() for p in self.drop.iterdir()}, self.before)
+
+    def test_updater_switches_lineage_to_a_lower_rt_number(self):
+        """The pointer moves the Pi from a C-lineage rt2 to an RSA-lineage rt1. Selecting the
+        highest rtN would never do this, which is why the pointer decides."""
+        installed = "v11-pi-ml-100k-c-experimental-50320693420-rt2"
+        target = "v11-pi-ml-100k-rsa-experimental-50751981313-rt1"
+        self._fake_github(installed)
+        rel, _ = self._fake_github(target)
+        model_sha = hashlib.sha256(self.model.read_bytes()).hexdigest()
+        (self.t / "state").mkdir(exist_ok=True)
+        (self.t / "state" / "current-tag").write_text(installed + "\n")
+        curl = self.bin / "fakecurl2"
+        curl.write_text(textwrap.dedent(f'''\
+            #!/usr/bin/env bash
+            out=""; url=""
+            while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -H|--connect-timeout|--max-time) shift 2;; -*) shift;; *) url="$1"; shift;; esac; done
+            case "$url" in *releases/tags/*) cp "{self.t}/rel-${{url##*/}}/release.json" "$out";; file://*) cp "${{url#file://}}" "$out";; *) exit 22;; esac
+            '''))
+        curl.chmod(0o755)
+        env = self.env | {"CURL": str(curl), "API": "https://api.example", "TMPDIR": str(self.t),
+                          "HGAIM_UPDATE_CONF": str(self.t / "none.conf"),
+                          "POINTER_URL": f"file://{self._pointer(target, model_sha)}"}
+        upd = ["bash", str(BASE / "deploy/pi/hgaim-experimental-update.sh")]
+        r = subprocess.run(upd, env=env, capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.t / "state" / "current-tag").read_text().strip(), target)
+        r = subprocess.run(upd, env=env, capture_output=True, text=True, timeout=120)
+        self.assertIn("already installed", r.stdout)                        # no reinstall loop
 
 
 if __name__ == "__main__":

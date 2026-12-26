@@ -55,7 +55,11 @@ def measure_runtime(npz: str, prompt_tokens: int, new_tokens: int, threads: int,
     # a second request reuses the preallocated cache: steady-state RSS
     lm.generate(prompt[:32], stop_ids=set(), max_new_tokens=16, seed=1)
     peak = rss_mb("VmHWM")
-    return {"kernel": lm.kernel_name, "load_s": round(load_s, 2), "rss_start_mb": round(r0, 1),
+    native = lm.kernel
+    neon = native.lib.hgai_neon() if native and hasattr(native.lib, "hgai_neon") else None
+    return {"kernel": lm.kernel_name, "neon_compiled": bool(neon) if neon is not None else None,
+            "kernel_threads": native.threads if native else None,
+            "kernel_act_q8": native.act_q8 if native else None, "load_s": round(load_s, 2), "rss_start_mb": round(r0, 1),
             "rss_after_load_mb": round(r_load, 1), "rss_peak_mb": round(peak, 1),
             "rss_end_mb": round(rss_mb(), 1), "runtime_bytes_mb": {k: round(v / 2**20, 1) for k, v in lm.runtime_bytes().items()},
             "prompt_tokens": prompt_tokens, "prefill_s": perf["prefill_s"],
@@ -150,13 +154,13 @@ def main():
 
     import torch
     from hgai11.npmodel import export_npz
-    from hgai12.archcalc import CANDIDATES, V11_PI, params, summary
+    from hgai12.archcalc import CANDIDATES, NEXTGEN, V11_PI, params, summary
     from hgai12.model import Config12, HGAI12LM
     cpu = cpu_info()
     amp = a.amp if a.amp != "auto" else ("bf16" if cpu.get("avx512_bf16") else "fp32")
     tp = ROOT / "data/build/hgai11_spm.model"
     tok = tp.read_bytes() if tp.exists() else b"placeholder (random token ids are used)"
-    archs = [x for x in CANDIDATES + [V11_PI] if not a.only or x.name in a.only]
+    archs = [x for x in CANDIDATES + [V11_PI] + NEXTGEN if not a.only or x.name in a.only]
     results = []
     with tempfile.TemporaryDirectory() as d:
         for arch in archs:

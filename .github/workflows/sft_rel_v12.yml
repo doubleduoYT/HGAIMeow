@@ -1,0 +1,40 @@
+name: HGAIM release SFT comparison (REL-4; unapproved research)
+# Started only by committing SFT_REL_100K.json on the development branch. SFT from the step-100,000
+# pretraining checkpoint of the deployed C model (same settings), C retrained as the same-runner
+# control, then Raw / Guarded / Hybrid evaluation and the release probe. Nothing is published,
+# released, approved or deployed. Refuses to start while another SFT ablation or pi-ml training
+# run is active (no duplicate training).
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['SFT_REL_100K.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-sft-rel-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse to overlap another SFT ablation or pi-ml training run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for wf in sft_ablation_v12.yml sft_rel_v12.yml sft_rel_next.yml continue_pi_ml.yml pretrain_auto_v12.yml train_pi_ml_extended.yml; do
+            for st in in_progress queued; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?status=$st&per_page=20" \
+                --jq ".workflow_runs[] | select(.id != ${{ github.run_id }}) | .id" || true
+            done
+          done | sort -u > others.txt
+          if [ -s others.txt ]; then echo "other runs active: $(tr '\n' ' ' < others.txt)"; exit 1; fi
+          echo "no other SFT or pi-ml training run active"
+  ablation:
+    needs: guard
+    uses: ./.github/workflows/sft_ablation_v12.yml
+    with:
+      config: SFT_REL_100K.json
+      pretrain_run: '50320693420'
+      pretrain_artifact: auto-pretrain-1

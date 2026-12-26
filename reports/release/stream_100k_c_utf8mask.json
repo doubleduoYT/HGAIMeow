@@ -1,0 +1,31 @@
+{
+ "checkpoint": "/tmp/claude-0/s/212320154565/scratchpad/c100k/hgai11_int8.npz",
+ "prompts": 73,
+ "seeds": 3,
+ "modes": {
+  "raw": {
+   "replies": 219,
+   "deltas": 3867,
+   "deltas_with_fffd": 0,
+   "replies_with_fffd": 0,
+   "joined_ne_reply": 0,
+   "bad": []
+  },
+  "guarded": {
+   "replies": 219,
+   "deltas": 365,
+   "deltas_with_fffd": 0,
+   "replies_with_fffd": 0,
+   "joined_ne_reply": 0,
+   "bad": []
+  },
+  "hybrid": {
+   "replies": 219,
+   "deltas": 313,
+   "deltas_with_fffd": 0,
+   "replies_with_fffd": 0,
+   "joined_ne_reply": 0,
+   "bad": []
+  }
+ }
+}
