@@ -1,0 +1,48 @@
+name: SFT data record (merge, leak audit and data mix of SFT_REL_NEXT.json; no training)
+# Builds the training sets of each variant exactly as the SFT sessions do and prints what they hold, external
+# sets included, so the data can be read while the training runs. Starts when this file changes.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['.github/workflows/sft_data_record.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GENERATED_RUN: '51944982029'   # the training run whose generated sets are read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [RSAEVM, RSAEVN]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          get() { gh run download "$1" -R "$GITHUB_REPOSITORY" -n "$2" -D "$3"; }
+          get "$GENERATED_RUN" ablation-generated-sft gen
+          get "$(jq -r .sft_data_run SFT_REL_NEXT.json)" ml-sft-data sftdata
+          get "$(jq -r .data_run SFT_REL_NEXT.json)" ml-training-data train
+          if [ -d train/eval_ml ]; then mkdir -p data/eval_ml; cp -a train/eval_ml/. data/eval_ml/; fi   # protected texts, as in training
+          rm -rf train
+          mkdir -p work/reports
+          cp gen/data/sft_v12/*.jsonl data/sft_v12/
+          mapfile -t ARGS < <(jq -r '.variants["${{ matrix.variant }}"].merge[]' SFT_REL_NEXT.json)
+          python scripts/merge_extra_sft.py --sft-dir sftdata/build/sft "${ARGS[@]}" --out work/reports/variant_merge.json
+          python scripts/leak_audit.py --sft sftdata/build/sft --out work/reports/leak.json
+          python scripts/sft_data_report.py --sft sftdata/build/sft --merge work/reports/variant_merge.json --leaks work/reports/leak.json \
+            --steps "$(jq -r .sft_steps SFT_REL_NEXT.json)" --out work/reports/data_report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sft-data-record-${{ matrix.variant }}
+          path: work/reports/
+          retention-days: 90
