@@ -1,6 +1,6 @@
 # REL-9: the data each variant trains on
 
-Run 51944982029 (training); read from run 51945860211, which builds the same sets without training. External sets are included.
+Run 51950598976 (training; it replaced 51944982029, stopped in its first session); read from run 51951406131, which builds the same sets without training. External sets are included.
 
 | | RSAEVM (weights only) | RSAEVN (weights + 냥체) |
 |---|---|---|
@@ -8,9 +8,9 @@ Run 51944982029 (training); read from run 51945860211, which builds the same set
 | external rows | 20129 | 20129 |
 | external sampling weight | 20.1% | 20.1% |
 | leaks (train + val) | 0 | 0 |
-| eligible Korean replies with 냥 | 26.7% of 13902 | 97.9% of 13902 |
-| exempt Korean replies with 냥 | 19.3% of 5256 | 19.3% of 5256 |
-| replies with ~요냥 | 107 | 0 |
+| eligible Korean replies with 냥 | 27.0% of 13731 | 98.8% of 13731 |
+| exempt Korean replies with 냥 | 18.7% of 5427 | 18.7% of 5427 |
+| replies with ~요냥 or ~입니다냥 | 107 | 0 |
 
 Rows removed by the evaluation-overlap filter and the other filters are the same in both: train:direct_arith 2104, train:eval_overlap 121, train:foreign_identity 109, val:foreign_identity 2, val:direct_arith 71, val:eval_overlap 1, release_20261221.jsonl:direct_arith 490, inputs_20261218.jsonl:direct_arith 927, state_20261218.jsonl:direct_arith 424.
 
@@ -60,7 +60,7 @@ Language, share of the batches (same in both): ko 20.2%, en 16.7%, ja 11.5%, zh-
 
 Weights are before the per-family repeat cap (`--max-epochs 6`), which the trainer applies on top; the final weights are in the `sft mix:` line of the training log.
 
-## Known flaws of the 냥 pass on external Korean text
+## The 냥 pass on external Korean text
 
-Seen in 60 sampled replies: formal sentences become "입니다냥", and a few "key: value" lists got a stray 냥 ("미국: 포드, 테슬라냥").
-`external-ko` is 3.3% of the batches.
+Read in 60 sampled replies: "~입니다" replies now end in "~이다냥" with the rest in 한다체, and "key: value" lists are untouched.
+Answers with bullet or numbered lists keep their formal tone without 냥 (they are exempt), so the model still sees some 합니다체.
