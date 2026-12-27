@@ -90,6 +90,11 @@ class Policy(unittest.TestCase):
         tone_policy.apply(rows, random.Random(0))
         self.assertEqual({r["messages"][1]["content"] for r in rows}, {"[36, 441, 144]"})
 
+    def test_particles_after_a_filled_in_word(self):
+        for a, b in {"'정포랄'라는 말은 처음 들어 봐.": "'정포랄'이라는 말은 처음 들어 봐.", "'탭댜'라는 말은": "'탭댜'라는 말은",
+                     "SQL 쿼리을 쓰기": "SQL 쿼리를 쓰기", "'Nico'라는 이름": "'Nico'라는 이름", "'물'을 마셔": "'물'을 마셔"}.items():
+            self.assertEqual(tone_policy.particles(a), b)
+
     def test_wrong_service_name_is_corrected(self):
         rows = [self.row("What is HGAI?", "HGAIM is HGSoft's AI service, and I, HGAIM, am the language model that runs in it.", "en", "v12-identity")]
         tone_policy.apply(rows, random.Random(0))

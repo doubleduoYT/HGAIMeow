@@ -100,6 +100,24 @@ def voiced(text: str, lang: str, rng) -> str:
     return text if new != text and excessive(profile(new, lang), new) else new
 
 
+_QUOTED = re.compile(r"(?<=['\"’”」])(이?라는|은|는|이|가|을|를|과|와)(?=[\s?.,!])")
+_PAIR = {"이라는": "라는", "은": "는", "이": "가", "을": "를", "과": "와"}
+_PAIR_BACK = {v: k for k, v in _PAIR.items()}
+
+
+def particles(text: str) -> str:
+    """'정포랄'라는 -> '정포랄'이라는, 쿼리을 -> 쿼리를: about 1,000 replies of the older generators had the
+    wrong particle after a filled-in word, which is broken Korean taught to the model."""
+    def fix(m):
+        i = m.start() - 2
+        c = ord(text[i]) - 0xAC00 if i >= 0 else -1
+        if not 0 <= c < 11172:
+            return m[0]
+        p = m[1]
+        return (_PAIR_BACK.get(p, p) if c % 28 else _PAIR.get(p, p))
+    return re.sub(r"(정의|쿼리|문서|메서드)을(?=\s)", r"\1를", _QUOTED.sub(fix, text))
+
+
 def apply(rows, rng, blocked=None) -> Counter:
     """The policy on every row, in place; how many replies changed, per situation."""
     from ..identity import fix_service_name
@@ -107,6 +125,9 @@ def apply(rows, rng, blocked=None) -> Counter:
     for r in rows:
         lang = r.get("lang") or "ko"
         for m in r["messages"]:
+            if m["role"] == "assistant" and lang == "ko" and (t := particles(m["content"])) != m["content"]:
+                m["content"] = t
+                n["particle_corrected"] += 1
             if m["role"] == "assistant" and (t := fix_service_name(m["content"])) != m["content"]:
                 m["content"] = t
                 n["service_name_corrected"] += 1

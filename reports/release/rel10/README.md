@@ -20,6 +20,7 @@
 - `hgai11/gen/tone_policy.py`: 기존 데이터에도 같은 규칙을 적용한다(`--tone-policy`).
 - **이름이 뒤바뀐 예문 교정:** 기존 학습 데이터에 "HGAIM은 HGSoft의 AI 서비스"처럼 HGAI가 HGAIM으로 바뀐 답이 8개 언어에 있었다.
   예전 `normalize_self_name`이 서비스 이름까지 고친 탓이다. `fix_service_name`이 바로잡는다.
+- **조사 교정:** 예전 생성기가 만든 한국어 답 약 1,000개에 "'정포랄'라는", "쿼리을" 같은 틀린 조사가 있어 `particles`가 고친다.
 - 비중: `--mix-preset rel10`(`hgai11/sft_data.py`의 `REL10_MIX`).
 - 평가 문항과 겹치는 행은 `EvalGuard`가 막고, `scripts/leak_audit.py`가 학습 직전에 다시 확인한다.
 
