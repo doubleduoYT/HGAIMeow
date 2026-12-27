@@ -1,0 +1,9 @@
+{
+  "purpose": "Before REL-10: the deployed model and both REL-9 candidates on the runtime before the 2026-12-27 fixes (old) and with them (fixed). Evaluation only.",
+  "models": {
+    "deployed": {"run": 50751981313, "artifact": "ablation-RSA-unapproved", "sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870"},
+    "RSAEVM": {"run": 51950598976, "artifact": "ablation-RSAEVM-unapproved", "file": "hgai11_int8.last.npz"},
+    "RSAEVN": {"run": 51950598976, "artifact": "ablation-RSAEVN-unapproved", "file": "hgai11_int8.last.npz"}
+  },
+  "runtimes": {"old": "54fdd7b", "fixed": "head"}
+}

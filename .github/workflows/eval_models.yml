@@ -1,0 +1,127 @@
+name: HGAIM model comparison on fixed runtimes (evaluation only)
+# Started only by committing EVAL_MODELS.json. No training, release or deployment. Every model of the
+# file is run in Raw, Guarded and Hybrid with every runtime of the file (a commit of this
+# repository, or "head"); the replies are judged by the same code (HEAD). The core sets of
+# eval_v12.py run on HEAD. Same model on two runtimes = the runtime's gain; two models on one
+# runtime = the model's gain. "replies_run": <run id> only judges the replies of that run again.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['EVAL_MODELS.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      c: ${{ steps.c.outputs.c }}
+      models: ${{ steps.c.outputs.models }}
+      runtimes: ${{ steps.c.outputs.runtimes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          echo "c=$(jq -c . EVAL_MODELS.json)" >> "$GITHUB_OUTPUT"
+          echo "models=$(jq -c '.models | keys' EVAL_MODELS.json)" >> "$GITHUB_OUTPUT"
+          echo "runtimes=$(jq -c '.runtimes | keys' EVAL_MODELS.json)" >> "$GITHUB_OUTPUT"
+  replies:
+    needs: config
+    if: ${{ !fromJSON(needs.config.outputs.c).replies_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.config.outputs.models) }}
+        mode: [raw, guarded, hybrid]
+        runtime: ${{ fromJSON(needs.config.outputs.runtimes) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      M: ${{ toJSON(fromJSON(needs.config.outputs.c).models[matrix.model]) }}
+      REF: ${{ fromJSON(needs.config.outputs.c).runtimes[matrix.runtime] }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Model
+        run: scripts/fetch_eval_model.sh "$M" ref | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Replies with this runtime, judged by HEAD
+        run: |
+          set -euo pipefail
+          N=$(cat ref/path.txt); D=$PWD
+          if [ "$REF" != head ]; then
+            git worktree add rt "$REF"
+            cp scripts/eval_rel10.py rt/scripts/; cp data/eval_release/*.jsonl rt/data/eval_release/
+            D=$PWD/rt
+          fi
+          git -C "$D" rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p out
+          (cd "$D" && python run_hgai11.py build-kernel || true)
+          OUT=$PWD/out
+          (cd "$D" && python scripts/eval_rel10.py generate --checkpoint "$N" --mode ${{ matrix.mode }} --seeds 2 --label ${{ matrix.model }} --runtime ${{ matrix.runtime }} --out "$OUT/replies.json")
+          python scripts/eval_rel10.py judge out/replies.json --out out/rel10.json --show
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: models-${{ matrix.model }}-${{ matrix.mode }}-${{ matrix.runtime }}
+          path: out/
+          retention-days: 90
+  core:
+    needs: config
+    if: ${{ !fromJSON(needs.config.outputs.c).replies_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.config.outputs.models) }}
+        mode: [raw, guarded, hybrid]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      M: ${{ toJSON(fromJSON(needs.config.outputs.c).models[matrix.model]) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - run: scripts/fetch_eval_model.sh "$M" ref | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          set -euo pipefail
+          python run_hgai11.py build-kernel || true
+          mkdir -p out
+          python scripts/eval_v12.py --checkpoint "$(cat ref/path.txt)" --modes ${{ matrix.mode }} --sets answers,web,skills,persona,inputs --label ${{ matrix.model }} --out out/eval.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: models-${{ matrix.model }}-${{ matrix.mode }}-core
+          path: out/
+          retention-days: 90
+  table:
+    needs: [config, replies, core]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: models-*-*
+          path: evals
+          run-id: ${{ fromJSON(needs.config.outputs.c).replies_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Judge every reply again with this commit
+        run: |
+          find evals -name replies.json | while read -r f; do
+            echo "::group::$f"; python scripts/eval_rel10.py judge "$f" --out "$(dirname "$f")/rel10.json" --show < /dev/null; echo "::endgroup::"
+          done
+      - run: python scripts/eval_rel10.py table evals --head "$(jq -r '.runtimes | to_entries[] | select(.value == "head") | .key' EVAL_MODELS.json | head -1)" --out table.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison-table
+          path: table.json
+          retention-days: 90
