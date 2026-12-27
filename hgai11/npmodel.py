@@ -586,7 +586,7 @@ class NumpyLM:
     def generate(self, prompt, stop_ids, max_new_tokens=128, temperature=0.7, top_k=40, top_p=0.9,
                  repetition_penalty=1.1, seed=None, return_logprob=False, deadline=None, min_new_tokens=0,
                  on_token=None, cancel=None, no_repeat_ngram=0, prefill_chunk=16, use_prefix_cache=True,
-                 avoid=None, avoid_ngram=0, byte_tokens=None):
+                 avoid=None, avoid_ngram=0, byte_tokens=None, keep_whole=()):
         """Sample up to max_new_tokens after `prompt`.
 
         Deadline/cancel are checked between bounded chunks: the prompt is processed
@@ -595,6 +595,9 @@ class NumpyLM:
         no_repeat_ngram (0 = off, the plain sampler) bans a token that would repeat an n-gram
         already generated, and ends a run of 8 identical tokens ("repetition").
         last_perf["finish_reason"]: stop | length | deadline | cancelled | repetition | context_full.
+        keep_whole: token sequences (project names, the ``` fence) that no_repeat_ngram counts as one
+        unit: once begun they may always be finished, so a second "HGSoft" is not cut to "HGSoj".
+        Repeating the unit itself, or a phrase around it, is still banned.
         avoid / avoid_ngram (off unless both are given): token sequences, e.g. the previous reply
         of the conversation, whose avoid_ngram-grams the output may not reproduce, so a new
         question cannot get a word-for-word copy of the last answer. A decoding rule like
@@ -658,6 +661,7 @@ class NumpyLM:
                     avoid_next.setdefault(tuple(seq[j:j + avoid_ngram - 1]), set()).add(seq[j + avoid_ngram - 1])
         self.last_avoided = 0
         u8 = Utf8Mask(byte_tokens, logits.shape[-1]) if byte_tokens else None
+        grams = RepeatGuard(no_repeat_ngram, keep_whole) if no_repeat_ngram else None
         for _ in range(max_new_tokens):
             h = halted()
             if h:
@@ -673,10 +677,8 @@ class NumpyLM:
                 seen = np.array(sorted(set(out[-64:])))
                 vals = z[seen]
                 z[seen] = np.where(vals < 0, vals * repetition_penalty, vals / repetition_penalty)
-            if no_repeat_ngram and len(out) >= no_repeat_ngram - 1:
-                n1 = no_repeat_ngram - 1
-                tail = out[-n1:] if n1 else []
-                banned = {out[j + n1] for j in range(len(out) - n1) if out[j:j + n1] == tail}
+            if grams is not None:
+                banned = grams.banned(out)
                 if banned:
                     z[np.array(sorted(banned))] = -np.inf
             if avoid_next and len(out) >= avoid_ngram - 1:
@@ -714,6 +716,8 @@ class NumpyLM:
                 stopped, finish = "stop_token", "stop"
                 break
             out.append(nxt)
+            if grams is not None:
+                grams.push(out)
             if u8 is not None:
                 u8.push(nxt)
             if no_repeat_ngram and len(out) >= 8 and len(set(out[-8:])) == 1:
@@ -734,6 +738,45 @@ class NumpyLM:
         if u8 is not None:
             self.last_perf["dropped_bytes"] = u8.open
         return res
+
+
+class RepeatGuard:
+    """no_repeat_ngram over units: a token, or a whole keep_whole sequence. Without keep_whole
+    this is the plain rule on tokens."""
+
+    def __init__(self, n: int, keep_whole=()):
+        self.n1 = n - 1
+        self.keep = sorted({tuple(s) for s in keep_whole if len(s) >= 2}, key=len, reverse=True)
+        self.units: list = []   # int (token) or tuple (a finished keep_whole sequence)
+
+    def push(self, out):
+        self.units.append(out[-1])
+        for seq in self.keep:
+            if len(out) >= len(seq) and tuple(out[-len(seq):]) == seq:
+                left = len(seq)
+                while left > 0:   # a shorter unit inside a longer one is swallowed by it
+                    u = self.units[-1]
+                    size = len(u) if isinstance(u, tuple) else 1
+                    if size > left:
+                        return
+                    self.units.pop()
+                    left -= size
+                self.units.append(seq)
+                return
+
+    def banned(self, out) -> set:
+        u, n1 = self.units, self.n1
+        if len(u) < n1:
+            return set()
+        tail = u[-n1:] if n1 else []
+        ban = {(x[0] if isinstance(x, tuple) else x) for x in
+               (u[j + n1] for j in range(len(u) - n1) if u[j:j + n1] == tail)}
+        if ban:
+            for seq in self.keep:
+                for k in range(1, len(seq)):
+                    if seq[k] in ban and len(out) >= k and tuple(out[-k:]) == seq[:k]:
+                        ban.discard(seq[k])
+        return ban
 
 
 def _limit_threads(n: int):

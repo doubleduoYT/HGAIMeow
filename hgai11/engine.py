@@ -25,13 +25,14 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from hgai_core import HGAIEngine, calculator_reply, clean_text
+from hgai_core import FALLBACK_RESPONSE, HGAIEngine, calculator_reply, clean_text
 from hgaim_v16_client import resolve_followup
 from hgaim_v16_grounded import STYLE_UNKNOWN, grounded_answer, language_of
 from nyang_style_v14 import nyangify
 
 from .chat_format import SYSTEM_EN, SYSTEM_KO, encode_dialogue, is_english  # noqa: F401
 from .arith import calc_text, foreign_numbers, proper_names, word_arithmetic
+from .fallbacks import fallback_reply
 from .fastpath import CLARIFY, GREETINGS, bare_entity, greeting, meaningless
 from .checks import check_reply, ko_stems, salient  # noqa: F401  (re-exported for older imports)
 from .corpus import BASE_DIR, _strip_nyang
@@ -224,6 +225,24 @@ class TorchBackend:
         return sum(p.numel() for p in self.model.parameters()) if hasattr(self.model, "parameters") else 0
 
 
+KEEP_WHOLE = ("HGSoft", "HGAIM", "HGAI", "HG Company", "DoubDu", "Doubleduo", "덥듀", "덥듀(DoubDu)", "DoubDu (덥듀)",
+              "DoubDu(덥듀)", "```")
+
+
+def keep_whole_sequences(tok) -> list[tuple]:
+    """KEEP_WHOLE as token sequences, in every spelling the tokenizer gives them in running text."""
+    out = set()
+    for ctx in ("", "a ", "가", "(", "是", "\n"):
+        head = tok.encode(ctx)
+        for name in KEEP_WHOLE:
+            ids = tok.encode(ctx + name)
+            if ids[:len(head)] == head and tok.decode(ids[len(head):]).strip() == name:
+                out.add(tuple(ids[len(head):]))
+    lead = tok.encode("\n")[0]   # the word-start mark sentencepiece puts before a text of its own
+    out |= {s[1:] for s in out if s[0] == lead and tok.decode([lead]) == ""}
+    return sorted(out)
+
+
 class NumpyBackend:
     name = "numpy"
 
@@ -237,6 +256,9 @@ class NumpyBackend:
         self.block_size = self.model.cfg.block_size
         # Serving default: no 4-gram is generated twice in one reply (repetitive loops).
         self.no_repeat_ngram = 4
+        # Names and the code fence span several tokens: without this a second "HGSoft" came out as
+        # "HGSoj" and a code block could not be closed.
+        self.keep_whole = keep_whole_sequences(self.tok)
         # Byte-fallback tokens may only form valid UTF-8 (no U+FFFD in any mode). A decoding change
         # that also affects Raw: HGAI_UTF8_CONSTRAINT=0 turns it off, for before/after comparisons
         # under otherwise identical runtime conditions (scripts/release_probe.py --utf8 off).
@@ -248,7 +270,8 @@ class NumpyBackend:
         return self.model.generate(prompt, stop, max_new_tokens=max_new_tokens, temperature=temperature,
                                    seed=seed, return_logprob=True, deadline=deadline, min_new_tokens=min_new_tokens,
                                    on_token=on_token, cancel=cancel, no_repeat_ngram=self.no_repeat_ngram,
-                                   avoid=avoid, avoid_ngram=avoid_ngram, byte_tokens=getattr(self, "byte_tokens", None))
+                                   avoid=avoid, avoid_ngram=avoid_ngram, byte_tokens=getattr(self, "byte_tokens", None),
+                                   keep_whole=getattr(self, "keep_whole", ()))
 
     @property
     def last_perf(self):
@@ -666,8 +689,13 @@ class HGAIEngineV11:
             elif mode == "guarded":
                 out = self._reply_guarded(user, temperature, max_new_tokens or self.max_new_tokens, trace)
             else:
-                out = self._reply(user, temperature, max_new_tokens or self.max_new_tokens, trace)
-                out = self._output_mode(user, out, trace)
+                from .outputmode import plain_request, split_plain
+                asked = plain_request(clean_text(user))
+                if asked is not None:  # known before the reply is made, so it is written in that tone
+                    self.plain_tone = asked
+                rest = split_plain(clean_text(user)) if asked else None
+                out = self._reply(rest or user, temperature, max_new_tokens or self.max_new_tokens, trace)
+                out = self._output_mode(user, out, trace, answered=bool(rest))
                 # The delivered Hybrid reply is complete ("stop"). When a neural attempt was
                 # made and replaced, fallback_reason says why (deadline / validation_failed / ...).
                 neural_finish = trace.pop("finish_reason", None)
@@ -697,16 +725,17 @@ class HGAIEngineV11:
             self.last_lang = trace["lang"]
         return out
 
-    def _output_mode(self, user: str, out: str, trace: dict) -> str:
+    def _output_mode(self, user: str, out: str, trace: dict, answered: bool = False) -> str:
         """Hybrid only: exact-output requests and a plain tone the user asked for switch the
-        cat style off ("숫자로만 답해" -> "42"). Raw and Guarded are never rewritten."""
+        cat style off ("숫자로만 답해" -> "42"). Raw and Guarded are never rewritten.
+        answered: the message also held a question, and `out` answers it."""
         from .outputmode import decat, exact_kind, number_only, plain_request
         q = clean_text(user)
         p = plain_request(q)
         if p is not None:
             self.plain_tone = p
             lang = trace.get("lang") or "ko"
-            if len(q) <= 40 and lang in ("ko", "en"):  # the message is the request itself: acknowledge it
+            if not answered and len(q) <= 40 and lang in ("ko", "en"):  # the message is the request itself: acknowledge it
                 ack = {("ko", True): "알겠어요. 이제부터 고양이 말투 없이 평범하게 말할게요.",
                        ("ko", False): "알겠다냥! 다시 고양이 말투로 이야기할게냥 :3",
                        ("en", True): "Got it. I'll talk plainly from now on.",
@@ -725,6 +754,11 @@ class HGAIEngineV11:
             new = n if n is not None else decat(out, lang)
         else:
             new = decat(out, lang)
+        if not kind and lang in ("ko", "en"):
+            from .persona import profile
+            p = profile(new, lang)
+            if not new or p["total"] or p["nyang"]:  # the reply was nothing but meows
+                new = fallback_reply(q, lang, self.rng, [a for _, a in self.history], True)[1]
         if new and new != out:
             trace["output_mode"] = kind or "plain"
             if self.history and self.history[-1][1] == out:
@@ -786,20 +820,34 @@ class HGAIEngineV11:
             return self._finish(q, card_answer, lang)
         # Unapproved model, neural off or failed checks: the v10 engine answers.
         trace["fallback"] = "v10"
+
+        def unsure(name):
+            """No answer: a fitting honest reply instead of one fixed sentence for everything."""
+            from .outputmode import exact_kind
+            kind_, text = fallback_reply(q, lang, self.rng, [a for _, a in self.history],
+                                         self.plain_tone or exact_kind(q) in ("number", "json", "only"))
+            trace.update(fallback=name, fallback_kind=kind_)
+            self._record(q, text)
+            self.v10._save(q, text)
+            return text
+
         # v10's data calls the cat "HGAI"; the cat is HGAIM (HGAI is the service).
-        styled = normalize_self_name(_EMOTICON_NYANG.sub(r"\1", self.v10.reply(user)))
+        raw10 = self.v10.reply(user)
+        if FALLBACK_RESPONSE in raw10:
+            if self.v10.history:
+                self.v10.history.pop()  # saved again with the reply the user really gets
+            return unsure("unsure")
+        styled = normalize_self_name(_EMOTICON_NYANG.sub(r"\1", raw10))
         hist_all = " ".join(u + " " + a for u, a in self.history[-4:])
         if foreign_numbers(styled, q, hist_all):
             # v10 retrieved an answer to some other calculation or record: its numbers
             # are not in this conversation. An honest "not sure" beats a wrong number.
-            trace["fallback"] = "v10-number-guard"
-            return self._finish(q, FALLBACK[lang], lang)
+            return unsure("v10-number-guard")
         q_names, a_names = proper_names(q), proper_names("X " + styled)
         if lang == "en" and q_names and a_names and not (q_names & a_names):
             # v10 retrieved a fact about something else ("capital of Canada" ->
             # "Tokyo is the capital of Japan").
-            trace["fallback"] = "v10-topic-guard"
-            return self._finish(q, FALLBACK[lang], lang)
+            return unsure("v10-topic-guard")
         if lang == "en" and _HANGUL.search(styled):
             # v10 knows few English answers and falls back to Korean ones: never
             # answer an English question in Korean.
@@ -809,8 +857,10 @@ class HGAIEngineV11:
                     and not foreign_numbers(h.answer, q, hist_all)
                     # "capital of Canada" must not get "Tokyo is the capital of Japan"
                     and (not names or names & proper_names("X " + h.answer))]
-            trace["fallback"] = "en-retrieval" if hits else "en-default"
-            return self._finish(q, hits[0].answer if hits else FALLBACK["en"], lang)
+            if not hits:
+                return unsure("en-default")
+            trace["fallback"] = "en-retrieval"
+            return self._finish(q, hits[0].answer, lang)
         self._record(q, styled)
         return styled
 
@@ -983,12 +1033,12 @@ class HGAIEngineV11:
         fixed = to_variant(answer, lang)
         if fixed != answer:
             self.stats.lang_fixed += 1
-        styled = cat_style(fixed, lang)
+        styled = fixed if self.plain_tone else cat_style(fixed, lang)
         self._record(q, styled)
         return styled
 
     def _finish(self, q, answer, lang):
-        styled = style(answer, lang)
+        styled = answer if self.plain_tone else style(answer, lang)  # plain tone: nothing to add
         self._record(q, styled)
         self.v10._save(q, styled)  # keep v10's follow-up context in step
         return styled

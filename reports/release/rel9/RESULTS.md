@@ -27,8 +27,8 @@ Reading the replies: comfort and congratulation fit more often ("와, 축하해!
 | 12 | 0 of 88 | 7 of 8 | 5.7% |
 | 0 | 1 of 102 | 7 of 8 | 15.2% |
 
-Simply relaxing it brings loops back. Exempting project names and code fences is the likely fix; it is not made or tested here, and
-the REL-9 candidates were not tested with other settings.
+Simply relaxing it brings loops back. Fixed on 2026-12-27 by counting project names and the ``` fence as one unit (`RepeatGuard`,
+`KEEP_WHOLE`); see `RUNTIME_FIXES.md`. The figures on this page were measured before that fix.
 
 ## Raw (step 12,000)
 

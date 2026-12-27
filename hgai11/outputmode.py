@@ -40,12 +40,45 @@ _EXACT = {
             r"só (?:responda|escreva|diga)",
 }
 _EXACT_RE = {k: re.compile(v, re.I) for k, v in _EXACT.items()}
-PLAIN_ON = re.compile(r"(?:고양이|냥)\s*(?:말투|체|어투)\s*(?:말고|빼고|쓰지\s*마|하지\s*마|그만)|평범하게\s*(?:말|대답|해)|"
-                      r"존댓말로만|\b(?:no|without|stop (?:the|using)) (?:cat|meow)\b|\bplain(?:ly| tone| style)\b|"
-                      r"\bspeak normally\b|普通に話して|猫語(?:は)?(?:やめ|なし)|正常(?:地)?说话|正常(?:地)?說話|不要(?:用)?猫|"
-                      r"без мяу|говори обычно|sin miau|habla normal|sem miau|fale normalmente", re.I)
+# A plain tone is asked for in two ways: naming the cat voice and turning it down, or naming a normal
+# voice and asking to speak in it. Built from those parts, so new wordings are covered too.
+_CAT_VOICE = (r"(?:(?<![그마])냥(?!이|펀치)[냥체]*(?:\s*(?:소리|말투|체|어투))?|(?:고양이|냥이)\s*(?:말투|어투|체|흉내|소리|컨셉|처럼\s*(?:말|얘기|이야기|대답|답))"
+              r"|야옹\S{0,3})")
+_NO = (r"(?:말고|말아|마(?=$|[\s.!?~]|세요|요)|말(?=$|[\s.!?~])|금지|그만|빼|뺀|떼|없이|싫|별로|질려|집어치|안\s*(?:했으면|붙|써|쓰|하면)"
+       r"|(?:하|붙이|쓰|거리|넣|내)지\s*(?:는\s*)?(?:말|마|않))")
+_SAY = r"(?:말(?!투)|답|대답|얘기|이야기|설명|해\s*(?:줘|줄|주|봐)|하자|해(?=$|[\s.!?~])|바꿔|바꾸|부탁|써\s*(?:줘|주))"
+PLAIN_ON = re.compile(
+    _CAT_VOICE + r"\s*(?:은|는|을|를|이|가|좀|도|거리)?.{0,6}?" + _NO + r"|"
+    r"(?:일반|평범|보통|평소|격식|정중|딱딱|진지)\S*(?:\s*(?:있는|갖춘|차린))?\s*(?:말투|어투|문체|톤)|"
+    r"(?:평범하게|평소처럼|평소대로|정상적으로|격식\s*있게|정중하게|사람처럼|존댓말로(?:만)?|존대로)\s*(?:\S+\s+){0,3}?" + _SAY + r"(?!\s*(?:알려|추천|쓰는)|하는)|"
+    r"존댓말로만|"
+    r"\b(?:no|no more|without|stop|quit|drop|skip|lose|cut|turn off|don'?t (?:use|do)|enough) (?:the |that |your |with (?:the |that )?)?(?:meow(?:s|ing)?|(?:cat|kitty)[- ](?:voice|talk|speak|style|words?|tone|act|thing|persona))\b|"
+    r"\bdon'?t meow\b|"
+    r"\bplain(?:ly| tone| style| voice)\b|\b(?:speak|talk|answer|reply|write)\b.{0,12}\b(?:normally|formally|like a (?:normal |regular |real )?(?:human|person)|"
+    r"(?:in|with) a (?:normal|formal|regular|neutral) (?:tone|voice|way|style))\b|"
+    r"普通に話して|猫語(?:は)?(?:やめ|なし)|正常(?:地)?说话|正常(?:地)?說話|不要(?:用)?猫|без мяу|говори обычно|sin miau|habla normal|sem miau|fale normalmente", re.I)
 PLAIN_OFF = re.compile(r"다시\s*(?:고양이|냥)\s*(?:말투|체)|냥체\s*(?:로|다시)|(?:고양이|냥)\s*말투로\s*(?:해|말)|"
-                       r"\b(?:cat|meow) (?:voice|style|talk) (?:again|back|please)\b|\bmeow again\b", re.I)
+                       r"(?<!no )(?<!more )(?<!stop )(?<!the )\b(?:cat|meow) (?:voice|style|talk) (?:again|back|please)\b|\bmeow again\b", re.I)
+
+
+_REQUEST_WORDS = re.compile(
+    r"(?:앞으로|지금|이제|오늘)(?:부터)?(?:는|은)?|제발|그냥|좀|그리고|이모티콘(?:이랑|하고|도|은|을)?|진지하게|편하게|정중하게|제대로|"
+    r"(?:대답|답변|답|말|얘기|이야기|설명)(?:을|만|해|하)*\s*(?:들어)?|들어|해\s*|주(?:세요|실래요|시겠어요|면)|줘(?:요|라)?|줄래(?:요)?|"
+    r"부탁(?:해요?|드려요|합니다)?|(?:으)?로만?|싫어|별로야?|있는|하고|please|stop|no|talk|from now on|now|just|answer|reply|talk|speak|to me|in|with|a|and|can|could|you|me", re.I)
+
+
+def split_plain(q: str) -> str | None:
+    """The question that came with a plain-tone request ("일반적인 말투로 설명해 줘. 바닷물은 왜 짜?" ->
+    "바닷물은 왜 짜?"), or None when the message is only the request."""
+    if not PLAIN_ON.search(q or ""):
+        return None
+    parts = [p for p in re.split(r"(?<=[.!?。！？])\s*", q) if p.strip()]
+    rest = " ".join(p for p in parts if not PLAIN_ON.search(p)).strip()
+    if len(re.findall(r"[^\W\d_]", _REQUEST_WORDS.sub(" ", rest))) >= 3:
+        return rest
+    left = _REQUEST_WORDS.sub(" ", PLAIN_ON.sub(" ", q))
+    # the question shares its sentence with the request: answer the whole message
+    return q if len(re.findall(r"[^\W\d_]", left)) >= 4 else None
 
 
 def exact_kind(q: str) -> str | None:
@@ -69,6 +102,16 @@ _EMOTE = re.compile(r"\s*(?:«:3»|>:3|[:;]-?[3DPpwW](?![A-Za-z0-9])|[-^>;TQ][wW
 _CAT_WORDS = re.compile(r"[,，、]?\s*(?:meow|miau|мяу|にゃ(?:ん|ー|あ)?|喵[～~]?)(?=[\s.,!?。！？…，、]|$)[,，]?", re.I)
 
 
+def _sounds(t: str) -> str:
+    """Without stage actions and meows: "(꾹꾹이) 고로롱~ 쉬어도 돼." -> "쉬어도 돼." """
+    from .persona import EXTRA, LEXICON
+    ko = LEXICON["ko"]
+    acts = sorted([*ko["action"], *EXTRA["ko"]["action"]], key=len, reverse=True)
+    t = re.sub(r"\s*\((?:" + "|".join(map(re.escape, acts)) + r")\)\s*", " ", t)
+    snd = sorted([*ko["sound"], *ko["purr"]], key=len, reverse=True)
+    return re.sub(r"(?<![가-힣])(?:" + "|".join(map(re.escape, snd)) + r")(?![가-힣])[.,!?~…]*\s*", "", t).strip()
+
+
 def decat(text: str, lang: str) -> str:
     """Remove the cat style from Hybrid's own text (rule, card, fallback): 냥 endings, cat
     words, emoticons. Content is kept as is."""
@@ -77,6 +120,8 @@ def decat(text: str, lang: str) -> str:
         t = re.sub(r"^냥[?!~.]*\s*", "", t)
         t = re.sub(r"다냥", "다", t)
         t = re.sub(r"(?<=[가-힣])냥(?=[\s.,!?~]|$)", "", t)
+        bare = _sounds(t)
+        t = bare if len(re.findall(r"[가-힣A-Za-z0-9]", bare)) >= 2 else t
     else:
         t = _CAT_WORDS.sub("", t)
         t = re.sub(r"にゃ(?=[。！？、]|$)", "", t)

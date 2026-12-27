@@ -187,8 +187,11 @@ def suits(p: dict, feeling: str | None) -> bool | None:
 
 def canned(reply: str) -> bool:
     """One of the runtime's fixed "I don't know / can't answer" replies."""
+    from .fallbacks import ALL
     from .langs import LIMITED, UNKNOWN
     t = (reply or "").strip()
+    if t in ALL:
+        return True
     fixed = list(UNKNOWN.values()) + list(LIMITED.values()) + [
         "음, 그건 아직 잘 모르겠다냥. 조금 더 자세히 말해줄래냥?",
         "Hmm, I'm not sure about that yet, meow. Could you tell me a bit more?"]
