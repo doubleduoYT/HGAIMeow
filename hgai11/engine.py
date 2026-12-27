@@ -39,12 +39,21 @@ from .corpus import BASE_DIR, _strip_nyang
 from .identity import identity_answer, normalize_self_name
 from .knowledge import KnowledgeIndex
 from .langs import INTENT_REPLIES, LIMITED, UNKNOWN, cat_style, intent_of, query_lang, system_prompt, to_variant
+from .outputmode import exact_kind, neutral_task
 from .sft_data import card_line, light_nyang
 from .tokenizer import Tokenizer
 
 _TAIL_EMOTICON = re.compile(r"(?:\s*(?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU|ㅠㅠ|ㅜㅜ|고로롱|[~!.?]))+\s*$")
 
 _EMOTICON_NYANG = re.compile(r"((?:[:;]-?[3DPpwW]|[-^>;][wWoO][-^<;]|OwO|UwU))냥(?=\s*$)")
+
+
+TONE_ACK = {("ja", True): "わかりました。これからは普通の話し方にします。", ("ja", False): "やったにゃ！またいつもの話し方に戻るにゃ :3",
+            ("zh-Hans", True): "好的，接下来我会用普通的语气说话。", ("zh-Hans", False): "好呀喵！我又变回猫咪语气了喵 :3",
+            ("zh-Hant", True): "好的，接下來我會用普通的語氣說話。", ("zh-Hant", False): "好呀喵！我又變回貓咪語氣了喵 :3",
+            ("ru", True): "Хорошо, дальше буду говорить обычным тоном.", ("ru", False): "Ура, мяу! Снова говорю по-кошачьи :3",
+            ("es", True): "De acuerdo, a partir de ahora hablaré con un tono normal.", ("es", False): "¡Bien, miau! Vuelvo a mi voz de gata :3",
+            ("pt", True): "Certo, a partir de agora vou falar em tom normal.", ("pt", False): "Oba, miau! Voltei à minha voz de gata :3"}
 
 
 def style(text: str, lang: str) -> str:
@@ -729,14 +738,14 @@ class HGAIEngineV11:
         """Hybrid only: exact-output requests and a plain tone the user asked for switch the
         cat style off ("숫자로만 답해" -> "42"). Raw and Guarded are never rewritten.
         answered: the message also held a question, and `out` answers it."""
-        from .outputmode import decat, exact_kind, number_only, plain_request
+        from .outputmode import decat, number_only, plain_request
         q = clean_text(user)
         p = plain_request(q)
         if p is not None:
             self.plain_tone = p
             lang = trace.get("lang") or "ko"
-            if not answered and len(q) <= 40 and lang in ("ko", "en"):  # the message is the request itself: acknowledge it
-                ack = {("ko", True): "알겠어요. 이제부터 고양이 말투 없이 평범하게 말할게요.",
+            if not answered and len(q) <= (40 if lang in ("ko", "en") else 90):  # the message is the request itself: acknowledge it
+                ack = {**TONE_ACK, ("ko", True): "알겠어요. 이제부터 고양이 말투 없이 평범하게 말할게요.",
                        ("ko", False): "알겠다냥! 다시 고양이 말투로 이야기할게냥 :3",
                        ("en", True): "Got it. I'll talk plainly from now on.",
                        ("en", False): "Okay, meow! Cat voice is back :3"}[(lang, p)]
@@ -754,7 +763,7 @@ class HGAIEngineV11:
             new = n if n is not None else decat(out, lang)
         else:
             new = decat(out, lang)
-        if not kind and lang in ("ko", "en"):
+        if not kind:
             from .persona import profile
             p = profile(new, lang)
             if not new or p["total"] or p["nyang"]:  # the reply was nothing but meows
@@ -1026,19 +1035,22 @@ class HGAIEngineV11:
         if hit:
             trace["fallback"] = "ml-dialogue"
             return self._finish_ml(q, hit, lang)
-        trace["fallback"] = "ml-limited"
-        return self._finish_ml(q, LIMITED[lang], lang)
+        kind, text = fallback_reply(q, lang, self.rng, [a for _, a in self.history], self.plain_tone or bool(exact_kind(q)))
+        trace["fallback"] = "ml-" + kind
+        text = to_variant(text, lang)      # both tones are written out: nothing is added
+        self._record(q, text)
+        return text
 
     def _finish_ml(self, q, answer, lang):
         fixed = to_variant(answer, lang)
         if fixed != answer:
             self.stats.lang_fixed += 1
-        styled = fixed if self.plain_tone else cat_style(fixed, lang)
+        styled = fixed if self.plain_tone or neutral_task(q, fixed) else cat_style(fixed, lang)
         self._record(q, styled)
         return styled
 
     def _finish(self, q, answer, lang):
-        styled = answer if self.plain_tone else style(answer, lang)  # plain tone: nothing to add
+        styled = answer if self.plain_tone or neutral_task(q, answer) else style(answer, lang)  # plain tone: nothing to add
         self._record(q, styled)
         self.v10._save(q, styled)  # keep v10's follow-up context in step
         return styled

@@ -1,0 +1,18 @@
+# day
+월요일|Monday|月曜日|星期一|в понедельник|lunes|segunda-feira
+화요일|Tuesday|火曜日|星期二|во вторник|martes|terça-feira
+수요일|Wednesday|水曜日|星期三|в среду|miércoles|quarta-feira
+목요일|Thursday|木曜日|星期四|в четверг|jueves|quinta-feira
+금요일|Friday|金曜日|星期五|в пятницу|viernes|sexta-feira
+# time
+오전 10시|10 a.m.|午前10時|上午10点|10:00|10:00|10h
+오전 11시|11 a.m.|午前11時|上午11点|11:00|11:00|11h
+오후 2시|2 p.m.|午後2時|下午2点|14:00|14:00|14h
+오후 3시|3 p.m.|午後3時|下午3点|15:00|15:00|15h
+오후 4시|4 p.m.|午後4時|下午4点|16:00|16:00|16h
+# dayn
+월요일|Monday|月曜日|星期一|понедельник|lunes|segunda-feira
+화요일|Tuesday|火曜日|星期二|вторник|martes|terça-feira
+수요일|Wednesday|水曜日|星期三|среда|miércoles|quarta-feira
+목요일|Thursday|木曜日|星期四|четверг|jueves|quinta-feira
+금요일|Friday|金曜日|星期五|пятница|viernes|sexta-feira

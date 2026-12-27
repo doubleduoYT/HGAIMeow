@@ -111,6 +111,8 @@ def _pattern(marker: str, lang: str, kind: str) -> str:
         return r"(?<![\w>:;=^])" + m + r"(?![\w])" if marker[0].isalnum() else m
     if lang in ("en", "ru", "es", "pt"):
         return r"(?<![\w-])" + m + r"(?![\w])"
+    if marker == "咪":
+        return r"(?<![猫貓])咪"   # 猫咪 is the word "cat", not a sound
     return m
 
 
@@ -147,7 +149,7 @@ def find_markers(text: str, lang: str) -> list[tuple[str, str, set]]:
 
 def nyang_count(text: str) -> int:
     """냥/냐 used as a Korean sentence ending or interjection (not inside 고양이)."""
-    return len(_KO_NYANG.findall(re.sub(r"고양|냥이|냥냥펀치|냥펀치", "", text or "")))
+    return len(_KO_NYANG.findall(re.sub(r"고양|냥이|냥냥펀치|냥펀치|(?<![가-힣])(?:그냥|마냥|성냥|사냥)", "", text or "")))
 
 
 def ends_danyang(text: str) -> bool:

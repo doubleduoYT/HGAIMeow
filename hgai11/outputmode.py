@@ -61,6 +61,52 @@ PLAIN_OFF = re.compile(r"다시\s*(?:고양이|냥)\s*(?:말투|체)|냥체\s*(?
                        r"(?<!no )(?<!more )(?<!stop )(?<!the )\b(?:cat|meow) (?:voice|style|talk) (?:again|back|please)\b|\bmeow again\b", re.I)
 
 
+# The same two requests in the other six languages (Korean and English above).
+PLAIN_ON_ML = re.compile(
+    # ko, en: more ways to say it (the word for the tone and the wish, not whole sentences)
+    r"(?:차분|담담|담백|깔끔|공손|예의|사무적)\S*(?:\s*(?:있게|있는|바르게))?\s*(?:대답|답(?:해|변)|말해|말씀|말투|문체|톤)|말끝에\S*\s*[^.?!]{0,14}(?:붙이지|빼)|장난\S*\s*(?:말투|톤)\S*\s*(?:빼|말고|그만)|"
+    r"\b(?:leave out|skip|cut out|no|without)\b[^.?!]{0,24}\b(?:meows?|cat (?:sounds?|noises?)|playful tone)\b|"
+    r"\b(?:neutral|formal|polite|business-?like|professional|serious|calm)\b[^.?!]{0,16}\b(?:tone|style|register|voice)\b(?!\s*guide)|\b(?:be|answer|reply|speak|explain)\b[^.?!]{0,12}\b(?:formal(?:ly)?|politely|courteous(?:ly)?)\b|"
+    # ja
+    r"猫(?:語|っぽ|みたい|の(?:口調|まね|真似|話し方|鳴き声|しゃべり方))[^。？?]{0,8}(?:じゃなく|ではなく|なし|やめ|禁止|いらない|しないで)|"
+    r"「?にゃ[ーあん]*」?[^。？?]{0,8}(?:なし|つけない|つけず|やめ|禁止|いらない)|"
+    r"(?:普通|丁寧|真面目|まじめ|落ち着いた|淡々と|標準的|改まった)\S{0,4}(?:口調|言葉|文体|語り口|話し方|話して|答えて|しゃべって)|(?:敬語|丁寧語|標準語)で|"
+    # zh
+    r"(?:不要|别|別|不用|停止|不准|去掉)[^。？?，,]{0,8}(?:[猫貓](?:咪|语|語|叫|腔)|喵|[猫貓]的?(?:语气|語氣|口吻|口气|口氣))|[别別][装裝][猫貓]|"
+    r"(?:正常|普通|正式|平静|平靜|平实|平實|严肃|嚴肅|礼貌|禮貌)[^。？?，,]{0,3}(?:语气|語氣|口吻|口气|口氣|风格|風格|说话|說話|回答)|像人一[样樣][说說]|"
+    # ru
+    r"без\s+(?:«?мяу|кошач|мяукан|смайлик)|не\s+(?:мяукай|мяукайте|добавляй\S*\s+«?мяу)|хватит\s+(?:мяукать|изображать\s+кош)|"
+    r"(?:обычн|нейтральн|официальн|делов|спокойн|серь[её]зн)\S*\s+(?:тон|стил|язык|голос)|"
+    r"(?:говори|говорите|отвечай|отвечайте|пиши|пишите)\S*,?\s+(?:пожалуйста,?\s+)?(?:обычно|официально|нормально|серь[её]зно|вежливо|как\s+(?:обычный\s+)?человек)|"
+    # es
+    r"\b(?:sin|(?<!no )(?<!nunca )deja\s+(?:de|los?)|basta\s+de|nada\s+de|no\s+(?:pongas|uses|digas|añadas))\s+(?:\S+\s+){0,2}?[«\"']?(?:miau|maullid|maullar|(?:hablar|hacer|sonar|sonidos|voz|tono|lenguaje|palabras)\s+(?:como\s+|de\s+)?(?:un\s+)?gat)|"
+    r"\b(?:tono|estilo|lenguaje|registro)\s+(?:\S+\s+)?(?:normal|formal|neutro|neutral|serio|tranquilo|profesional|empresarial)|"
+    r"\b(?:habla|hable|responde|responda|contesta|conteste|escribe)(?:me)?,?\s+(?:por\s+favor,?\s+)?(?:normal|formalmente|en\s+serio|con\s+formalidad|como\s+una\s+persona|de\s+usted)|"
+    # pt
+    r"\b(?:sem|pare\s+(?:de|com)|chega\s+de|nada\s+de|não\s+(?:coloque|use|diga|ponha))\s+(?:\S+\s+){0,2}?[«\"']?(?:miau|miad|miar|(?:falar|imitar|sons|voz|tom|linguagem|palavras)\s+(?:como\s+|de\s+)?(?:um\s+)?gat)|"
+    r"\btom\s+(?:\S+\s+)?(?:normal|formal|neutro|sério|calmo|profissional|empresarial)|"
+    r"\b(?:fale|responda|escreva)(?:-me)?,?\s+(?:por\s+favor,?\s+)?(?:normal|normalmente|formalmente|de\s+(?:maneira|forma|modo)\s+formal|com\s+formalidade|como\s+uma\s+pessoa)", re.I)
+PLAIN_OFF_ML = re.compile(
+    r"다시\s*고양이\s*(?:처럼|같이)|냥체\s*(?:써도|해도|쓰)|원래\s*말투\S*\s*(?:더\s*좋|돌아|해|말해|써)|\b(?:like a cat again|cat again|be (?:a cat|yourself) again|your usual voice)\b|"
+    r"(?:また|もう|再び)[^。？?]{0,6}猫|猫(?:語|の口調)[^。？?]{0,6}(?:戻|でいい|でお願い|で話)|いつもの口調|"
+    r"(?:再|恢复|恢復|变回|變回|重新|继续|繼續)[^。？?]{0,8}(?:[猫貓]|喵|原来的语气|原來的語氣)|"
+    r"(?:снова|опять)[^.?!]{0,20}(?:кош|мяу)|верни(?:сь)?\S*\s+[^.?!]{0,14}(?:кошач|обычн\S+\s+тон)|"
+    r"\b(?:vuelve\s+a|otra\s+vez|de\s+nuevo|ya\s+puedes)\b[^.?!]{0,24}(?:gat[ao]|miau)|"
+    r"\b(?:volte\s+a|outra\s+vez|de\s+novo|já\s+pode)\b[^.?!]{0,24}(?:gat[ao]|miau)", re.I)
+# A text written for somebody else (a mail, a notice): Hybrid adds no cat style to it.
+_WRITING = re.compile(
+    r"(?:메일|편지|공지|안내문|사과문|보고서|공문|초대장|자기소개서|문구|인사말)\S{0,2}\s*(?:\S+\s*){0,2}(?:써|작성|만들|보내)|정중하게|공손하게|"
+    r"\b(?:write|draft|compose)\b.{0,40}\b(?:e-?mail|letter|notice|apology|message|report|invitation|request)\b|\brewrite\b.{0,30}\b(?:polite|formal)|"
+    r"(?:メール|手紙|お知らせ|案内文|お詫び|報告書|招待状|文)を?(?:書いて|作って|作成)|敬語に|丁寧にして|"
+    r"[写寫][^。？?]{0,12}(?:邮件|郵件|通知|信|道歉|公告|报告|報告|邀请|邀請)|(?:напиши|составь)\S*\s+(?:\S+\s+){0,2}(?:письмо|объявление|извинение|уведомление|приглашение|сообщение)|"
+    r"\b(?:escribe|redacta|escreva|redija)\S*\s+(?:\S+\s+){0,3}(?:correo|carta|aviso|disculpa|mensaje|invitación|e-?mail|desculpas|mensagem|convite|comunicado)", re.I)
+
+
+def neutral_task(q: str, answer: str) -> bool:
+    """Code, an exact answer, a translation, or a text for somebody else: nothing is added to the reply."""
+    return "```" in (answer or "") or bool(exact_kind(q) or _WRITING.search(q or ""))
+
+
 _REQUEST_WORDS = re.compile(
     r"(?:앞으로|지금|이제|오늘)(?:부터)?(?:는|은)?|제발|그냥|좀|그리고|이모티콘(?:이랑|하고|도|은|을)?|진지하게|편하게|정중하게|제대로|"
     r"(?:대답|답변|답|말|얘기|이야기|설명)(?:을|만|해|하)*\s*(?:들어)?|들어|해\s*|주(?:세요|실래요|시겠어요|면)|줘(?:요|라)?|줄래(?:요)?|"
@@ -71,7 +117,11 @@ def split_plain(q: str) -> str | None:
     """The question that came with a plain-tone request ("일반적인 말투로 설명해 줘. 바닷물은 왜 짜?" ->
     "바닷물은 왜 짜?"), or None when the message is only the request."""
     if not PLAIN_ON.search(q or ""):
-        return None
+        if not PLAIN_ON_ML.search(q or ""):
+            return None
+        parts = [p for p in re.split(r"(?<=[.!?。！？])\s*", q) if p.strip()]
+        rest = " ".join(p for p in parts if not PLAIN_ON_ML.search(p)).strip()
+        return rest or (q if re.search(r"[?？:：]", q) else None)
     parts = [p for p in re.split(r"(?<=[.!?。！？])\s*", q) if p.strip()]
     rest = " ".join(p for p in parts if not PLAIN_ON.search(p)).strip()
     if len(re.findall(r"[^\W\d_]", _REQUEST_WORDS.sub(" ", rest))) >= 3:
@@ -90,16 +140,16 @@ def exact_kind(q: str) -> str | None:
 
 def plain_request(q: str) -> bool | None:
     """True: the user asks for a plain tone from now on; False: the cat style back; None: neither."""
-    if PLAIN_OFF.search(q or ""):
+    if PLAIN_OFF.search(q or "") or PLAIN_OFF_ML.search(q or ""):
         return False
-    if PLAIN_ON.search(q or ""):
+    if PLAIN_ON.search(q or "") or PLAIN_ON_ML.search(q or ""):
         return True
     return None
 
 
 _EMOTE = re.compile(r"\s*(?:«:3»|>:3|[:;]-?[3DPpwW](?![A-Za-z0-9])|[-^>;TQ][wWoO][-^<;TQ]|OwO|UwU|owo|uwu|x3|=\^\.\^=|"
                     r"\(=\^･ω･\^=\))")
-_CAT_WORDS = re.compile(r"[,，、]?\s*(?:meow|miau|мяу|にゃ(?:ん|ー|あ)?|喵[～~]?)(?=[\s.,!?。！？…，、]|$)[,，]?", re.I)
+_CAT_WORDS = re.compile(r"(?<!HGAI)(?<!HGAI )(?<!stands for)(?<!stands for )[,，、]?\s*(?:meow|miau|мяу|にゃ(?:ん|ー|あ)?|喵[～~]?)(?=[\s.,!?。！？…，、]|$)[,，]?", re.I)
 
 
 def _sounds(t: str) -> str:
@@ -119,7 +169,7 @@ def decat(text: str, lang: str) -> str:
     if lang == "ko":
         t = re.sub(r"^냥[?!~.]*\s*", "", t)
         t = re.sub(r"다냥", "다", t)
-        t = re.sub(r"(?<=[가-힣])냥(?=[\s.,!?~]|$)", "", t)
+        t = re.sub(r"(?<=[가-힣])(?<![^가-힣][그마성사])(?<!^[그마성사])냥(?=[\s.,!?~]|$)", "", t)   # not 그냥, 사냥
         bare = _sounds(t)
         t = bare if len(re.findall(r"[가-힣A-Za-z0-9]", bare)) >= 2 else t
     else:

@@ -1,0 +1,15 @@
+# bridge
+참, {q}|By the way, {q}|ところで、{q}|对了，{q}|Кстати, {q}|Por cierto, {q}|Aliás, {q}
+그건 그렇고 {q}|Anyway, {q}|それはそうと、{q}|话说回来，{q}|А ещё вопрос. {q}|Otra cosa: {q}|Outra coisa: {q}
+{q}|{q}|{q}|{q}|{q}|{q}|{q}
+# tr
+{s} 이걸 {T}로 바꿔 줘|Turn this into {T}: {s}|{s} これを{T}に直して|{s} 换成{T}|{s} — переведи {T1}|{s} Pásalo al {T}|{s} Passe para o {T}
+{T} 번역 부탁해: {s}|{T} translation, please: {s}|{T}への翻訳をお願い：{s}|请帮我译成{T}：{s}|Нужен перевод на {T0}: {s}|Necesito esto en {T}: {s}|Preciso disto em {T}: {s}
+{T}로는 {s}를 어떻게 써?|How would I write {s} in {T}?|{T}で{s}はどう書くの？|{T}里{s}怎么写？|Как написать {s} {T1}?|¿Cómo se escribe {s} en {T}?|Como se escreve {s} em {T}?
+# thanks
+고마워, 잘 쓸게!|Thanks, that helps!|ありがとう、助かった！|谢谢，帮大忙了！|Спасибо, это помогло!|¡Gracias, me sirve!|Obrigado, ajudou!
+완벽해, 고마워|Perfect, thank you|完璧、ありがとう|太好了，谢谢你|Отлично, спасибо|Perfecto, gracias|Perfeito, obrigado
+# thanks_reply
+도움이 됐다니 기뻐! 더 필요하면 언제든 불러.|Glad it helped! Call me whenever you need more.|役に立ててうれしい！また必要になったら呼んでね。|能帮上忙真开心！需要的话随时叫我。|Рада помочь! Зови, если понадобится ещё.|¡Me alegra ayudar! Llámame cuando necesites algo más.|Fico feliz em ajudar! É só chamar se precisar de mais.
+천만에! 이제 잠깐 쉬었다 하자.|You're welcome! Let's take a little break now.|どういたしまして！ちょっと休憩しよう。|不客气！现在休息一会儿吧。|Пожалуйста! А теперь небольшой перерыв.|¡De nada! Ahora, un descansito.|De nada! Agora uma pausinha.
+좋아! 다음엔 뭘 해 볼까?|Great! What shall we do next?|よかった！次は何をする？|好的！接下来做什么？|Отлично! Что делаем дальше?|¡Genial! ¿Qué hacemos ahora?|Ótimo! O que fazemos agora?

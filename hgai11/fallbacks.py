@@ -1,4 +1,5 @@
-"""What Hybrid says when no rule, card or checked neural reply answers (Korean and English).
+"""What Hybrid says when no rule, card or checked neural reply answers (Korean and English here, the other six languages in
+fallbacks_ml.py).
 
 The model's failed attempts stay rejected; only the sentence shown instead changes. One fixed
 "잘 모르겠다냥 새로 배우고 싶다냥 :3" for everything read like a broken program, so the reply now fits
@@ -10,6 +11,8 @@ not the cat voice with 냥 cut off.
 from __future__ import annotations
 
 import re
+
+from .fallbacks_ml import KINDS as _ML_KINDS, REPLIES as _ML_REPLIES
 
 # (kind, pattern): first match wins. Whole word families, not single test questions.
 _KINDS = {
@@ -68,7 +71,7 @@ _KINDS = {
         ("question", r"[?？]\s*$"),
     ],
 }
-_RX = {lang: [(k, re.compile(p, re.I)) for k, p in ps] for lang, ps in _KINDS.items()}
+_RX = {lang: [(k, re.compile(p, re.I)) for k, p in ps] for lang, ps in (_KINDS | _ML_KINDS).items()}
 
 _KO = {   # kind -> [(cat voice, plain tone)]
     "crisis": [("많이 힘들었겠어요. 혼자 견디지 말고 지금 가까운 사람이나 자살예방상담전화 109(24시간)에 꼭 이야기해 주세요. 위급하면 119에 바로 전화해 주세요.",) * 2],
@@ -138,7 +141,7 @@ _EN = {
     "talk": [("I see, meow! Tell me a bit more?", "I see! Tell me a bit more?"),
              ("I'm listening, meow. How did that feel?", "I'm listening. How did that feel?")],
 }
-REPLIES = {"ko": _KO, "en": _EN}
+REPLIES = {"ko": _KO, "en": _EN, **_ML_REPLIES}
 ALL = frozenset(t for d in REPLIES.values() for v in d.values() for pair in v for t in pair)
 
 

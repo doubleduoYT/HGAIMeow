@@ -27,7 +27,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from ..persona import EMOTICONS, LEXICON, excessive, profile
+from ..persona import EMOTICONS, LEXICON, excessive
+from ..persona import profile as _profile
 from . import persona_banks as PB
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +41,15 @@ LANGS = ("ko", "en", "ja", "zh-Hans", "zh-Hant", "ru", "es", "pt")
 LATIN = ("en", "ru", "es", "pt")
 
 # ------------------------------------------------------------------ expressions
+
+
+def profile(text: str, lang: str) -> dict:
+    """persona.profile as it was when persona_20261216.jsonl was written (咪 in 猫咪 counted as a sound),
+    so this generator still reproduces that file."""
+    p = _profile(text, lang)
+    if lang.startswith("zh") and "咪" in LEXICON[lang]["sound"] and "咪" in text and "咪" not in p["markers"]:
+        p = {**p, "markers": [*p["markers"], "咪"], "total": p["total"] + 1}
+    return p
 
 
 def _pool(lang, feeling, kinds):

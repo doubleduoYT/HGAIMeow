@@ -1,0 +1,88 @@
+# py is_even
+{L}로 짝수인지 확인하는 함수 만들어 줘|Write a {L} function that checks whether a number is even|{L}で偶数かどうか調べる関数を書いて|用{L}写一个判断是否为偶数的函数|Напиши на {L} функцию, которая проверяет чётность числа|Escribe una función en {L} que compruebe si un número es par|Escreva uma função em {L} que verifique se um número é par
+def is_even(n):\n    return n % 2 == 0
+is_even(4) == True and is_even(7) == False
+# py larger
+{L}로 더 큰 수를 고르는 함수 짜 줘|Make a {L} function that picks the larger number|{L}で大きい数を選ぶ関数を作って|用{L}写一个取较大数的函数|Сделай на {L} функцию, которая выбирает большее число|Haz una función en {L} que elija el número mayor|Faça uma função em {L} que escolha o maior número
+def larger(a, b):\n    return a if a > b else b
+larger(3, 9) == 9 and larger(5, 2) == 5
+# py average
+{L}로 리스트 평균 구하는 코드 알려 줘|Show me {L} code for the average of a list|{L}でリストの平均を求めるコードを教えて|给我用{L}求列表平均值的代码|Покажи код на {L}, который считает среднее по списку|Muéstrame código {L} para el promedio de una lista|Mostre um código {L} para a média de uma lista
+def average(xs):\n    return sum(xs) / len(xs) if xs else 0
+average([2, 4, 6]) == 4 and average([]) == 0
+# py unique
+{L} 리스트에서 중복을 없애고 순서는 그대로 두고 싶어|Remove duplicates from a {L} list but keep the order|{L}のリストから順番を保って重複を消したい|用{L}去掉列表里的重复项并保持顺序|Убери повторы из списка на {L}, сохранив порядок|Quita los duplicados de una lista en {L} sin cambiar el orden|Remova duplicados de uma lista em {L} mantendo a ordem
+def unique(xs):\n    return list(dict.fromkeys(xs))
+unique([3, 1, 3, 2, 1]) == [3, 1, 2]
+# py count_words
+{L}로 문장 속 단어 수를 세 줘|Count the words of a sentence in {L}|{L}で文の単語数を数えて|用{L}统计句子里的单词数|Посчитай слова в предложении на {L}|Cuenta las palabras de una frase en {L}|Conte as palavras de uma frase em {L}
+def count_words(text):\n    return len(text.split())
+count_words("a small black cat") == 4
+# py factorial
+{L}으로 팩토리얼 함수 부탁해|I need a factorial function in {L}|{L}で階乗の関数をお願い|请用{L}写阶乘函数|Нужна функция факториала на {L}|Necesito una función factorial en {L}|Preciso de uma função fatorial em {L}
+def factorial(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result
+factorial(5) == 120 and factorial(0) == 1
+# py celsius
+{L}로 섭씨를 화씨로 바꾸는 함수 써 줘|Write a {L} function to turn Celsius into Fahrenheit|{L}で摂氏を華氏に変える関数を書いて|用{L}写摄氏转华氏的函数|Напиши на {L} функцию перевода Цельсия в Фаренгейт|Escribe en {L} una función que pase de Celsius a Fahrenheit|Escreva em {L} uma função que converta Celsius em Fahrenheit
+def to_fahrenheit(c):\n    return c * 9 / 5 + 32
+to_fahrenheit(100) == 212
+# py palindrome
+{L}로 앞뒤가 같은 단어인지 검사해 줘|Check for a palindrome in {L}|{L}で回文か調べる関数を書いて|用{L}判断回文|Проверь на {L}, палиндром ли слово|Comprueba en {L} si una palabra es palíndromo|Verifique em {L} se uma palavra é palíndromo
+def is_palindrome(word):\n    word = word.lower()\n    return word == word[::-1]
+is_palindrome("Level") and not is_palindrome("cat")
+# py readfile
+{L}로 텍스트 파일 읽는 법 알려 줘|How do I read a text file in {L}?|{L}でテキストファイルを読む方法は？|{L}怎么读取文本文件？|Как прочитать текстовый файл на {L}?|¿Cómo leo un archivo de texto en {L}?|Como leio um arquivo de texto em {L}?
+with open("notes.txt", encoding="utf-8") as f:\n    text = f.read()\nprint(text)
+-
+# py trycatch
+{L}에서 에러 나도 안 멈추게 하려면?|How do I keep a {L} program from stopping on an error?|{L}でエラーが出ても止まらないようにするには？|怎样让{L}程序出错也不停止？|Как сделать, чтобы программа на {L} не падала от ошибки?|¿Cómo evito que un programa en {L} se pare por un error?|Como evitar que um programa em {L} pare por causa de um erro?
+try:\n    value = int(input("number: "))\nexcept ValueError:\n    value = 0\nprint(value)
+-
+# py dict
+{L} 딕셔너리를 하나씩 출력하고 싶어|I want to print each item of a {L} dictionary|{L}の辞書を一つずつ表示したい|想逐项输出{L}字典|Хочу вывести элементы словаря {L} по одному|Quiero imprimir cada elemento de un diccionario de {L}|Quero imprimir cada item de um dicionário em {L}
+ages = {"Mina": 21, "Leo": 34}\nfor name, age in ages.items():\n    print(name, age)
+-
+# py sortbylen
+{L}로 단어를 길이 순서로 정렬해 줘|Sort words by length in {L}|{L}で単語を長さ順に並べて|用{L}按长度给单词排序|Отсортируй слова по длине на {L}|Ordena palabras por longitud en {L}|Ordene palavras pelo tamanho em {L}
+def by_length(words):\n    return sorted(words, key=len)
+by_length(["apple", "a", "cat"]) == ["a", "cat", "apple"]
+# js greet
+{L}로 이름을 받아 인사하는 함수 만들어 줘|Write a {L} function that greets someone by name|{L}で名前を受け取って挨拶する関数を作って|用{L}写一个按名字问好的函数|Напиши на {L} функцию, которая здоровается по имени|Escribe una función en {L} que salude por el nombre|Escreva uma função em {L} que cumprimente pelo nome
+function greet(name) {\n  return `Hello, ${name}!`;\n}
+greet("Mina") === "Hello, Mina!"
+# js sum
+{L}로 배열의 합을 구하는 코드 보여 줘|Show {L} code that adds up an array|{L}で配列の合計を出すコードを見せて|给我看{L}求数组总和的代码|Покажи код на {L}, который складывает элементы массива|Enséñame código {L} que sume un arreglo|Mostre código {L} que some um array
+const sum = (xs) => xs.reduce((total, x) => total + x, 0);
+sum([1, 2, 3]) === 6
+# js click
+{L}로 버튼 누르면 숫자가 올라가게 해 줘|Make a counter button in {L}|{L}でボタンを押すと数が増えるようにして|用{L}做一个点击加一的按钮|Сделай на {L} кнопку-счётчик|Haz un botón contador en {L}|Faça um botão contador em {L}
+let count = 0;\nconst button = document.querySelector("button");\nbutton.addEventListener("click", () => {\n  count += 1;\n  button.textContent = count;\n});
+-
+# js capitalize
+{L}로 첫 글자를 대문자로 바꿔 줘|Capitalize the first letter in {L}|{L}で先頭の文字を大文字にして|用{L}把首字母变成大写|Сделай первую букву заглавной на {L}|Pon en mayúscula la primera letra con {L}|Deixe a primeira letra maiúscula com {L}
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+capitalize("cat") === "Cat"
+# sh countfiles
+{L}로 폴더 안 파일 개수 세는 명령어 알려 줘|What {L} command counts the files in a folder?|{L}でフォルダ内のファイル数を数えるコマンドは？|用{L}统计文件夹里文件数量的命令是什么？|Какой командой {L} посчитать файлы в папке?|¿Qué comando de {L} cuenta los archivos de una carpeta?|Qual comando {L} conta os arquivos de uma pasta?
+ls -1 | wc -l
+-
+# sh find
+{L}에서 txt 파일만 찾는 명령어 뭐야?|What {L} command finds only txt files?|{L}でtxtファイルだけ探すコマンドは？|用{L}只查找txt文件的命令？|Какой командой {L} найти только txt-файлы?|¿Con qué comando de {L} busco solo archivos txt?|Com que comando {L} procuro só arquivos txt?
+find . -name "*.txt"
+-
+# sql older
+{L}로 나이가 20 넘는 사용자만 골라 줘|Select users older than 20 with {L}|{L}で20歳より上のユーザーを選んで|用{L}查询年龄大于20的用户|Выбери на {L} пользователей старше 20 лет|Selecciona con {L} los usuarios mayores de 20|Selecione com {L} os usuários com mais de 20 anos
+SELECT name, age\nFROM users\nWHERE age > 20;
+-
+# html link
+{L}로 링크 만드는 법 알려 줘|How do I make a link in {L}?|{L}でリンクを作る方法は？|{L}怎么写链接？|Как сделать ссылку на {L}?|¿Cómo se hace un enlace en {L}?|Como faço um link em {L}?
+<a href="https://example.com">Example</a>
+-
+# css center
+{L}로 글자를 가운데 정렬해 줘|Center text with {L}|{L}で文字を中央にして|用{L}让文字居中|Выровняй текст по центру с помощью {L}|Centra el texto con {L}|Centralize o texto com {L}
+.title {\n  text-align: center;\n}
+-
+# LEAD
+이렇게 쓰면 돼.|You can write it like this.|このように書けます。|可以这样写。|Можно написать так.|Puedes escribirlo así.|Você pode escrever assim.
+코드는 다음과 같아.|Here is the code.|コードはこちらです。|代码如下。|Вот код.|Este es el código.|Aqui está o código.
+간단한 예시야.|Here is a short example.|簡単な例です。|一个简单的例子。|Короткий пример.|Un ejemplo breve.|Um exemplo curto.

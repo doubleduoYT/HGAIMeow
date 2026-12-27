@@ -378,16 +378,22 @@ ML_MIX_V12 = {k: v * (1 - sum(V12_MIX.values())) for k, v in ML_MIX.items()} | V
 ADDED_MIX = {"v12-persona": 0.08, "rel-release": 0.08, "rel-emotion": 0.015, "rel-persona-multi": 0.015,
              "rel-arith-steps": 0.04, "v12-inputs": 0.08, "v12-halluc": 0.05, "v12-state": 0.05,
              "hgai-grow": 0.03}
-for _k in ADDED_MIX:
+# REL-10 (reports/release/rel10): the situation sets, and less of the sets built from few templates.
+REL10_MIX = {"rel10-tone": 0.18, "rel10-task": 0.10, "rel10-identity": 0.04,
+             "v12-persona": 0.05, "rel-release": 0.04, "rel-emotion": 0.01, "rel-persona-multi": 0.01,
+             "rel-arith-steps": 0.03, "v12-inputs": 0.04, "v12-halluc": 0.03, "v12-state": 0.03, "hgai-grow": 0.03}
+MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX}
+for _k in ADDED_MIX | REL10_MIX:
     FAMILY[_k] = _k
 
 
-def added_mix(train, base: dict, max_oversample: float = 8.0) -> dict:
+def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel9") -> dict:
     """mix.json for a built set after rows of ADDED_MIX sources joined it: the added families
     get their share, the families of the build keep their relative weights in the rest."""
     present = {family_of(e["source"]) for e in train}
-    extra = {k: v for k, v in ADDED_MIX.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX}
+    shares = MIX_PRESETS[preset]
+    extra = {k: v for k, v in shares.items() if k in present}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL10_MIX}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)

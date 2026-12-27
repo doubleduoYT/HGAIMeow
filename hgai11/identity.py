@@ -225,4 +225,20 @@ def normalize_self_name(text: str) -> str:
     def fix(m):
         p = m.group(1) or ""
         return "HGAIM" + particles.get(p, p)
-    return re.sub(r"HGAI(?![A-Za-z])(?!\s*서비스)(?!\s*service)(라고|라는|예요|는|가|를|와|로|야|다|랑|여)?", fix, text)
+    out = re.sub(r"HGAI(?![A-Za-z])(?!\s*서비스)(?!\s*service)(라고|라는|예요|는|가|를|와|로|야|다|랑|여)?", fix, text)
+    return fix_service_name(out) if out != text else out
+
+
+_SERVICE = r"(?:서비스|service|サービス|服务|服務|сервис|servicio|serviço)"
+_AS_SERVICE = re.compile(
+    r"HGAIM(은)(?=\s*HGSoft의 AI 서비스)|"
+    r"HGAIM(?=(?:, | is | es | é | — это | — |は|是)(?:el |o |the )?(?:HGSoft(?:'s |の|的)AI ?)?" + _SERVICE + r")|"
+    r"(?<=AI 서비스 )HGAIM|(?<=AI service )HGAIM|(?<=AIサービス)HGAIM|(?<=AI服[务務])HGAIM|"
+    r"(?<=сервисе ИИ )HGAIM|(?<=сервис ИИ )HGAIM|(?<=servicio de IA )HGAIM|(?<=serviço de IA )HGAIM")
+
+
+def fix_service_name(text: str) -> str:
+    """HGAI is the service and HGAIM the cat in it. normalize_self_name turned every "HGAI" into "HGAIM"
+    unless the word service came right after it, so "HGAI is HGSoft's AI service, and I, HGAIM, ..." became
+    "HGAIM is HGSoft's AI service": the built SFT data taught the wrong relation (found 2026-12-27)."""
+    return _AS_SERVICE.sub(lambda m: "HGAI는" if m.group(1) else "HGAI", text)

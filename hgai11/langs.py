@@ -455,15 +455,18 @@ def normalize(text: str) -> str:
 # Facts are only those in data/identity/identity.json: HGAIM, the cat AI of HGSoft's
 # AI service HGAI, made by DoubDu (덥듀, Doubleduo) at HGSoft (also called HG Company).
 INTENTS = {
-    "ja": [(r"誰|名前|自己紹介|何者", "identity"), (r"こんにちは|こんばんは|おはよう|はじめまして|やあ", "greeting")],
-    "zh-Hans": [(r"谁|名字|介绍|是什么AI", "identity"), (r"你好|您好|早上好|晚上好|嗨", "greeting")],
-    "zh-Hant": [(r"誰|名字|介紹|是什麼AI", "identity"), (r"你好|您好|早安|晚安|嗨", "greeting")],
-    "ru": [(r"кто ты|как тебя зовут|твоё имя|твое имя|представься|о себе", "identity"),
-           (r"привет|здравствуй|добрый (день|вечер)|доброе утро", "greeting")],
+    "ja": [(r"(?:あなた|君|きみ|お前|HGAIM)(?:は|って|の|、)?[^。？?]{0,4}(?:誰|名前|何者)|^お?(?:誰|名前)[^。]{0,8}[?？]?$|自己紹介(?:して|を?お願い|$)", "identity"),
+           (r"^(?:こんにちは|こんばんは|おはよう(?:ございます)?|はじめまして|やあ)[\W_]*$", "greeting")],
+    "zh-Hans": [(r"[你您]是(?:谁|什么AI)|[你您](?:叫什么|的名字)|(?:自我介绍|介绍(?:一下)?(?:你|您|自己))", "identity"),
+                (r"^(?:你好|您好|早上好|晚上好|嗨)[呀啊\W_]*$", "greeting")],
+    "zh-Hant": [(r"[你您]是(?:誰|什麼AI)|[你您](?:叫什麼|的名字)|(?:自我介紹|介紹(?:一下)?(?:你|您|自己))", "identity"),
+                (r"^(?:你好|您好|早安|嗨)[呀啊\W_]*$", "greeting")],
+    "ru": [(r"кто ты|как тебя зовут|твоё имя|твое имя|представься|расскажи (?:немного |коротко )?о себе", "identity"),
+           (r"^(?:привет|здравствуй(?:те)?|добрый (?:день|вечер)|доброе утро)[\W_]*$", "greeting")],
     "es": [(r"quién eres|quien eres|cómo te llamas|como te llamas|tu nombre|preséntate|presentate", "identity"),
-           (r"\bhola\b|buenos días|buenas (tardes|noches)", "greeting")],
+           (r"^\W*(?:hola|buenos días|buenas (?:tardes|noches))(?:,? (?:hola|buenos días|buenas (?:tardes|noches)))?[\W_]*$", "greeting")],
     "pt": [(r"quem é você|quem e voce|seu nome|como você se chama|como voce se chama|apresente", "identity"),
-           (r"\bolá\b|\bola\b|\boi\b|bom dia|boa (tarde|noite)", "greeting")],
+           (r"^\W*(?:olá|ola|oi|bom dia|boa (?:tarde|noite))(?:,? (?:bom dia|boa (?:tarde|noite)|tudo bem))?[\W_]*$", "greeting")],
 }
 INTENT_REPLIES = {
     "identity": {

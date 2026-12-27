@@ -23,6 +23,9 @@
 6. --ko-nyang: every eligible Korean reply, of every set, speaks 냥체 at least once
    (hgai11/gen/nyang_ko.py). Calculations, translations, code, exact answers and dialogues
    where the user asked for a plain tone stay as they are. Korean is then left out of 5.
+6b. --tone-policy (REL-10) instead of 5 and 6: everyday talk carries the cat voice, a factual or
+   technical answer at most lightly, and code, translations, exact answers, formal text and replies
+   after a plain-tone request none, in every set and language.
 7. mix.json is rewritten so the added sets get their own share of the batches
    (sft_data.ADDED_MIX). --legacy-mix keeps the behaviour of runs before 2026-12-26, where
    they all shared the small "legacy" weight; use it only to resume or rebuild such a run.
@@ -116,7 +119,7 @@ def hard_arith(a: str, op: str, b: str) -> bool:
 # that boundary is what they teach.
 VOICE_CATEGORIES = frozenset({"daily", "conversation", "multiturn", "knowledge", "identity",
                               "uncertainty", "emotion", "instruction", "context"})
-HAND_WRITTEN = ("rel-", "v12-persona")
+HAND_WRITTEN = ("rel-", "rel10-", "v12-persona")
 # Answers scored on their form: an exact value, a list, a translation, code output, a
 # calculation. "수박, 키위, 복숭아냥." is a wrong list, so these are never restyled.
 FORMAT_CHECKED = frozenset({"exact", "list", "code_exec", "translation", "arith", "arith_first"})
@@ -203,12 +206,17 @@ def main(argv=None):
                     help="share of the eligible conversational replies that carry the cat voice")
     ap.add_argument("--ko-nyang", action="store_true",
                     help="냥체 on every eligible Korean reply of every set")
+    ap.add_argument("--tone-policy", action="store_true",
+                    help="REL-10: the tone of every reply follows its situation (hgai11/gen/tone_policy.py); replaces --cat-voice and --ko-nyang")
+    ap.add_argument("--mix-preset", choices=["rel9", "rel10"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
     ap.add_argument("--legacy-mix", action="store_true",
                     help="reproduce runs before 2026-12-26: added sets share the legacy weight")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if a.tone_policy and (a.ko_nyang or a.cat_voice is not None):
+        ap.error("--tone-policy decides the voice of every reply: use it without --cat-voice and --ko-nyang")
     rng = random.Random(a.seed)
     d = Path(a.sft_dir)
     g = EvalGuard()
@@ -295,6 +303,14 @@ def main(argv=None):
         krng = random.Random(a.seed + 1)
         changed = sum(nyang_ko.apply(rows, krng, blocked=g.answer_reason) for rows in sets.values())
         rep["ko_nyang"] = {"replies_changed": changed, "before": before, "after": nyang_ko.share(sets["train"])}
+    if a.tone_policy:
+        from hgai11.gen import tone_policy
+        before = tone_policy.share(sets["train"])
+        trng = random.Random(a.seed + 2)
+        changed = Counter()
+        for rows in sets.values():
+            changed.update(tone_policy.apply(rows, trng, blocked=g.answer_reason))
+        rep["tone_policy"] = {"replies_changed": dict(changed), "before": before, "after": tone_policy.share(sets["train"])}
     mix_path = d / "mix.json"
     if a.legacy_mix:
         from hgai11.sft_data import ADDED_MIX
@@ -304,7 +320,7 @@ def main(argv=None):
                     r["family"] = "legacy"
     elif mix_path.is_file():
         from hgai11.sft_data import added_mix
-        rep["mix"] = added_mix(sets["train"], json.loads(mix_path.read_text(encoding="utf-8")))
+        rep["mix"] = added_mix(sets["train"], json.loads(mix_path.read_text(encoding="utf-8")), preset=a.mix_preset)
         mix_path.write_text(json.dumps(rep["mix"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rng.shuffle(sets["train"])
     for name, rows in sets.items():
@@ -317,7 +333,7 @@ def main(argv=None):
     rep["dropped"] = dict(rep["dropped"])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps({k: rep[k] for k in ("train_rows", "val_rows", "math_share", "dropped", "added", "cat_voice", "ko_nyang", "mix")
+    print(json.dumps({k: rep[k] for k in ("train_rows", "val_rows", "math_share", "dropped", "added", "cat_voice", "ko_nyang", "tone_policy", "mix")
                       if k in rep}, ensure_ascii=False))
 
 

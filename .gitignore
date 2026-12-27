@@ -20,4 +20,6 @@ hgai11/native/*.so
 data/sft_v12/inputs_*.jsonl
 data/sft_v12/halluc_*.jsonl
 data/sft_v12/state_*.jsonl
+data/sft_v12/rel10_*.jsonl
+data/sft_v12/rel10_*.stats.json
 data/private/

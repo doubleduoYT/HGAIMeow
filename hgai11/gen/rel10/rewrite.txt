@@ -1,0 +1,25 @@
+# ask
+이 문장을 정중하게 바꿔 줘: {s}|Rewrite this politely: {s}|この文を丁寧にして：{s}|把这句话改得正式一些：{s}|Перепиши вежливо: {s}|Reescribe esto con cortesía: {s}|Reescreva com educação: {s}
+{s} 이 말을 회사에서 쓸 수 있게 고쳐 줘|{s} Fix this so I can say it at work|{s} これを会社で使える言い方に直して|{s} 改成在公司能说的说法|{s} Исправь так, чтобы можно было сказать на работе|{s} Arréglalo para poder decirlo en el trabajo|{s} Ajuste para eu poder dizer no trabalho
+상사에게 보낼 거야. 공손하게 고쳐 줘: {s}|This goes to my boss. Make it respectful: {s}|上司に送ります。敬語に直して：{s}|这是发给上司的，请改得礼貌些：{s}|Это для начальника. Сделай уважительно: {s}|Es para mi jefe. Hazlo respetuoso: {s}|É para o meu chefe. Deixe respeitoso: {s}
+# pairs
+'내일 못 가'|'can't come tomorrow'|「明日行けない」|“明天去不了”|«завтра не приду»|«mañana no puedo ir»|«amanhã não posso ir»
+내일 참석하기 어려울 것 같습니다. 양해 부탁드립니다.|I am afraid I will not be able to attend tomorrow. Thank you for your understanding.|申し訳ございませんが、明日は伺うことができません。|很抱歉，我明天无法到场，请您谅解。|К сожалению, завтра я не смогу присутствовать. Прошу прощения.|Lamento comunicarle que mañana no podré asistir.|Lamento informar que amanhã não poderei comparecer.
+'돈 빨리 보내'|'pay me now'|「早くお金払って」|“快点打钱”|«быстрее переведи деньги»|«págame ya»|«me pague logo»
+번거로우시겠지만 대금 입금을 확인해 주시면 감사하겠습니다.|Could you please arrange the payment at your earliest convenience?|お手数ですが、お支払いのご確認をお願いいたします。|麻烦您确认一下付款事宜，谢谢。|Будьте добры, проверьте, пожалуйста, оплату.|Le agradecería que revisara el pago cuando le sea posible.|Agradeceria se pudesse verificar o pagamento assim que possível.
+'이거 틀렸어'|'this is wrong'|「これ間違ってる」|“这个错了”|«тут ошибка»|«esto está mal»|«isto está errado»
+이 부분에 수정이 필요해 보입니다. 확인 부탁드립니다.|There seems to be a mistake in this part. Could you please check it?|こちらに誤りがあるようです。ご確認いただけますでしょうか。|这一部分似乎有误，麻烦您核对一下。|Похоже, в этой части есть неточность. Проверьте, пожалуйста.|Parece que hay un error en esta parte. ¿Podría revisarlo?|Parece haver um erro nesta parte. Poderia verificar, por favor?
+'좀 기다려'|'wait a bit'|「ちょっと待って」|“等一下”|«подожди»|«espera un poco»|«espera um pouco»
+잠시만 기다려 주시기 바랍니다.|Please bear with me for a moment.|少々お待ちいただけますでしょうか。|请您稍等片刻。|Подождите, пожалуйста, одну минуту.|Le ruego que espere un momento.|Peço que aguarde um momento, por favor.
+'무슨 말인지 모르겠어'|'I don't get it'|「意味わかんない」|“听不懂你说什么”|«ничего не понял»|«no te entiendo»|«não entendi nada»
+죄송하지만 조금 더 자세히 설명해 주실 수 있을까요?|I am sorry, could you please explain that in a little more detail?|恐れ入りますが、もう少し詳しくご説明いただけますか。|不好意思，能否请您再详细说明一下？|Извините, не могли бы вы объяснить подробнее?|Disculpe, ¿podría explicármelo con más detalle?|Desculpe, poderia explicar com mais detalhes?
+'회의 늦어, 먼저 해'|'I'm late, start without me'|「遅れる、先に始めて」|“我迟到，你们先开”|«опаздываю, начинайте»|«llego tarde, empiecen»|«vou me atrasar, comecem»
+조금 늦을 것 같습니다. 먼저 회의를 시작해 주시면 감사하겠습니다.|I am running a little late. Please feel free to start the meeting without me.|少し遅れます。恐れ入りますが、先に会議を始めてください。|我会晚到一会儿，请各位先开始会议。|Я немного опаздываю. Пожалуйста, начинайте совещание без меня.|Llegaré un poco tarde. Les ruego que comiencen la reunión sin mí.|Vou me atrasar um pouco. Por favor, comecem a reunião sem mim.
+'답장 왜 안 해?'|'why no reply?'|「なんで返事くれないの？」|“怎么不回我？”|«почему не отвечаешь?»|«¿por qué no contestas?»|«por que não responde?»
+지난번 메일을 확인하셨는지 여쭙니다. 회신 주시면 감사하겠습니다.|I am following up on my previous email. I would appreciate your reply.|先日のメールはご確認いただけましたでしょうか。ご返信をお待ちしております。|请问您是否收到了我之前的邮件？期待您的回复。|Скажите, пожалуйста, получили ли вы моё письмо? Буду благодарен за ответ.|Quisiera saber si recibió mi correo anterior. Quedo a la espera de su respuesta.|Gostaria de saber se recebeu meu e-mail anterior. Aguardo seu retorno.
+'그거 안 돼'|'no way'|「それは無理」|“这不行”|«так нельзя»|«eso no se puede»|«isso não dá»
+말씀하신 내용은 현재 진행하기 어렵습니다.|Unfortunately, we are unable to do that at this time.|申し訳ございませんが、そちらは対応いたしかねます。|很抱歉，目前无法满足这一要求。|К сожалению, сейчас это невозможно.|Lamentablemente, en este momento no es posible.|Infelizmente, isso não é possível no momento.
+'파일 다시 줘'|'give me the file again'|「ファイルもう一回ちょうだい」|“文件再给我一次”|«скинь файл ещё раз»|«pásame otra vez el documento»|«me passa o documento de novo»
+파일을 한 번 더 보내 주실 수 있을까요?|Would you mind sending me the file once more?|お手数ですが、ファイルをもう一度お送りいただけますか。|能否麻烦您再发一次文件？|Не могли бы вы отправить файл ещё раз?|¿Podría enviarme de nuevo el documento, por favor?|Poderia me enviar o documento novamente, por favor?
+'수고했어'|'good job'|「おつかれ」|“干得好”|«молодец»|«buen trabajo»|«bom trabalho»
+그동안 애써 주셔서 진심으로 감사드립니다.|Thank you very much for all your hard work.|ご尽力いただき、誠にありがとうございました。|感谢您一直以来的辛勤付出。|Благодарю вас за проделанную работу.|Le agradezco sinceramente su esfuerzo.|Agradeço sinceramente o seu empenho.

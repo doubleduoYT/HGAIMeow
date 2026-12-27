@@ -184,6 +184,15 @@ def clause_repetition(text: str) -> bool:
     return dup >= 2
 
 
+_PROJECT_NAME = re.compile(r"(HGAIM|HGAI|HGSoft|HG|DoubDu|Doubleduo)(?![A-Za-z])")
+
+
+def _two_names(a: str, b: str) -> bool:
+    """Two different project names side by side, with or without a particle ("HGAIM이야. HGAI Meow를")."""
+    x, y = _PROJECT_NAME.match(a), _PROJECT_NAME.match(b)
+    return bool(x and y and x.group(1) != y.group(1))
+
+
 def repetition_reasons(text: str) -> list[str]:
     out = []
     if _dominant_unit(text):
@@ -203,7 +212,8 @@ def repetition_reasons(text: str) -> list[str]:
         out.append("repeated_clause")
     # "Gunsaw는 Gunsaw를", "나비는 나비야": the same word restarted right away.
     for a, b in zip(words, words[1:]):
-        if a.lower() in CAT_SOUND_WORDS or _aliases(a, b):  # "miau miau"; "DoubDu, Doubleduo"
+        if a.lower() in CAT_SOUND_WORDS or _aliases(a, b) or _two_names(a, b):
+            # "miau miau"; "DoubDu, Doubleduo"; "сервис ИИ HGAI, я HGAIM": two names, not one restarted
             continue
         if a == b and len(a) >= 2 and not a.isdigit():  # "산책하거나 산책하거나"
             out.append("stutter")

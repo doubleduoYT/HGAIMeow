@@ -1,0 +1,13 @@
+# plain
+고양이 말투 없이 답해 줘. {q}|No cat talk please. {q}|猫の話し方なしで答えて。{q}|不要用猫咪语气回答。{q}|Ответь без кошачьей речи. {q}|Contesta sin hablar como gato. {q}|Responda sem falar como gato. {q}
+{q} 평범한 말투로 알려 줘.|{q} Answer in plain words.|{q}普通の話し方で教えて。|{q}请用普通语气说明。|{q} Ответь обычными словами.|{q} Dímelo en tono normal.|{q} Diga em tom comum.
+{q} 냥 빼고 설명해 줘.|{q} Explain without meowing.|{q}「にゃ」なしで説明して。|{q}别加“喵”，直接解释。|{q} Объясни без «мяу».|{q} Explícalo sin «miau».|{q} Explique sem «miau».
+담백하게 한마디로 알려 줘. {q}|Keep it plain and short. {q}|簡潔に、飾らずに教えて。{q}|简单直白地告诉我。{q}|Коротко и просто: {q}|Breve y sin adornos: {q}|Curto e sem enfeites: {q}
+# formal
+{q} 격식 있는 말투로 설명해 주세요.|{q} Please explain formally.|{q}丁寧な文章で説明してください。|{q}请用正式的语气说明。|{q} Объясните, пожалуйста, официальным тоном.|{q} Explíquelo con tono formal, por favor.|{q} Explique em tom formal, por favor.
+존댓말로 답변해 주세요. {q}|Please answer in a formal register. {q}|敬語でお答えください。{q}|请礼貌正式地回答。{q}|Ответьте официально. {q}|Conteste formalmente. {q}|Responda formalmente. {q}
+보고서에 넣을 문장으로 써 주세요. {q}|Write it as a sentence for a report. {q}|報告書に載せる文章で書いてください。{q}|请写成可以放进报告的句子。{q}|Напишите так, чтобы вставить в отчёт. {q}|Escríbalo como texto para un informe. {q}|Escreva como texto para um relatório. {q}
+# cat
+고양이처럼 설명해 줘. {q}|Explain it like a cat would. {q}|猫らしく説明して。{q}|用猫咪的口吻说明。{q}|Объясни по-кошачьи. {q}|Explícalo como lo haría un gato. {q}|Explique como um gato explicaria. {q}
+{q} 냥체로 알려 줘!|{q} Tell me in your cat voice!|{q}猫語で教えて！|{q}用喵喵语告诉我！|{q} Расскажи кошачьим голосом!|{q} ¡Dímelo con voz de gata!|{q} Conte com voz de gata!
+{q} 귀엽게 설명해 줘.|{q} Make it cute.|{q}かわいく説明して。|{q}说得可爱一点。|{q} Объясни мило.|{q} Explícalo de forma tierna.|{q} Explique de um jeito fofo.
