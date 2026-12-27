@@ -114,6 +114,10 @@ jobs:
           path: evals
           run-id: ${{ fromJSON(needs.config.outputs.c).replies_run || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
       - name: Judge every reply again with this commit
         run: |
           find evals -name replies.json | while read -r f; do
