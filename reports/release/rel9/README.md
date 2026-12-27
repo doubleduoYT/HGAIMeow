@@ -63,7 +63,7 @@ and the other 니다 sentences of the reply become 한다체. Hybrid output is r
 
 Run 51944982029 was stopped in its first session and replaced for this (it trained on "~입니다냥").
 
-## Run
+## Run (finished: `RESULTS.md`)
 
 - `SFT_REL9.json` = `SFT_REL_NEXT.json`: **RSAEVM** (corrected weights only, the control) and **RSAEVN** (the same merge
   arguments plus `--ko-nyang`). Same pretraining checkpoint (step 100,000), 26,450,304 parameters, 32K tokenizer, 8 languages,
