@@ -1,5 +1,5 @@
 {
-  "purpose": "REL-9. The added SFT sets were filed under the 'legacy' family and shared 3.9% of the batches in REL-8; they now get their own weight (sft_data.ADDED_MIX). RSAEVM: the RSAEV data with the corrected weights only. RSAEVN: the same plus --ko-nyang, 냥체 on every eligible Korean reply, never ~요냥 or ~입니다냥. RSAEVM is the control for RSAEVN. Research only: nothing is released, approved or deployed. See reports/release/rel9/README.md.",
+  "purpose": "REL-10. The tone follows the situation: new sets (hgai11/gen/rel10) and one tone policy over the whole mix instead of 냥체 on every Korean reply. REL10A: the REL-9 plan (12,000 steps), so REL-9 against REL10A is the data. REL10B: the same data for 20,000 steps. Research only: nothing is released, approved or deployed. See reports/release/rel10/README.md.",
   "pretrain_run": 50320693420,
   "pretrain_artifact": "auto-pretrain-1",
   "data_run": 49777148926,
@@ -8,8 +8,8 @@
   "sft_lr": 0.0002,
   "sft_eval_batches": 32,
   "variants": {
-    "RSAEVM": {
-      "note": "RSAEV data, corrected sampling weights",
+    "REL10A": {
+      "note": "situation-dependent tone, REL-9 training plan",
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -27,16 +27,20 @@
         "data/sft_rel/emotion_20261221.jsonl:500",
         "--add",
         "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--add",
+        "data/sft_v12/rel10_20261227.jsonl",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
-        "--cat-voice",
-        "0.85"
+        "--tone-policy",
+        "--mix-preset",
+        "rel10"
       ]
     },
-    "RSAEVN": {
-      "note": "RSAEVM plus 냥체 on every eligible Korean reply of every set",
+    "REL10B": {
+      "note": "the same data, longer",
+      "sft_steps": 20000,
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -54,13 +58,15 @@
         "data/sft_rel/emotion_20261221.jsonl:500",
         "--add",
         "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--add",
+        "data/sft_v12/rel10_20261227.jsonl",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
-        "--cat-voice",
-        "0.85",
-        "--ko-nyang"
+        "--tone-policy",
+        "--mix-preset",
+        "rel10"
       ]
     }
   },
