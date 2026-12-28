@@ -1,5 +1,5 @@
 {
-  "purpose": "Before REL-10: the deployed model and both REL-9 candidates on the runtime before the 2026-12-27 fixes (old) and with them (fixed). Evaluation only.",
+  "purpose": "After REL-10: the deployed model, both REL-9 candidates and both REL-10 candidates on the runtime of the REL-9 re-evaluation (fixed = 89867a2) and on the REL-10 runtime (rel10 = head). Evaluation only.",
   "models": {
     "deployed": {
       "run": 50751981313,
@@ -15,11 +15,20 @@
       "run": 51950598976,
       "artifact": "ablation-RSAEVN-unapproved",
       "file": "hgai11_int8.last.npz"
+    },
+    "REL10A": {
+      "run": 52058567992,
+      "artifact": "ablation-REL10A-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL10B": {
+      "run": 52058567992,
+      "artifact": "ablation-REL10B-unapproved",
+      "file": "hgai11_int8.last.npz"
     }
   },
   "runtimes": {
-    "old": "54fdd7b",
-    "fixed": "head"
-  },
-  "replies_run": 52054957381
+    "fixed": "89867a2",
+    "rel10": "head"
+  }
 }
