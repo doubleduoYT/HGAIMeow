@@ -1,34 +1,24 @@
 {
-  "purpose": "After REL-10: the deployed model, both REL-9 candidates and both REL-10 candidates on the runtime of the REL-9 re-evaluation (fixed = 89867a2) and on the REL-10 runtime (rel10 = head). Evaluation only.",
+  "purpose": "After REL-11: REL10A (the experimental release) and both REL-11 candidates, on the runtime before the REL-11 Hybrid fixes (rel10rt = c063a44) and on the current runtime (head). Evaluation only; nothing is deployed.",
   "models": {
-    "deployed": {
-      "run": 50751981313,
-      "artifact": "ablation-RSA-unapproved",
-      "sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870"
-    },
-    "RSAEVM": {
-      "run": 51950598976,
-      "artifact": "ablation-RSAEVM-unapproved",
-      "file": "hgai11_int8.last.npz"
-    },
-    "RSAEVN": {
-      "run": 51950598976,
-      "artifact": "ablation-RSAEVN-unapproved",
-      "file": "hgai11_int8.last.npz"
-    },
     "REL10A": {
       "run": 52058567992,
       "artifact": "ablation-REL10A-unapproved",
       "file": "hgai11_int8.last.npz"
     },
-    "REL10B": {
-      "run": 52058567992,
-      "artifact": "ablation-REL10B-unapproved",
+    "REL11A": {
+      "run": 52250445708,
+      "artifact": "ablation-REL11A-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL11B": {
+      "run": 52250445708,
+      "artifact": "ablation-REL11B-unapproved",
       "file": "hgai11_int8.last.npz"
     }
   },
   "runtimes": {
-    "fixed": "89867a2",
-    "rel10": "head"
+    "rel10rt": "c063a44",
+    "head": "head"
   }
 }
