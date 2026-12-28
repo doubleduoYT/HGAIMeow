@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "c063a44efd828e291022bad1d4309fce4e747732",
+  "run_id": 52250445708,
+  "artifact_id": 18064522846,
+  "artifact_archive_sha256": "441ef39ed07c9130e6e2c06f2e3992b227363e79b43d284b95610b800beebcb4",
+  "int8_npz_sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862",
+  "file": "hgai11_int8.last.npz",
+  "file_choice": "best and last are the same step (6,000 of 6,000; best val 1.7905 at the last evaluation) and scored the same on every metric of the run's Raw, Guarded and Hybrid evaluation; last is the file the REL-11 comparison (run 52337409124) measured",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 100000,
+  "sft_steps": 26000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner asked on 2026-12-28 to deploy REL11B as a new HGAIM experimental release, without production quality approval; this request is recorded as the owner's approval of the experimental deployment only. Integrity checks, runtime tests and rollback remain mandatory.",
+  "requirements_before_experimental_install": [
+    "Verify artifact and model SHA256",
+    "Pass runtime regression and ARM kernel tests",
+    "Pass Pi health checks with rollback"
+  ],
+  "failed_checks": [
+    "compare_deployed vs REL10A: not worse = False (raw: calc_no_cat, context_correct, ko_nyang_rate, ko_nyang_and_natural, salad_rate, strict_es, strict_zh-Hans, translate_no_cat; hybrid: greetings_strict, strict_zh-Hans)",
+    "rel10 plain-tone requests in Raw 0.167 -> 0.042"
+  ]
+}

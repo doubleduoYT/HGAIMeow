@@ -1,20 +1,20 @@
 {
-  "tag": "v11-pi-ml-100k-rel10a-experimental-52058567992-rt1",
-  "previous_release": "v11-pi-ml-100k-rsa-experimental-50751981313-rt2",
+  "tag": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt1",
+  "previous_release": "v11-pi-ml-100k-rel10a-experimental-52058567992-rt1",
   "channel": "experimental",
   "model": {
-    "run_id": 52058567992,
-    "artifact_id": 18015833234,
-    "artifact_archive_sha256": "2669b32e32bb64cb066f8294902ba38ff0d01dd1a604a91b406df0a6736a9309",
-    "int8_npz_sha256": "51111d92d932d47aaa1567d28c8e7f9f4cf5c899c84f4f15f9f8e2b8e0ee51dc",
+    "run_id": 52250445708,
+    "artifact_id": 18064522846,
+    "artifact_archive_sha256": "441ef39ed07c9130e6e2c06f2e3992b227363e79b43d284b95610b800beebcb4",
+    "int8_npz_sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862",
     "file": "hgai11_int8.last.npz",
-    "source_commit": "c9525ab108070d82f4ceeea12c83bcfc704693fb"
+    "source_commit": "c063a44efd828e291022bad1d4309fce4e747732"
   },
   "checkpoint": {
-    "step": 12000,
+    "step": 26000,
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/52058567992-REL10A-owner-authorization.json",
-  "note": "REL-10 REL10A 12K SFT (tone-by-situation data), owner-requested experimental release. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
+  "authorization_file": "reports/v11/experimental/52250445708-REL11B-owner-authorization.json",
+  "note": "REL-11 REL11B: REL10B (20K SFT) continued 6K SFT steps on the web-chat failure sets, owner-requested experimental release. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
 }
