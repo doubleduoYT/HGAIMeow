@@ -1,15 +1,15 @@
 {
-  "purpose": "REL-10. The tone follows the situation: new sets (hgai11/gen/rel10) and one tone policy over the whole mix instead of 냥체 on every Korean reply. REL10A: the REL-9 plan (12,000 steps), so REL-9 against REL10A is the data. REL10B: the same data for 20,000 steps. Research only: nothing is released, approved or deployed. See reports/release/rel10/README.md.",
+  "purpose": "REL-11. The web chat (Raw) after REL-10 failed on cat-voice requests, language requests, 'what can you do', HGSoft's projects, stories, vague code requests and word arithmetic: new sets (hgai11/gen/rel11) on top of the REL-10 mix. SFT continues from the REL-10 checkpoints for 6,000 steps at a lower learning rate: REL11A from REL10A (the experimental release), REL11B from REL10B. Research only: nothing is released, approved or deployed. See reports/release/rel11/README.md.",
   "pretrain_run": 50320693420,
   "pretrain_artifact": "auto-pretrain-1",
   "data_run": 49777148926,
   "sft_data_run": 50010274852,
-  "sft_steps": 12000,
-  "sft_lr": 0.0002,
+  "sft_steps": 6000,
+  "sft_lr": 0.0001,
   "sft_eval_batches": 32,
   "variants": {
-    "REL10A": {
-      "note": "situation-dependent tone, REL-9 training plan",
+    "REL11A": {
+      "note": "REL10A (12,000 steps) + 6,000 steps on the REL-10 mix with the REL-11 sets",
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -29,18 +29,24 @@
         "data/sft_rel/persona_multi_20261223.jsonl:400",
         "--add",
         "data/sft_v12/rel10_20261227.jsonl",
+        "--add",
+        "data/sft_v12/rel11_20261228.jsonl",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
         "--tone-policy",
         "--mix-preset",
-        "rel10"
-      ]
+        "rel11"
+      ],
+      "sft_init_from": {
+        "run": 52058567992,
+        "artifact": "ablation-REL10A-unapproved",
+        "file": "hgai11_sft.last.pt"
+      }
     },
-    "REL10B": {
-      "note": "the same data, longer",
-      "sft_steps": 20000,
+    "REL11B": {
+      "note": "REL10B (20,000 steps) + the same 6,000 steps",
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -60,24 +66,31 @@
         "data/sft_rel/persona_multi_20261223.jsonl:400",
         "--add",
         "data/sft_v12/rel10_20261227.jsonl",
+        "--add",
+        "data/sft_v12/rel11_20261228.jsonl",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
         "--tone-policy",
         "--mix-preset",
-        "rel10"
-      ]
+        "rel11"
+      ],
+      "sft_init_from": {
+        "run": 52058567992,
+        "artifact": "ablation-REL10B-unapproved",
+        "file": "hgai11_sft.last.pt"
+      }
     }
   },
   "sft_init": "last",
   "require_step": 100000,
   "cpu_amp": "off",
   "baseline": {
-    "name": "rsart2",
-    "label": "RSA rt2 deployed",
-    "run": 50751981313,
-    "artifact": "ablation-RSA-unapproved",
-    "sha256": "58b2ca26b49ce3181aa323e87c850869616b74b5688010d7e0223dbabc391870"
+    "name": "rel10a",
+    "label": "REL10A experimental release",
+    "run": 52058567992,
+    "artifact": "ablation-REL10A-unapproved",
+    "sha256": "51111d92d932d47aaa1567d28c8e7f9f4cf5c899c84f4f15f9f8e2b8e0ee51dc"
   }
 }

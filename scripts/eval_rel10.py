@@ -24,7 +24,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl"}
+SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
+        "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl"}
+TONE_SETS = ("rel10", "rel11")   # judged by judge10
 CLEAN = ("code", "translate", "formal", "rewrite")
 
 
@@ -83,7 +85,7 @@ def judge10(sc: dict, row: dict) -> dict:
     form = sorted(set(check_reply(sc["turns"][-1], last, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
     r = {"markers": ns, "tones": tones, "tone": None if set(tones) == {None} else all(t is not False for t in tones),
          "loop": any(loops(x) for x in rs), "empty": any(not x.strip() for x in rs), "lang_ok": lang_ok,
-         "form_defects": form, "salad": sc["kind"] in ("chat", "plain", "context", "tech", "catreq") and salad(sc, last),
+         "form_defects": form, "salad": sc["kind"] in ("chat", "plain", "context", "tech", "catreq", "lang", "ability", "story") and salad(sc, last),
          "need": all(re.search(x, last) for x in sc["need"]) if sc.get("need") else None,
          "fit": bool(re.search(sc["fit"], last)) if sc.get("fit") else None,
          "register": bool(re.search(sc["formal"], last)) if sc.get("formal") else None,
@@ -146,7 +148,7 @@ def judge(a) -> int:
             sc = items[g["id"]]
             base = {"id": sc["id"], "kind": sc["kind"], "lang": sc["lang"], "relation": sc.get("relation"), "topic": sc.get("topic"),
                     "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}}
-            if name == "rel10":
+            if name in TONE_SETS:
                 rows.append(base | {"want": sc["tone"]} | judge10(sc, g))
             else:
                 j = eval_rel9.judge(sc, g["replies"][-1])
@@ -154,7 +156,7 @@ def judge(a) -> int:
                     j["cat"] = any(eval_rel9.judge(sc, r)["cat"] for r in g["replies"][1:])
                     j["ok"] = j["ok"] and not j["cat"]
                 rows.append(base | {"neural": g["source"][-1] == "neural"} | j)
-        rep["sets"][name] = {"summary": summary10(rows) if name == "rel10" else eval_rel9.summarize(rows), "rows": rows}
+        rep["sets"][name] = {"summary": summary10(rows) if name in TONE_SETS else eval_rel9.summarize(rows), "rows": rows}
     Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for name, v in rep["sets"].items():
         print(f"## {rep['label']} / {rep['mode']} / {rep['runtime']} / {name}\n{json.dumps(v['summary'], ensure_ascii=False)}")
@@ -182,7 +184,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10"):
+        for st in ("core", "rel9", "rel10", "rel11"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue
@@ -205,7 +207,7 @@ def main(argv=None) -> int:
     g = sub.add_parser("generate")
     g.add_argument("--checkpoint", required=True)
     g.add_argument("--mode", required=True, choices=["raw", "guarded", "hybrid"])
-    g.add_argument("--sets", default="rel9,rel10")
+    g.add_argument("--sets", default=",".join(n for n, p in SETS.items() if p.exists()))
     g.add_argument("--seeds", type=int, default=2)
     g.add_argument("--label", default="")
     g.add_argument("--runtime", default="head")

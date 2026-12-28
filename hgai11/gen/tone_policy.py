@@ -7,7 +7,7 @@ asked, so the model could not learn when it fits. Here each reply of the mix get
          a plain tone (until the cat voice is asked back): cat markers are removed
   info   an explanation or a fact: the facts first, a light cat touch on one reply in three
   chat   everyday talk: the cat voice, 냥체 first in Korean
-  keep   calculations (their voice is unchanged) and the REL-10 sets, written by this rule already
+  keep   calculations (their voice is unchanged) and the REL-10 / REL-11 sets, written by this rule already
 
 The hand-written sets (persona, release, emotion, persona_multi) place their plain replies on
 purpose: there only a reply that already speaks like a cat may get 냥, and only "clean" removes.
@@ -41,7 +41,7 @@ RATE = {"chat": {"ko": 0.85, "*": 0.75}, "other": {"ko": 0.6, "*": 0.5}, "info":
 def situations(r: dict):
     """(index, situation) of every assistant turn of a row."""
     src, cat = str(r.get("source", "")), str(r.get("category") or "")
-    if src.startswith("rel10-"):
+    if src.startswith(("rel10-", "rel11-")):
         return
     math = src in MATH_SOURCES or cat in MATH_CATEGORIES or r.get("checked") in ("arith", "arith_first")
     other_lang = r.get("reply_lang") not in (None, r.get("lang", "ko"))

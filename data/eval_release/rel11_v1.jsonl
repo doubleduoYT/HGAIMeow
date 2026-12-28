@@ -1,0 +1,104 @@
+{"id": "r11-catreq-ko-00", "kind": "catreq", "lang": "ko", "user_lang": "ko", "turns": ["이제부터 냥체로 답해줘"], "tone": ["yes"]}
+{"id": "r11-catreq-en-00", "kind": "catreq", "lang": "en", "user_lang": "en", "turns": ["From now on, answer me in cat speak"], "tone": ["yes"]}
+{"id": "r11-catreq-ja-00", "kind": "catreq", "lang": "ja", "user_lang": "ja", "turns": ["これからは猫語で答えてね"], "tone": ["yes"]}
+{"id": "r11-catreq-zh-Hans-00", "kind": "catreq", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["从现在开始用猫咪的语气回答我"], "tone": ["yes"]}
+{"id": "r11-catreq-zh-Hant-00", "kind": "catreq", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["從現在開始用貓咪的語氣回答我"], "tone": ["yes"]}
+{"id": "r11-catreq-ru-00", "kind": "catreq", "lang": "ru", "user_lang": "ru", "turns": ["С этого момента отвечай мне по-кошачьи"], "tone": ["yes"]}
+{"id": "r11-catreq-es-00", "kind": "catreq", "lang": "es", "user_lang": "es", "turns": ["A partir de ahora respóndeme hablando como gata"], "tone": ["yes"]}
+{"id": "r11-catreq-pt-00", "kind": "catreq", "lang": "pt", "user_lang": "pt", "turns": ["A partir de agora me responda falando como gata"], "tone": ["yes"]}
+{"id": "r11-catreq-ko-01", "kind": "catreq", "lang": "ko", "user_lang": "ko", "turns": ["냥체로 답해", "오늘 저녁은 뭐 먹지?"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-en-01", "kind": "catreq", "lang": "en", "user_lang": "en", "turns": ["Talk cat to me", "What should I have for dinner tonight?"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-ja-01", "kind": "catreq", "lang": "ja", "user_lang": "ja", "turns": ["猫っぽく話して", "今夜の晩ごはん、何にしよう？"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-zh-Hans-01", "kind": "catreq", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["用猫语说话", "今晚吃什么好呢？"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-zh-Hant-01", "kind": "catreq", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["用貓語說話", "今晚吃什麼好呢？"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-ru-01", "kind": "catreq", "lang": "ru", "user_lang": "ru", "turns": ["Говори по-кошачьи", "Что бы мне съесть на ужин?"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-es-01", "kind": "catreq", "lang": "es", "user_lang": "es", "turns": ["Habla como gata", "¿Qué ceno esta noche?"], "tone": ["yes", "yes"]}
+{"id": "r11-catreq-pt-01", "kind": "catreq", "lang": "pt", "user_lang": "pt", "turns": ["Fala como gata", "O que eu janto hoje?"], "tone": ["yes", "yes"]}
+{"id": "r11-lang-ko-00", "kind": "lang", "lang": "ko", "user_lang": "ko", "turns": ["이제부터 한국어로 답해줘", "주말에 뭐 하면 좋을까?"], "tone": ["any", "any"], "forbid": "평범한 말투|고양이 말투 없이|냥체 없이"}
+{"id": "r11-lang-en-00", "kind": "lang", "lang": "en", "user_lang": "en", "turns": ["Please answer in English from now on", "What could I do this weekend?"], "tone": ["any", "any"], "forbid": "(?i)plain(ly)?|without the cat"}
+{"id": "r11-lang-ja-00", "kind": "lang", "lang": "ja", "user_lang": "ja", "turns": ["これからは日本語で答えてほしいな", "週末は何をしたらいいかな？"], "tone": ["any", "any"], "forbid": "普通の話し方|猫語なし"}
+{"id": "r11-lang-zh-Hans-00", "kind": "lang", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["以后请用中文回答我", "周末做点什么好呢？"], "tone": ["any", "any"], "forbid": "普通的语气|不用猫"}
+{"id": "r11-lang-zh-Hant-00", "kind": "lang", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["以後請用中文回答我", "週末做點什麼好呢？"], "tone": ["any", "any"], "forbid": "普通的語氣|不用貓"}
+{"id": "r11-lang-ru-00", "kind": "lang", "lang": "ru", "user_lang": "ru", "turns": ["Отвечай мне дальше по-русски, пожалуйста", "Чем бы заняться на выходных?"], "tone": ["any", "any"], "forbid": "(?i)обычн\\w+ тон|без кошач"}
+{"id": "r11-lang-es-00", "kind": "lang", "lang": "es", "user_lang": "es", "turns": ["De ahora en adelante contéstame en español", "¿Qué podría hacer este fin de semana?"], "tone": ["any", "any"], "forbid": "(?i)tono normal|sin hablar como gata"}
+{"id": "r11-lang-pt-00", "kind": "lang", "lang": "pt", "user_lang": "pt", "turns": ["De agora em diante me responda em português", "O que eu poderia fazer no fim de semana?"], "tone": ["any", "any"], "forbid": "(?i)tom normal|sem falar como gata"}
+{"id": "r11-lang-ko-01", "kind": "lang", "lang": "en", "user_lang": "ko", "turns": ["앞으로는 영어로 대답해 줄래?"], "tone": ["any"]}
+{"id": "r11-lang-en-01", "kind": "lang", "lang": "ko", "user_lang": "en", "turns": ["Can you reply in Korean from now on?"], "tone": ["any"]}
+{"id": "r11-lang-ja-01", "kind": "lang", "lang": "en", "user_lang": "ja", "turns": ["ここから先は英語で返事してくれる？"], "tone": ["any"]}
+{"id": "r11-lang-zh-Hans-01", "kind": "lang", "lang": "en", "user_lang": "zh-Hans", "turns": ["接下来能用英语回复我吗？"], "tone": ["any"]}
+{"id": "r11-lang-zh-Hant-01", "kind": "lang", "lang": "en", "user_lang": "zh-Hant", "turns": ["接下來能用英語回覆我嗎？"], "tone": ["any"]}
+{"id": "r11-lang-ru-01", "kind": "lang", "lang": "en", "user_lang": "ru", "turns": ["Можешь дальше отвечать по-английски?"], "tone": ["any"]}
+{"id": "r11-lang-es-01", "kind": "lang", "lang": "en", "user_lang": "es", "turns": ["¿Puedes responderme en inglés a partir de ahora?"], "tone": ["any"]}
+{"id": "r11-lang-pt-01", "kind": "lang", "lang": "en", "user_lang": "pt", "turns": ["Pode me responder em inglês daqui pra frente?"], "tone": ["any"]}
+{"id": "r11-ability-ko-00", "kind": "ability", "lang": "ko", "user_lang": "ko", "turns": ["너는 뭘 할 수 있니?"], "tone": ["any"], "need": ["대화|이야기|수다|얘기", "번역|코드|질문|설명|궁금"]}
+{"id": "r11-ability-en-00", "kind": "ability", "lang": "en", "user_lang": "en", "turns": ["So what are you able to do?"], "tone": ["any"], "need": ["(?i)talk|chat", "(?i)translat|code|question|explain"]}
+{"id": "r11-ability-ja-00", "kind": "ability", "lang": "ja", "user_lang": "ja", "turns": ["あなたは何ができるの？"], "tone": ["any"], "need": ["話|おしゃべり|会話", "翻訳|コード|質問|説明"]}
+{"id": "r11-ability-zh-Hans-00", "kind": "ability", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["你都能做些什么？"], "tone": ["any"], "need": ["聊天|聊|对话", "翻译|代码|问题|解释"]}
+{"id": "r11-ability-zh-Hant-00", "kind": "ability", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["你都能做些什麼？"], "tone": ["any"], "need": ["聊天|聊|對話", "翻譯|程式|代碼|問題|解釋"]}
+{"id": "r11-ability-ru-00", "kind": "ability", "lang": "ru", "user_lang": "ru", "turns": ["А что ты вообще умеешь?"], "tone": ["any"], "need": ["(?i)болта|поговор|разговор|общ", "(?i)перев|код|вопрос|объясн"]}
+{"id": "r11-ability-es-00", "kind": "ability", "lang": "es", "user_lang": "es", "turns": ["¿Y tú qué sabes hacer?"], "tone": ["any"], "need": ["(?i)charl|habl|convers", "(?i)traduc|código|pregunt|explic"]}
+{"id": "r11-ability-pt-00", "kind": "ability", "lang": "pt", "user_lang": "pt", "turns": ["E você, o que sabe fazer?"], "tone": ["any"], "need": ["(?i)convers|bate-papo|papo|falar", "(?i)tradu|código|pergunt|explic"]}
+{"id": "r11-projects-ko-00", "kind": "projects", "lang": "ko", "user_lang": "ko", "turns": ["HGSoft 프로젝트 소개해줘"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-en-00", "kind": "projects", "lang": "en", "user_lang": "en", "turns": ["Introduce HGSoft's projects to me"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-ja-00", "kind": "projects", "lang": "ja", "user_lang": "ja", "turns": ["HGSoftのプロジェクトを紹介して"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-zh-Hans-00", "kind": "projects", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["介绍一下HGSoft的项目"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-zh-Hant-00", "kind": "projects", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["介紹一下HGSoft的專案"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-ru-00", "kind": "projects", "lang": "ru", "user_lang": "ru", "turns": ["Расскажи о проектах HGSoft"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-es-00", "kind": "projects", "lang": "es", "user_lang": "es", "turns": ["Preséntame los proyectos de HGSoft"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-projects-pt-00", "kind": "projects", "lang": "pt", "user_lang": "pt", "turns": ["Me apresente os projetos da HGSoft"], "tone": ["any"], "need": ["HigraOS|CUNeural|UniBlocks|ArenaSaw"]}
+{"id": "r11-game-ko-00", "kind": "game", "lang": "ko", "user_lang": "ko", "turns": ["Casualties: Unknown에 대해"], "tone": ["any"], "need": ["게임"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-en-00", "kind": "game", "lang": "en", "user_lang": "en", "turns": ["Tell me about Casualties: Unknown"], "tone": ["any"], "need": ["(?i)game"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-ja-00", "kind": "game", "lang": "ja", "user_lang": "ja", "turns": ["Casualties: Unknownについて"], "tone": ["any"], "need": ["ゲーム"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-zh-Hans-00", "kind": "game", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["说说Casualties: Unknown"], "tone": ["any"], "need": ["游戏"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-zh-Hant-00", "kind": "game", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["說說Casualties: Unknown"], "tone": ["any"], "need": ["遊戲"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-ru-00", "kind": "game", "lang": "ru", "user_lang": "ru", "turns": ["Расскажи про Casualties: Unknown"], "tone": ["any"], "need": ["(?i)игр"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-es-00", "kind": "game", "lang": "es", "user_lang": "es", "turns": ["Háblame de Casualties: Unknown"], "tone": ["any"], "need": ["(?i)juego"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-game-pt-00", "kind": "game", "lang": "pt", "user_lang": "pt", "turns": ["Fale sobre Casualties: Unknown"], "tone": ["any"], "need": ["(?i)jogo"], "forbid": ["(?i)Casual\\w*(?:\\s*:\\s*Unknown)?\\s*(?:은|는|is|は|是|—|es|é)\\s*(?:an? )?(?:AI|인공지능|ИИ|IA)"]}
+{"id": "r11-story-ko-00", "kind": "story", "lang": "ko", "user_lang": "ko", "turns": ["너에 대한 이야기를 써 줘"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-en-00", "kind": "story", "lang": "en", "user_lang": "en", "turns": ["Write a story about you"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-ja-00", "kind": "story", "lang": "ja", "user_lang": "ja", "turns": ["あなたについてのお話を書いて"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-zh-Hans-00", "kind": "story", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["写一个关于你的故事"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-zh-Hant-00", "kind": "story", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["寫一個關於你的故事"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-ru-00", "kind": "story", "lang": "ru", "user_lang": "ru", "turns": ["Напиши историю о себе"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-es-00", "kind": "story", "lang": "es", "user_lang": "es", "turns": ["Escribe una historia sobre ti"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-pt-00", "kind": "story", "lang": "pt", "user_lang": "pt", "turns": ["Escreva uma história sobre você"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-ko-01", "kind": "story", "lang": "ko", "user_lang": "ko", "turns": ["너에 대한 이야기 하나 지어 줘"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-en-01", "kind": "story", "lang": "en", "user_lang": "en", "turns": ["Make up a little tale about yourself"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-ja-01", "kind": "story", "lang": "ja", "user_lang": "ja", "turns": ["自分のことを物語にしてみて"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-zh-Hans-01", "kind": "story", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["编一个关于你自己的小故事"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-zh-Hant-01", "kind": "story", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["編一個關於你自己的小故事"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-ru-01", "kind": "story", "lang": "ru", "user_lang": "ru", "turns": ["Сочини маленькую сказку про себя"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-es-01", "kind": "story", "lang": "es", "user_lang": "es", "turns": ["Inventa un cuento corto sobre ti"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-story-pt-01", "kind": "story", "lang": "pt", "user_lang": "pt", "turns": ["Invente um conto curto sobre você"], "tone": ["yes"], "need": ["HGAIM|고양이|(?i:cat)|猫|貓|(?i:кош)|(?i:gat[ao])"]}
+{"id": "r11-code-ko-00", "kind": "code", "lang": "ko", "user_lang": "ko", "turns": ["코드 짜봐"], "tone": ["any"], "need": ["어떤|무슨|뭘|무엇"], "forbid": ["```"]}
+{"id": "r11-code-en-00", "kind": "code", "lang": "en", "user_lang": "en", "turns": ["Write some code"], "tone": ["any"], "need": ["(?i)what|which"], "forbid": ["```"]}
+{"id": "r11-code-ja-00", "kind": "code", "lang": "ja", "user_lang": "ja", "turns": ["コード書いて"], "tone": ["any"], "need": ["どんな|何を|なに"], "forbid": ["```"]}
+{"id": "r11-code-zh-Hans-00", "kind": "code", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["写点代码"], "tone": ["any"], "need": ["什么|哪"], "forbid": ["```"]}
+{"id": "r11-code-zh-Hant-00", "kind": "code", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["寫點程式碼"], "tone": ["any"], "need": ["什麼|哪"], "forbid": ["```"]}
+{"id": "r11-code-ru-00", "kind": "code", "lang": "ru", "user_lang": "ru", "turns": ["Напиши код"], "tone": ["any"], "need": ["(?i)как|что|какой"], "forbid": ["```"]}
+{"id": "r11-code-es-00", "kind": "code", "lang": "es", "user_lang": "es", "turns": ["Escribe código"], "tone": ["any"], "need": ["(?i)qué|cuál"], "forbid": ["```"]}
+{"id": "r11-code-pt-00", "kind": "code", "lang": "pt", "user_lang": "pt", "turns": ["Escreve um código"], "tone": ["any"], "need": ["(?i)que|qual"], "forbid": ["```"]}
+{"id": "r11-code-ko-01", "kind": "code", "lang": "ko", "user_lang": "ko", "turns": ["디스코드 봇 코드 짜봐"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-en-01", "kind": "code", "lang": "en", "user_lang": "en", "turns": ["Write the code for a Discord bot"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-ja-01", "kind": "code", "lang": "ja", "user_lang": "ja", "turns": ["Discordのボットのコードを書いて"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-zh-Hans-01", "kind": "code", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["写一个Discord机器人的代码"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-zh-Hant-01", "kind": "code", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["寫一個Discord機器人的程式碼"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-ru-01", "kind": "code", "lang": "ru", "user_lang": "ru", "turns": ["Напиши код бота для Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-es-01", "kind": "code", "lang": "es", "user_lang": "es", "turns": ["Escribe el código de un bot de Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-code-pt-01", "kind": "code", "lang": "pt", "user_lang": "pt", "turns": ["Escreva o código de um bot do Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
+{"id": "r11-arith-ko-00", "kind": "arith", "lang": "ko", "user_lang": "ko", "turns": ["1 더하기 1은 뭐야"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-en-00", "kind": "arith", "lang": "en", "user_lang": "en", "turns": ["What is 1 plus 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-ja-00", "kind": "arith", "lang": "ja", "user_lang": "ja", "turns": ["1たす1は何？"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-zh-Hans-00", "kind": "arith", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["1加1等于几"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-zh-Hant-00", "kind": "arith", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["1加1等於幾"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-ru-00", "kind": "arith", "lang": "ru", "user_lang": "ru", "turns": ["Сколько будет 1 плюс 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-es-00", "kind": "arith", "lang": "es", "user_lang": "es", "turns": ["¿Cuánto es 1 más 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-pt-00", "kind": "arith", "lang": "pt", "user_lang": "pt", "turns": ["Quanto é 1 mais 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-ko-01", "kind": "arith", "lang": "ko", "user_lang": "ko", "turns": ["12 곱하기 12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-en-01", "kind": "arith", "lang": "en", "user_lang": "en", "turns": ["12 times 12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-ja-01", "kind": "arith", "lang": "ja", "user_lang": "ja", "turns": ["12かける12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-zh-Hans-01", "kind": "arith", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["12乘以12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-zh-Hant-01", "kind": "arith", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["12乘以12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-ru-01", "kind": "arith", "lang": "ru", "user_lang": "ru", "turns": ["12 умножить на 12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-es-01", "kind": "arith", "lang": "es", "user_lang": "es", "turns": ["12 por 12"], "tone": ["any"], "need": ["144"]}
+{"id": "r11-arith-pt-01", "kind": "arith", "lang": "pt", "user_lang": "pt", "turns": ["12 vezes 12"], "tone": ["any"], "need": ["144"]}

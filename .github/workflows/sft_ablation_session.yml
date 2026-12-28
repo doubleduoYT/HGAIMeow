@@ -15,6 +15,9 @@ env:
   OMP_NUM_THREADS: "4"
   MKL_NUM_THREADS: "4"
   C: ${{ inputs.c }}
+  # A variant with "sft_init_from": {"run", "artifact", "file"} starts its SFT plan from that earlier SFT
+  # checkpoint (REL-11 continues REL-10) instead of the pretraining checkpoint.
+  INIT_PATH: ${{ fromJSON(inputs.c).variants[inputs.variant].sft_init_from && 'work/checkpoints/hgai11_sft_init.pt' || '' }}
 jobs:
   sft:
     runs-on: ubuntu-latest
@@ -79,6 +82,13 @@ jobs:
           echo "pretraining checkpoint: run $(c pretrain_run) artifact $NAME" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$(c pretrain_run)" -R "$GITHUB_REPOSITORY" -n "$NAME" -D got
           cp -a got/. work/
+          if [ -n "$INIT_PATH" ]; then
+            I() { python -c "import json,os; print(json.loads(os.environ['C'])['variants']['${{ inputs.variant }}']['sft_init_from']['$1'])"; }
+            echo "SFT starts from run $(I run) artifact $(I artifact) file $(I file)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh run download "$(I run)" -R "$GITHUB_REPOSITORY" -n "$(I artifact)" -D init
+            cp "init/checkpoints/$(I file)" "$INIT_PATH"
+            rm -rf init
+          fi
           rm -rf work/build/sft; mkdir -p work/build/sft; cp -a sftdata/build/sft/. work/build/sft/
           if [ -d work/eval_ml ]; then mkdir -p data/eval_ml; cp -a work/eval_ml/. data/eval_ml/; fi
           cp gen/data/sft_v12/*.jsonl data/sft_v12/
@@ -125,7 +135,7 @@ jobs:
       - name: Data record (external sets included), languages, vocabulary and leaks
         if: steps.before.outputs.complete != 'true'
         run: |
-          INIT=$(python -c "import json,os; print('work/checkpoints/hgai11_pretrain' + ('.last' if json.loads(os.environ['C']).get('sft_init') == 'last' else '') + '.pt')")
+          INIT=${INIT_PATH:-$(python -c "import json,os; print('work/checkpoints/hgai11_pretrain' + ('.last' if json.loads(os.environ['C']).get('sft_init') == 'last' else '') + '.pt')")}
           python scripts/sft_data_report.py --sft work/build/sft --merge work/reports/variant_merge.json --leaks work/reports/leak_audit_sft_final.json \
             --checkpoint "$INIT" --steps "${{ fromJSON(inputs.c).variants[inputs.variant].sft_steps || fromJSON(inputs.c).sft_steps }}" --out work/reports/data_report.json
       - name: SFT, first half of the session (same settings for every variant)
@@ -142,7 +152,9 @@ jobs:
           if [ "$(python -c "import json,os; print(json.loads(os.environ['C']).get('sft_init', 'best'))")" = last ]; then
             INIT=work/checkpoints/hgai11_pretrain.last.pt
           fi
-          python - "$INIT" "$(python -c "import json,os; print(json.loads(os.environ['C']).get('require_step', 0))")" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          REQ="$(python -c "import json,os; print(json.loads(os.environ['C']).get('require_step', 0))")"
+          if [ -n "$INIT_PATH" ]; then INIT=$INIT_PATH; REQ=0; fi   # an SFT checkpoint: its own step count
+          python - "$INIT" "$REQ" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, sys, torch
           c = torch.load(sys.argv[1], map_location="cpu", weights_only=False, mmap=True)
           print(json.dumps({"sft_init": sys.argv[1], "step": int(c["step"]), "best_val": c.get("best_val"), "last_val": c.get("last_val")}))
