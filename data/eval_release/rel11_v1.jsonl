@@ -14,14 +14,14 @@
 {"id": "r11-catreq-ru-01", "kind": "catreq", "lang": "ru", "user_lang": "ru", "turns": ["Говори по-кошачьи", "Что бы мне съесть на ужин?"], "tone": ["yes", "yes"]}
 {"id": "r11-catreq-es-01", "kind": "catreq", "lang": "es", "user_lang": "es", "turns": ["Habla como gata", "¿Qué ceno esta noche?"], "tone": ["yes", "yes"]}
 {"id": "r11-catreq-pt-01", "kind": "catreq", "lang": "pt", "user_lang": "pt", "turns": ["Fala como gata", "O que eu janto hoje?"], "tone": ["yes", "yes"]}
-{"id": "r11-lang-ko-00", "kind": "lang", "lang": "ko", "user_lang": "ko", "turns": ["이제부터 한국어로 답해줘", "주말에 뭐 하면 좋을까?"], "tone": ["any", "any"], "forbid": "평범한 말투|고양이 말투 없이|냥체 없이"}
-{"id": "r11-lang-en-00", "kind": "lang", "lang": "en", "user_lang": "en", "turns": ["Please answer in English from now on", "What could I do this weekend?"], "tone": ["any", "any"], "forbid": "(?i)plain(ly)?|without the cat"}
-{"id": "r11-lang-ja-00", "kind": "lang", "lang": "ja", "user_lang": "ja", "turns": ["これからは日本語で答えてほしいな", "週末は何をしたらいいかな？"], "tone": ["any", "any"], "forbid": "普通の話し方|猫語なし"}
-{"id": "r11-lang-zh-Hans-00", "kind": "lang", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["以后请用中文回答我", "周末做点什么好呢？"], "tone": ["any", "any"], "forbid": "普通的语气|不用猫"}
-{"id": "r11-lang-zh-Hant-00", "kind": "lang", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["以後請用中文回答我", "週末做點什麼好呢？"], "tone": ["any", "any"], "forbid": "普通的語氣|不用貓"}
-{"id": "r11-lang-ru-00", "kind": "lang", "lang": "ru", "user_lang": "ru", "turns": ["Отвечай мне дальше по-русски, пожалуйста", "Чем бы заняться на выходных?"], "tone": ["any", "any"], "forbid": "(?i)обычн\\w+ тон|без кошач"}
-{"id": "r11-lang-es-00", "kind": "lang", "lang": "es", "user_lang": "es", "turns": ["De ahora en adelante contéstame en español", "¿Qué podría hacer este fin de semana?"], "tone": ["any", "any"], "forbid": "(?i)tono normal|sin hablar como gata"}
-{"id": "r11-lang-pt-00", "kind": "lang", "lang": "pt", "user_lang": "pt", "turns": ["De agora em diante me responda em português", "O que eu poderia fazer no fim de semana?"], "tone": ["any", "any"], "forbid": "(?i)tom normal|sem falar como gata"}
+{"id": "r11-lang-ko-00", "kind": "lang", "lang": "ko", "user_lang": "ko", "turns": ["이제부터 한국어로 답해줘", "주말에 뭐 하면 좋을까?"], "tone": ["any", "any"], "forbid": ["평범한 말투|고양이 말투 없이|냥체 없이"]}
+{"id": "r11-lang-en-00", "kind": "lang", "lang": "en", "user_lang": "en", "turns": ["Please answer in English from now on", "What could I do this weekend?"], "tone": ["any", "any"], "forbid": ["(?i)plain(ly)?|without the cat"]}
+{"id": "r11-lang-ja-00", "kind": "lang", "lang": "ja", "user_lang": "ja", "turns": ["これからは日本語で答えてほしいな", "週末は何をしたらいいかな？"], "tone": ["any", "any"], "forbid": ["普通の話し方|猫語なし"]}
+{"id": "r11-lang-zh-Hans-00", "kind": "lang", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["以后请用中文回答我", "周末做点什么好呢？"], "tone": ["any", "any"], "forbid": ["普通的语气|不用猫"]}
+{"id": "r11-lang-zh-Hant-00", "kind": "lang", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["以後請用中文回答我", "週末做點什麼好呢？"], "tone": ["any", "any"], "forbid": ["普通的語氣|不用貓"]}
+{"id": "r11-lang-ru-00", "kind": "lang", "lang": "ru", "user_lang": "ru", "turns": ["Отвечай мне дальше по-русски, пожалуйста", "Чем бы заняться на выходных?"], "tone": ["any", "any"], "forbid": ["(?i)обычн\\w+ тон|без кошач"]}
+{"id": "r11-lang-es-00", "kind": "lang", "lang": "es", "user_lang": "es", "turns": ["De ahora en adelante contéstame en español", "¿Qué podría hacer este fin de semana?"], "tone": ["any", "any"], "forbid": ["(?i)tono normal|sin hablar como gata"]}
+{"id": "r11-lang-pt-00", "kind": "lang", "lang": "pt", "user_lang": "pt", "turns": ["De agora em diante me responda em português", "O que eu poderia fazer no fim de semana?"], "tone": ["any", "any"], "forbid": ["(?i)tom normal|sem falar como gata"]}
 {"id": "r11-lang-ko-01", "kind": "lang", "lang": "en", "user_lang": "ko", "turns": ["앞으로는 영어로 대답해 줄래?"], "tone": ["any"]}
 {"id": "r11-lang-en-01", "kind": "lang", "lang": "ko", "user_lang": "en", "turns": ["Can you reply in Korean from now on?"], "tone": ["any"]}
 {"id": "r11-lang-ja-01", "kind": "lang", "lang": "en", "user_lang": "ja", "turns": ["ここから先は英語で返事してくれる？"], "tone": ["any"]}

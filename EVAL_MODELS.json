@@ -1,5 +1,5 @@
 {
-  "purpose": "After REL-11: REL10A (the experimental release) and both REL-11 candidates, on the runtime before the REL-11 Hybrid fixes (rel10rt = c063a44) and on the current runtime (head). Evaluation only; nothing is deployed.",
+  "purpose": "After REL-11: REL10A (the experimental release) and both REL-11 candidates, on the runtime before the REL-11 Hybrid fixes (rel10rt = c063a44) and on the current runtime (head). Evaluation only; nothing is deployed. Judged again from run 52337409124's replies after the rel11 'forbid' fix.",
   "models": {
     "REL10A": {
       "run": 52058567992,
@@ -20,5 +20,6 @@
   "runtimes": {
     "rel10rt": "c063a44",
     "head": "head"
-  }
+  },
+  "replies_run": 52337409124
 }

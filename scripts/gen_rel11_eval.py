@@ -40,6 +40,8 @@ def add(kind, table, tone, need=None, lang=None, **kw):
             r["need"] = need[i] if isinstance(need[0], list) else need
         for k, v in kw.items():
             r[k] = v[i] if isinstance(v, (list, tuple)) and len(v) == 8 else v
+            if k == "forbid" and isinstance(r[k], str):
+                r[k] = [r[k]]   # a list of patterns, like need
         rows.append(r)
 
 

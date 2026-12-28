@@ -29,6 +29,14 @@ class EvalSet(unittest.TestCase):
         for k in {r["kind"] for r in self.rows}:
             self.assertEqual({l for (kk, l) in kinds if kk == k}, set(LANGS), k)
 
+    def test_patterns_are_lists_of_regexes(self):
+        for r in self.rows:
+            for k in ("need", "forbid"):
+                v = r.get(k, [])
+                self.assertIsInstance(v, list, (r["id"], k))
+                for x in v:
+                    re.compile(x)
+
     def test_written_by_the_script(self):
         import runpy
         g = runpy.run_path(str(ROOT / "scripts/gen_rel11_eval.py"))
