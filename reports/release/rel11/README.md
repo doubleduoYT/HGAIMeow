@@ -33,3 +33,15 @@ test_rel11.py (no training turn equal or near-equal to one). Judged by scripts/e
 SFT continues from the REL-10 checkpoints (`sft_init_from`): 6,000 steps, lr 1e-4, the REL-10 mix plus the
 REL-11 sets. REL11A starts from REL10A (the experimental release), REL11B from REL10B. Same parameters,
 tokenizer and languages. Nothing is released or deployed automatically.
+
+## Run 52250445708 (started 2026-12-28)
+
+Real data (sft1 logs, both variants identical): train 128,785 rows; external sampling weight 12.8% (REL-10: 14.9%);
+rel11 set 4,925 rows added (246 to val), eval_overlap 0, 105 calculator rows dropped by `--drop-direct-arith`
+(carries: taught by the worked sets instead). Mix: rel10-tone 0.15, rel10-task 0.09, rel10-identity 0.04,
+rel11-tone 0.05, rel11-identity 0.02, rel11-task 0.02, rel11-arith 0.01. Leak audit 0 for both.
+
+| variant | start | progress | val loss (val now includes the rel11 rows) |
+|---|---|---|---|
+| REL11A | REL10A step 12,000 (val 1.924) | **6,000 / 6,000 done** (sft1, 11:29 UTC) | 2.214 (step 200) → **1.904** |
+| REL11B | REL10B step 20,000 (val 1.775) | 4,151 / 6,000 (sft1) | 2.028 (step 200) → 1.835 |
