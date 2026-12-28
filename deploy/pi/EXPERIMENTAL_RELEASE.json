@@ -11,10 +11,10 @@
     "source_commit": "c063a44efd828e291022bad1d4309fce4e747732"
   },
   "checkpoint": {
-    "step": 26000,
+    "step": 6000,
     "mode": "sft",
     "profile": "pi-ml"
   },
   "authorization_file": "reports/v11/experimental/52250445708-REL11B-owner-authorization.json",
-  "note": "REL-11 REL11B: REL10B (20K SFT) continued 6K SFT steps on the web-chat failure sets, owner-requested experimental release. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
+  "note": "REL-11 REL11B: REL10B (20K SFT) continued 6K SFT steps (the checkpoint's own step count; 26K SFT steps in all) on the web-chat failure sets, owner-requested experimental release. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
 }
