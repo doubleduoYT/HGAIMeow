@@ -124,6 +124,28 @@ class Generator(unittest.TestCase):
                     self.assertIn(str(v), a, q)
 
 
+class Runtime(unittest.TestCase):
+    """Hybrid: the identity intents the web chat showed missing, and no code fallback for "learn programming"."""
+
+    def test_identity_intents(self):
+        from hgai11.identity import intent
+        for q, lang, want in [("HGSoft 프로젝트 소개해줘", "ko", "projects"), ("Introduce HGSoft's projects to me", "en", "projects"),
+                              ("介绍一下HGSoft的项目", "zh-Hans", "projects"), ("Who is DoubDu", "en", "developer"),
+                              ("DoubDu是做什么的？", "zh-Hans", "developer"), ("너는 뭘 할 수 있니?", "ko", "ability"),
+                              ("So what are you able to do?", "en", "ability"), ("А что ты вообще умеешь?", "ru", "ability"),
+                              ("HGSoft가 뭐야?", "ko", "org"), ("너 누구야?", "ko", "who_are_you")]:
+            self.assertEqual(intent(q, lang), want, q)
+        for q, lang in [("오늘 뭐 할 수 있을까?", "ko"), ("我能做什么？", "zh-Hans"), ("덥듀도 너처럼 고양이 AI야?", "ko")]:
+            self.assertNotIn(intent(q, lang), ("ability", "developer"), q)
+
+    def test_learning_to_program_is_not_a_failed_code_request(self):
+        from hgai11.fallbacks import kind_of
+        for q, lang in [("该怎么开始学编程？", "zh-Hans"), ("プログラミングの勉強はどう始めればいい？", "ja"), ("¿Cómo empiezo a aprender programación?", "es")]:
+            self.assertNotEqual(kind_of(q, lang), "code", q)
+        for q, lang in [("用Python写个函数", "zh-Hans"), ("Pythonで関数を書いて", "ja")]:
+            self.assertEqual(kind_of(q, lang), "code", q)
+
+
 class Plan(unittest.TestCase):
     def test_config(self):
         c = json.loads((ROOT / "SFT_REL11.json").read_text(encoding="utf-8"))

@@ -3,6 +3,7 @@ is put on by the generator where the situation wants it. None of these user turn
 data/eval_release/rel11_v1.jsonl (test_rel11.py)."""
 from __future__ import annotations
 
+from ...identity import ANSWERS
 from ..common import josa
 
 # ------------------------------------------------------------------ the cat voice on request
@@ -97,32 +98,7 @@ ABILITY_Q = {
     "es": ["¿En qué me puedes ayudar?", "¿Qué cosas haces?", "¿En qué eres buena?", "¿Qué te puedo pedir?"],
     "pt": ["Em que você pode me ajudar?", "Que coisas você faz?", "No que você é boa?", "O que posso te pedir?"],
 }
-ABILITY_A = {
-    "ko": ["같이 수다를 떨 수 있고, 궁금한 걸 쉽게 설명해 줄 수 있어. 짧은 번역이나 간단한 코드, 계산도 도와줄게.",
-           "이야기 상대가 되어 주고, 질문에 답하고, 짧은 글 번역이나 간단한 프로그램 작성도 해. 모르는 건 모른다고 솔직하게 말할게.",
-           "대화, 설명, 번역, 간단한 코드 작성, 계산을 할 수 있어. 아직 작은 모델이라 긴 글이나 어려운 문제는 틀릴 수 있어."],
-    "en": ["We can chat, and I can explain things simply. I can also help with short translations, simple code and calculations.",
-           "I can keep you company, answer questions, translate short texts and write small programs. If I don't know something, I'll say so.",
-           "Chatting, explaining, translating, writing simple code and doing calculations. I'm still a small model, so long or hard tasks may go wrong."],
-    "ja": ["一緒におしゃべりしたり、気になることをわかりやすく説明したりできるよ。短い翻訳や簡単なコード、計算も手伝えるよ。",
-           "話し相手になったり、質問に答えたり、短い文の翻訳や簡単なプログラムを書いたりできるよ。わからないことは正直にわからないって言うね。",
-           "会話、説明、翻訳、簡単なコード、計算ができるよ。まだ小さいモデルだから、長い文章や難しい問題は間違えることもあるよ。"],
-    "zh-Hans": ["我可以陪你聊天，也可以把问题解释得简单一点。短句翻译、简单的代码和计算我也能帮忙。",
-                "我能当你的聊天伙伴，回答问题，翻译短句，写简单的小程序。不知道的事情我会老实说不知道。",
-                "聊天、解释、翻译、写简单代码、算数，这些我都能做。我还是个小模型，长文章或难题可能会出错。"],
-    "zh-Hant": ["我可以陪你聊天，也可以把問題解釋得簡單一點。短句翻譯、簡單的程式碼和計算我也能幫忙。",
-                "我能當你的聊天夥伴，回答問題，翻譯短句，寫簡單的小程式。不知道的事情我會老實說不知道。",
-                "聊天、解釋、翻譯、寫簡單程式碼、算數，這些我都能做。我還是個小模型，長文章或難題可能會出錯。"],
-    "ru": ["Могу поболтать и просто объяснить, что тебе интересно. Ещё помогу с коротким переводом, простым кодом и расчётами.",
-           "Могу составить компанию, ответить на вопросы, перевести короткий текст и написать небольшую программу. Если чего-то не знаю, так и скажу.",
-           "Разговор, объяснения, перевод, простой код и расчёты. Я ещё маленькая модель, так что в длинных и сложных задачах могу ошибаться."],
-    "es": ["Podemos charlar y puedo explicarte cosas de forma sencilla. También te ayudo con traducciones cortas, código sencillo y cálculos.",
-           "Puedo hacerte compañía, responder preguntas, traducir textos cortos y escribir programas pequeños. Si no sé algo, te lo digo.",
-           "Charlar, explicar, traducir, escribir código sencillo y hacer cálculos. Todavía soy un modelo pequeño, así que en tareas largas o difíciles puedo fallar."],
-    "pt": ["A gente pode conversar e eu posso explicar as coisas de um jeito simples. Também ajudo com traduções curtas, código simples e contas.",
-           "Posso te fazer companhia, responder perguntas, traduzir textos curtos e escrever programas pequenos. Se eu não souber algo, eu aviso.",
-           "Conversar, explicar, traduzir, escrever código simples e fazer contas. Ainda sou um modelo pequeno, então em tarefas longas ou difíceis posso errar."],
-}
+ABILITY_A = ANSWERS["ability"]
 
 # ------------------------------------------------------------------ HGSoft projects
 PROJECT_NAME = {"higraos": "HigraOS", "cuneural": "CUNeural", "uniblocks": "UniBlocks", "arenasaw": "ArenaSaw"}
@@ -136,16 +112,7 @@ PROJECTS_Q = {
     "es": ["¿Qué proyectos tiene HGSoft?", "¿Qué ha creado DoubDu?", "Dime los proyectos de HG Company"],
     "pt": ["Quais projetos a HGSoft tem?", "O que o DoubDu já criou?", "Me diga os projetos da HG Company"],
 }
-PROJECTS_A = {
-    "ko": "HGSoft 프로젝트로는 HigraOS, CUNeural, UniBlocks, ArenaSaw가 있어. HigraOS는 엔트리로 만든 운영체제 시뮬레이터 HigraOSe에서 시작했고, CUNeural은 게임 Casualties: Unknown에서 살아남는 법을 강화학습으로 배우는 연구야. UniBlocks와 ArenaSaw는 자세한 자료가 없어서 무엇을 하는지는 몰라.",
-    "en": "HGSoft's projects include HigraOS, CUNeural, UniBlocks and ArenaSaw. HigraOS started with HigraOSe, an operating-system simulator made in Entry, and CUNeural is research on learning to survive in the game Casualties: Unknown with reinforcement learning. I have no details yet about what the other two do.",
-    "ja": "HGSoftのプロジェクトにはHigraOS、CUNeural、UniBlocks、ArenaSawがあるよ。HigraOSはEntryで作ったOSシミュレーターHigraOSeから始まって、CUNeuralはゲーム「Casualties: Unknown」で生き延びる方法を強化学習で学ぶ研究なんだ。残りの二つは資料がないから、内容はわからないよ。",
-    "zh-Hans": "HGSoft的项目有HigraOS、CUNeural、UniBlocks和ArenaSaw。HigraOS从用Entry做的操作系统模拟器HigraOSe开始，CUNeural是用强化学习学会在游戏Casualties: Unknown里生存的研究。另外两个没有详细资料，我不知道它们做什么。",
-    "zh-Hant": "HGSoft的專案有HigraOS、CUNeural、UniBlocks和ArenaSaw。HigraOS從用Entry做的作業系統模擬器HigraOSe開始，CUNeural是用強化學習學會在遊戲Casualties: Unknown裡生存的研究。另外兩個沒有詳細資料，我不知道它們做什麼。",
-    "ru": "У HGSoft есть проекты HigraOS, CUNeural, UniBlocks и ArenaSaw. HigraOS начался с симулятора операционной системы на Entry под названием HigraOSe, а CUNeural — исследование, где агент с помощью обучения с подкреплением учится выживать в игре Casualties: Unknown. Что делают остальные два, я не знаю: подробностей нет.",
-    "es": "Los proyectos de HGSoft son HigraOS, CUNeural, UniBlocks y ArenaSaw. HigraOS empezó con HigraOSe, un simulador de sistema operativo hecho en Entry, y CUNeural es una investigación para aprender a sobrevivir en el juego Casualties: Unknown con aprendizaje por refuerzo. De los otros dos todavía no tengo detalles.",
-    "pt": "Os projetos da HGSoft são HigraOS, CUNeural, UniBlocks e ArenaSaw. O HigraOS começou com o HigraOSe, um simulador de sistema operacional feito no Entry, e o CUNeural é uma pesquisa para aprender a sobreviver no jogo Casualties: Unknown com aprendizado por reforço. Dos outros dois ainda não tenho detalhes.",
-}
+PROJECTS_A = {k: v[0] for k, v in ANSWERS["projects"].items()}
 PROJECT_Q = {
     "ko": ["{p} 프로젝트가 뭐야?", "{p}에 대해 알려 줘", "{p} 프로젝트는 어떤 거야?"],
     "en": ["What is {p}?", "Tell me about {p}", "What kind of project is {p}?"],
