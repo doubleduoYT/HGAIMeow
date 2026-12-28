@@ -45,6 +45,7 @@ jobs:
           print("artifact=" + str(m["model"]["artifact_id"]))
           print("zip_sha=" + m["model"]["artifact_archive_sha256"])
           print("npz_sha=" + m["model"]["int8_npz_sha256"])
+          print("npz_file=" + m["model"].get("file", "hgai11_int8.npz"))
           PY
       - name: Refuse an existing tag
         run: |
@@ -56,6 +57,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.m.outputs.artifact }}/zip" > candidate.zip
           echo "${{ steps.m.outputs.zip_sha }}  candidate.zip" | sha256sum -c -
           unzip -q candidate.zip -d candidate
+          f="${{ steps.m.outputs.npz_file }}"
+          if [ "$f" != hgai11_int8.npz ]; then cp "candidate/checkpoints/$f" candidate/checkpoints/hgai11_int8.npz; fi
           find candidate -type f -printf '%10s %p\n' | sort -k2
           echo "${{ steps.m.outputs.npz_sha }}  candidate/checkpoints/hgai11_int8.npz" | sha256sum -c -
       - name: Install runtime deps (no PyTorch, like the Pi)

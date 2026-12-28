@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "c9525ab108070d82f4ceeea12c83bcfc704693fb",
+  "run_id": 52058567992,
+  "artifact_id": 18015833234,
+  "artifact_archive_sha256": "2669b32e32bb64cb066f8294902ba38ff0d01dd1a604a91b406df0a6736a9309",
+  "int8_npz_sha256": "51111d92d932d47aaa1567d28c8e7f9f4cf5c899c84f4f15f9f8e2b8e0ee51dc",
+  "file": "hgai11_int8.last.npz",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 100000,
+  "sft_steps": 12000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner asked to put REL10A up on 2026-12-28 as an experimental release. Integrity checks, runtime tests and rollback remain mandatory.",
+  "requirements_before_experimental_install": [
+    "Verify artifact and model SHA256",
+    "Pass runtime regression and ARM kernel tests",
+    "Pass Pi health checks with rollback"
+  ],
+  "failed_checks": [
+    "compare_deployed: not worse than deployed = False (raw plain-tone requests, hybrid ja/ru strict)"
+  ]
+}

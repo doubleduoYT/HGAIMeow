@@ -40,7 +40,7 @@ class Workflow(unittest.TestCase):
         a, b = c["variants"]["RSAEVM"]["merge"], c["variants"]["RSAEVN"]["merge"]
         self.assertEqual(b, a + ["--ko-nyang"])
         self.assertEqual((c["sft_steps"], c["cpu_amp"]), (12000, "off"))
-        self.assertEqual(c["baseline"]["sha256"], json.loads((ROOT / "deploy/pi/EXPERIMENTAL_RELEASE.json").read_text())["model"]["int8_npz_sha256"])
+        self.assertEqual(c["baseline"]["sha256"], json.loads((ROOT / "reports/v11/experimental/50751981313-RSA-owner-authorization.json").read_text())["int8_npz_sha256"])
 
     def test_newest_checkpoint_is_chosen(self):
         """fetch_sft_checkpoint.sh with a stub gh: s10a > s2b > s2a, and an unusable one is skipped."""
