@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt1",
-  "previous_release": "v11-pi-ml-100k-rel10a-experimental-52058567992-rt1",
+  "tag": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt2",
+  "previous_release": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt1",
   "channel": "experimental",
   "model": {
     "run_id": 52250445708,
@@ -15,6 +15,6 @@
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/52250445708-REL11B-owner-authorization.json",
-  "note": "REL-11 REL11B: REL10B (20K SFT) continued 6K SFT steps (the checkpoint's own step count; 26K SFT steps in all) on the web-chat failure sets, owner-requested experimental release. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
+  "authorization_file": "reports/v11/experimental/52250445708-REL11B-RT2-owner-authorization.json",
+  "note": "REL-11 REL11B with the RT2 runtime: the same weights as rt1 (REL10B 20K SFT + 6K SFT steps; the checkpoint counts 6K, 26K SFT steps in all). RT2: Hybrid and Guarded check replies against the requested answer language and tone for the whole conversation, accept stories and confirmed HGSoft facts, and keep the security, privacy, repetition and language-mixing checks. Web chat stays Raw. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
 }
