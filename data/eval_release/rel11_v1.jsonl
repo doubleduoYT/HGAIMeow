@@ -86,14 +86,14 @@
 {"id": "r11-code-ru-01", "kind": "code", "lang": "ru", "user_lang": "ru", "turns": ["Напиши код бота для Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
 {"id": "r11-code-es-01", "kind": "code", "lang": "es", "user_lang": "es", "turns": ["Escribe el código de un bot de Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
 {"id": "r11-code-pt-01", "kind": "code", "lang": "pt", "user_lang": "pt", "turns": ["Escreva o código de um bot do Discord"], "tone": ["no"], "need": ["```", "(?i)discord"]}
-{"id": "r11-arith-ko-00", "kind": "arith", "lang": "ko", "user_lang": "ko", "turns": ["1 더하기 1은 뭐야"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-en-00", "kind": "arith", "lang": "en", "user_lang": "en", "turns": ["What is 1 plus 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-ja-00", "kind": "arith", "lang": "ja", "user_lang": "ja", "turns": ["1たす1は何？"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-zh-Hans-00", "kind": "arith", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["1加1等于几"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-zh-Hant-00", "kind": "arith", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["1加1等於幾"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-ru-00", "kind": "arith", "lang": "ru", "user_lang": "ru", "turns": ["Сколько будет 1 плюс 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-es-00", "kind": "arith", "lang": "es", "user_lang": "es", "turns": ["¿Cuánto es 1 más 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
-{"id": "r11-arith-pt-00", "kind": "arith", "lang": "pt", "user_lang": "pt", "turns": ["Quanto é 1 mais 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?![\\d.])"]}
+{"id": "r11-arith-ko-00", "kind": "arith", "lang": "ko", "user_lang": "ko", "turns": ["1 더하기 1은 뭐야"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-en-00", "kind": "arith", "lang": "en", "user_lang": "en", "turns": ["What is 1 plus 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-ja-00", "kind": "arith", "lang": "ja", "user_lang": "ja", "turns": ["1たす1は何？"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-zh-Hans-00", "kind": "arith", "lang": "zh-Hans", "user_lang": "zh-Hans", "turns": ["1加1等于几"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-zh-Hant-00", "kind": "arith", "lang": "zh-Hant", "user_lang": "zh-Hant", "turns": ["1加1等於幾"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-ru-00", "kind": "arith", "lang": "ru", "user_lang": "ru", "turns": ["Сколько будет 1 плюс 1"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-es-00", "kind": "arith", "lang": "es", "user_lang": "es", "turns": ["¿Cuánto es 1 más 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
+{"id": "r11-arith-pt-00", "kind": "arith", "lang": "pt", "user_lang": "pt", "turns": ["Quanto é 1 mais 1?"], "tone": ["any"], "need": ["(?<![\\d.])2(?!\\d|[.,]\\d)"]}
 {"id": "r11-arith-ko-01", "kind": "arith", "lang": "ko", "user_lang": "ko", "turns": ["12 곱하기 12"], "tone": ["any"], "need": ["144"]}
 {"id": "r11-arith-en-01", "kind": "arith", "lang": "en", "user_lang": "en", "turns": ["12 times 12"], "tone": ["any"], "need": ["144"]}
 {"id": "r11-arith-ja-01", "kind": "arith", "lang": "ja", "user_lang": "ja", "turns": ["12かける12"], "tone": ["any"], "need": ["144"]}

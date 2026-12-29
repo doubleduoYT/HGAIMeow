@@ -138,11 +138,11 @@ jobs:
           INIT=${INIT_PATH:-$(python -c "import json,os; print('work/checkpoints/hgai11_pretrain' + ('.last' if json.loads(os.environ['C']).get('sft_init') == 'last' else '') + '.pt')")}
           python scripts/sft_data_report.py --sft work/build/sft --merge work/reports/variant_merge.json --leaks work/reports/leak_audit_sft_final.json \
             --checkpoint "$INIT" --steps "${{ fromJSON(inputs.c).variants[inputs.variant].sft_steps || fromJSON(inputs.c).sft_steps }}" --out work/reports/data_report.json
-      - name: SFT, first half of the session (same settings for every variant)
+      - name: SFT, first half of the session (shared settings; a variant may set its own sft_steps and sft_lr)
         if: steps.before.outputs.complete != 'true'
         env:
           STEPS: ${{ fromJSON(inputs.c).variants[inputs.variant].sft_steps || fromJSON(inputs.c).sft_steps }}
-          LR: ${{ fromJSON(inputs.c).sft_lr }}
+          LR: ${{ fromJSON(inputs.c).variants[inputs.variant].sft_lr || fromJSON(inputs.c).sft_lr }}
           EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
           CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
           INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}
@@ -205,7 +205,7 @@ jobs:
         id: half2
         env:
           STEPS: ${{ fromJSON(inputs.c).variants[inputs.variant].sft_steps || fromJSON(inputs.c).sft_steps }}
-          LR: ${{ fromJSON(inputs.c).sft_lr }}
+          LR: ${{ fromJSON(inputs.c).variants[inputs.variant].sft_lr || fromJSON(inputs.c).sft_lr }}
           EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
           CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
           INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}

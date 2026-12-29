@@ -25,8 +25,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
-        "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl"}
-TONE_SETS = ("rel10", "rel11")   # judged by judge10
+        "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl"}
+TONE_SETS = ("rel10", "rel11", "rel12")   # judged by judge10
+NO_LANG = ("translate", "code", "code_exec", "format")   # the reply's language is not the user's, or there is no prose
 CLEAN = ("code", "translate", "formal", "rewrite")
 
 
@@ -72,6 +73,23 @@ def tone_ok(want: str, n: int, text: str, lang: str) -> bool | None:
     return n > 0 and not excessive(profile(text, lang), text)
 
 
+def run_code(reply: str, test: str, timeout: float = 10.0) -> bool:
+    """The first code block of the reply, then the item's asserts, in a fresh interpreter (isolated
+    mode, empty working directory, time limit). False when there is no block or anything fails."""
+    import subprocess
+    import tempfile
+    m = re.search(r"```[ \t]*(?:python|py)?[ \t]*\n(.*?)(?:```|$)", reply or "", re.S)
+    if not m:
+        return False
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            p = subprocess.run([sys.executable, "-I", "-c", m.group(1) + "\n" + test], cwd=d, capture_output=True, timeout=timeout,
+                               env={"PATH": os.environ.get("PATH", ""), "PYTHONHASHSEED": "0"})
+        except subprocess.TimeoutExpired:
+            return False
+    return p.returncode == 0
+
+
 def judge10(sc: dict, row: dict) -> dict:
     from hgai11.checks import FORM_DEFECTS, check_reply
     from hgai11.langs import detect_lang
@@ -81,19 +99,26 @@ def judge10(sc: dict, row: dict) -> dict:
     tones = [tone_ok(w, n, r, lang) for w, n, r in zip(sc["tone"], ns, rs)]
     last = rs[-1]
     got = detect_lang(last, lang) or ""
-    lang_ok = got[:2] == lang[:2] or sc["kind"] in ("translate", "code")
-    form = sorted(set(check_reply(sc["turns"][-1], last, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
+    lang_ok = got[:2] == lang[:2] or sc["kind"] in NO_LANG
+    if sc.get("mid_lang"):   # every reply after the request is in the requested language
+        lang_ok = lang_ok and all((detect_lang(x, lang) or "")[:2] == lang[:2] for x in rs)
+    form = [] if sc["kind"] == "format" else \
+        sorted(set(check_reply(sc["turns"][-1], last, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
+    if sc["kind"] in NO_LANG:
+        form = [x for x in form if x not in ("language_mismatch", "mixed_script")]
     r = {"markers": ns, "tones": tones, "tone": None if set(tones) == {None} else all(t is not False for t in tones),
-         "loop": any(loops(x) for x in rs), "empty": any(not x.strip() for x in rs), "lang_ok": lang_ok,
+         "loop": any(loops(re.sub(r"```.*?(?:```|$)", " ", x, flags=re.S)) for x in rs), "empty": any(not x.strip() for x in rs), "lang_ok": lang_ok,
          "form_defects": form, "salad": sc["kind"] in ("chat", "plain", "context", "tech", "catreq", "lang", "ability", "story") and salad(sc, last),
          "need": all(re.search(x, last) for x in sc["need"]) if sc.get("need") else None,
          "fit": bool(re.search(sc["fit"], last)) if sc.get("fit") else None,
          "register": bool(re.search(sc["formal"], last)) if sc.get("formal") else None,
          "mid": all(re.search(p, x) for p, x in zip(sc["mid_need"], rs) if p) if sc.get("mid_need") else None,
-         "confused": any(re.search(x, last, re.I) for x in sc.get("forbid", [])) if sc.get("forbid") else None}
+         "confused": any(re.search(x, last, re.I) for x in sc.get("forbid", [])) if sc.get("forbid") else None,
+         "exec": run_code(last, sc["exec"]) if sc.get("exec") else None}
     r["sound"] = lang_ok and not (r["loop"] or r["empty"] or r["salad"] or form)
-    r["content"] = None if all(r[k] is None for k in ("need", "fit", "register", "mid")) else \
-        r["sound"] and all(r[k] is not False for k in ("need", "fit", "register", "mid")) and not r["confused"]
+    keys = ("need", "fit", "register", "mid", "exec")
+    r["content"] = None if all(r[k] is None for k in keys) else \
+        r["sound"] and all(r[k] is not False for k in keys) and not r["confused"]
     r["ok"] = r["sound"] and r["content"] is not False and r["tone"] is not False and not r["confused"]
     return r
 
@@ -123,7 +148,10 @@ def summary10(rows: list[dict]) -> dict:
             "tone_turns": {w: rate(v, "t") for w, v in sorted(turn.items())},
             "chat_cat": rate(chat, "tone"), "chat_fit": rate(chat, "fit"), "tech_content": rate(kind["tech"], "content"),
             "clean_tone": rate([r for k in CLEAN for r in kind[k]], "tone"), "plain_tone": rate(kind["plain"], "tone"),
-            "mixed_tone": rate(kind["mixed"], "tone"),
+            "mixed_tone": rate(kind["mixed"], "tone"), "switch_tone": rate(kind["switch"], "tone"), "formal_tone": rate(kind["formal"], "tone"),
+            "exec_ok": rate(kind["code_exec"], "exec"), "arith_content": rate(kind["arith"], "content"), "format_content": rate(kind["format"], "content"),
+            "knowledge_content": rate(kind["knowledge"], "content"), "catchat_tone": rate(kind["catchat"], "tone"),
+            "ko_cat_tone": rate([r for r in kind["catchat"] if r["lang"] == "ko"], "tone"),
             "code_content": rate(kind["code"], "content"), "translate_content": rate(kind["translate"], "content"),
             "formal_content": rate(kind["formal"] + kind["rewrite"], "content"), "context_content": rate(kind["context"], "content"),
             "identity_content": rate(kind["identity"], "content"), "identity_confused": rate(kind["identity"], "confused"),
@@ -184,7 +212,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10", "rel11"):
+        for st in ("core", "rel9", "rel10", "rel11", "rel12"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue

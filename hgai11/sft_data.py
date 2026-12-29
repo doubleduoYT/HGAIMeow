@@ -385,8 +385,13 @@ REL10_MIX = {"rel10-tone": 0.18, "rel10-task": 0.10, "rel10-identity": 0.04,
 # REL-11 (reports/release/rel11): the requests the web chat got wrong after REL-10.
 REL11_MIX = REL10_MIX | {"rel10-tone": 0.15, "rel10-task": 0.09,
                          "rel11-tone": 0.05, "rel11-identity": 0.02, "rel11-task": 0.02, "rel11-arith": 0.01}
-MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX}
-for _k in ADDED_MIX | REL11_MIX:
+# REL-12 (reports/release/rel12): the new sets get 0.16 of the batches; the REL-10 / REL-11 sets stay (what
+# REL11B learned), a little smaller; the base families keep ~0.30 (REL-11: 0.35) against forgetting.
+REL12_MIX = REL11_MIX | {"rel10-tone": 0.12, "rel10-task": 0.07, "rel10-identity": 0.03, "rel11-tone": 0.04,
+                         "v12-persona": 0.04, "rel-release": 0.03, "v12-inputs": 0.03, "hgai-grow": 0.02,
+                         "rel12-tone": 0.06, "rel12-task": 0.025, "rel12-identity": 0.025, "rel12-code": 0.025, "rel12-arith": 0.025}
+MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX}
+for _k in ADDED_MIX | REL12_MIX:
     FAMILY[_k] = _k
 
 
@@ -396,7 +401,7 @@ def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel
     present = {family_of(e["source"]) for e in train}
     shares = MIX_PRESETS[preset]
     extra = {k: v for k, v in shares.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL11_MIX}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL12_MIX}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)

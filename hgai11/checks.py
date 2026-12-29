@@ -201,6 +201,11 @@ def _prose(text: str) -> str:
     return _CODE_BLOCK.sub(" ", text or "")
 
 
+# Common Latin-script prefixes: two different words often start with them ("conviene confirmar").
+_LATIN_PREFIXES = frozenset("con com col cor pre pro des dis res rep ret rec int ent tra per sub sup exp ext inf ins par man mar com "
+                            "imp inc ind est esp mon sen ser par".split())
+
+
 def repetition_reasons(text: str) -> list[str]:
     out = []
     for block in _CODE_BLOCK.findall(text or ""):
@@ -236,7 +241,7 @@ def repetition_reasons(text: str) -> list[str]:
         # Outside Korean a shared three-letter prefix is often two ordinary words ("o que quer",
         # "lo que quiere") or a year range ("1965 1967"), so there the pair must be two content
         # words of four letters or more.
-        if (len(a) >= 3 and len(b) >= 2 and a != b and (a[:-1] == b[:-1] or a[:3] == b[:3])
+        if (len(a) >= 3 and len(b) >= 2 and a != b and (a[:-1] == b[:-1] or (a[:3] == b[:3] and (_HANGUL.search(a) or a[:3].lower() not in _LATIN_PREFIXES)))
                 and (_HANGUL.search(a) or _HANGUL.search(b)
                      or (min(len(a), len(b)) >= 4 and not (a.isdigit() and b.isdigit())
                          and a.lower() not in _STOPWORDS and b.lower() not in _STOPWORDS))):
@@ -407,8 +412,17 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
         if not text or len(text) < 2 or len(text) > 700:
             return ["bad_length"]
         from .langs import detect_lang
-        d = detect_lang(text)
-        if d is None or lang_check(text, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
+        from .requests import known_names
+        # Latin project and company names ("HGSoft的项目有HigraOS、CUNeural…") are not another language.
+        names = [n for n in known_names() if len(n) >= 4]
+        bare = re.sub(r"(?i)(?<![A-Za-z])(?:" + "|".join(map(re.escape, sorted(names, key=len, reverse=True))) + r")(?![A-Za-z])", " ", text) \
+            if names else text
+        if len(re.findall(r"[^\W\d_]", bare)) >= 2:
+            text_l = bare
+        else:
+            text_l = text
+        d = detect_lang(text_l)
+        if d is None or lang_check(text_l, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
             return ["language_mismatch"]
         # Scripts of the question are allowed in the reply only when the reply is in the question's language.
         qd = detect_lang(q) or ml

@@ -119,7 +119,7 @@ def hard_arith(a: str, op: str, b: str) -> bool:
 # that boundary is what they teach.
 VOICE_CATEGORIES = frozenset({"daily", "conversation", "multiturn", "knowledge", "identity",
                               "uncertainty", "emotion", "instruction", "context"})
-HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "v12-persona")
+HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "rel12-", "v12-persona")
 # Answers scored on their form: an exact value, a list, a translation, code output, a
 # calculation. "수박, 키위, 복숭아냥." is a wrong list, so these are never restyled.
 FORMAT_CHECKED = frozenset({"exact", "list", "code_exec", "translation", "arith", "arith_first"})
@@ -208,7 +208,7 @@ def main(argv=None):
                     help="냥체 on every eligible Korean reply of every set")
     ap.add_argument("--tone-policy", action="store_true",
                     help="REL-10: the tone of every reply follows its situation (hgai11/gen/tone_policy.py); replaces --cat-voice and --ko-nyang")
-    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
+    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
     ap.add_argument("--legacy-mix", action="store_true",
                     help="reproduce runs before 2026-12-26: added sets share the legacy weight")
     ap.add_argument("--val-frac", type=float, default=0.05)

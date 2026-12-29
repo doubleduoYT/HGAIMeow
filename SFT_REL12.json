@@ -1,0 +1,102 @@
+{
+  "purpose": "REL-12. Starts from REL11B (the REL11B RT experimental release's weights) and keeps its gains (language requests, stories, projects, the cat voice on request) while bringing back what REL10A (plain tone on request, the Korean cat voice in everyday talk, zh-Hans, Japanese) and REL11A (what can you do) did better: the REL-12 sets (hgai11/gen/rel12) on top of the REL-11 mix (preset rel12). Two variants differ only in the learning rate. Cumulative SFT steps: REL11B = 26,000 (REL10B 20,000 + 6,000); REL12 = 32,000; the checkpoints' own step counter counts the 6,000 of this round. Research only: nothing is released, approved or deployed automatically. See reports/release/rel12/README.md.",
+  "pretrain_run": 50320693420,
+  "pretrain_artifact": "auto-pretrain-1",
+  "data_run": 49777148926,
+  "sft_data_run": 50010274852,
+  "sft_steps": 6000,
+  "sft_lr": 0.0001,
+  "sft_eval_batches": 32,
+  "variants": {
+    "REL12A": {
+      "note": "REL11B (26,000 cumulative SFT steps) + 6,000 steps at 1e-4 (the REL-11 rate) on the REL-12 mix: 32,000 cumulative",
+      "merge": [
+        "--add",
+        "data/sft_v12/persona_20261216.jsonl",
+        "--add",
+        "data/sft_v12/halluc_20261218.jsonl",
+        "--add",
+        "data/sft_rel/release_20261221.jsonl",
+        "--add",
+        "data/sft_v12/inputs_20261218.jsonl:15000",
+        "--add",
+        "data/sft_v12/state_20261218.jsonl:6000",
+        "--add",
+        "data/sft_rel/arith_steps_20261221.jsonl",
+        "--add",
+        "data/sft_rel/emotion_20261221.jsonl:500",
+        "--add",
+        "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--add",
+        "data/sft_v12/rel10_20261227.jsonl",
+        "--add",
+        "data/sft_v12/rel11_20261228.jsonl",
+        "--add",
+        "data/sft_v12/rel12_20261229.jsonl",
+        "--math-share",
+        "0.15",
+        "--drop-foreign-identity",
+        "--drop-direct-arith",
+        "--tone-policy",
+        "--mix-preset",
+        "rel12"
+      ],
+      "sft_init_from": {
+        "run": 52250445708,
+        "artifact": "ablation-REL11B-unapproved",
+        "file": "hgai11_sft.last.pt"
+      },
+      "sft_lr": 0.0001
+    },
+    "REL12B": {
+      "note": "the same data and steps at 5e-5: smaller updates against forgetting what REL11B learned",
+      "merge": [
+        "--add",
+        "data/sft_v12/persona_20261216.jsonl",
+        "--add",
+        "data/sft_v12/halluc_20261218.jsonl",
+        "--add",
+        "data/sft_rel/release_20261221.jsonl",
+        "--add",
+        "data/sft_v12/inputs_20261218.jsonl:15000",
+        "--add",
+        "data/sft_v12/state_20261218.jsonl:6000",
+        "--add",
+        "data/sft_rel/arith_steps_20261221.jsonl",
+        "--add",
+        "data/sft_rel/emotion_20261221.jsonl:500",
+        "--add",
+        "data/sft_rel/persona_multi_20261223.jsonl:400",
+        "--add",
+        "data/sft_v12/rel10_20261227.jsonl",
+        "--add",
+        "data/sft_v12/rel11_20261228.jsonl",
+        "--add",
+        "data/sft_v12/rel12_20261229.jsonl",
+        "--math-share",
+        "0.15",
+        "--drop-foreign-identity",
+        "--drop-direct-arith",
+        "--tone-policy",
+        "--mix-preset",
+        "rel12"
+      ],
+      "sft_init_from": {
+        "run": 52250445708,
+        "artifact": "ablation-REL11B-unapproved",
+        "file": "hgai11_sft.last.pt"
+      },
+      "sft_lr": 5e-05
+    }
+  },
+  "sft_init": "last",
+  "require_step": 100000,
+  "cpu_amp": "off",
+  "baseline": {
+    "name": "rel11b",
+    "label": "REL11B experimental release",
+    "run": 52250445708,
+    "artifact": "ablation-REL11B-unapproved",
+    "sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862"
+  }
+}
