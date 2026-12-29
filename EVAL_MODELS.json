@@ -1,11 +1,11 @@
 {
-  "purpose": "RT2 validation on the final RT2 runtime and the REL-12 baseline: the same REL11B weights on the RT1 runtime (ee22bd8, the released rt1) and on head (RT2), Raw / Guarded / Hybrid, all sets including the new rel12 set. Evaluation only.",
+  "purpose": "REL-12 results: REL10A, REL11A, REL11B (the experimental release's weights), REL12A and REL12B (run 52474148790; best and last are the same step-6,000 file) on the RT2 runtime (head) and on RT1 (ee22bd8), Raw / Guarded / Hybrid, sets core, rel9, rel10, rel11 and rel12. Model effect: the same runtime across models; runtime effect: the same model across rt1 and rt2. Evaluation only; nothing is deployed.",
   "models": {
-    "REL11B": {
-      "run": 52250445708,
-      "artifact": "ablation-REL11B-unapproved",
-      "file": "hgai11_int8.last.npz"
-    }
+    "REL10A": {"run": 52058567992, "artifact": "ablation-REL10A-unapproved", "file": "hgai11_int8.last.npz"},
+    "REL11A": {"run": 52250445708, "artifact": "ablation-REL11A-unapproved", "file": "hgai11_int8.last.npz"},
+    "REL11B": {"run": 52250445708, "artifact": "ablation-REL11B-unapproved", "file": "hgai11_int8.last.npz"},
+    "REL12A": {"run": 52474148790, "artifact": "ablation-REL12A-unapproved", "file": "hgai11_int8.last.npz"},
+    "REL12B": {"run": 52474148790, "artifact": "ablation-REL12B-unapproved", "file": "hgai11_int8.last.npz"}
   },
   "runtimes": {
     "rt1": "ee22bd8",
