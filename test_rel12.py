@@ -147,7 +147,12 @@ class Leaks(unittest.TestCase):
 class TrainingSet(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.rows = [json.loads(x) for x in DATA.open(encoding="utf-8")]
+        # The set is generated in the training run (like rel10/rel11); without the file, build it here.
+        if DATA.exists():
+            cls.rows = [json.loads(x) for x in DATA.open(encoding="utf-8")]
+        else:
+            from hgai11.gen.rel12 import build
+            cls.rows, _ = build()
 
     def test_code_bank_runs(self):
         from hgai11.gen.rel12 import code_ok, held_out
@@ -221,15 +226,32 @@ class TrainingSet(unittest.TestCase):
         mix = MIX_PRESETS["rel12"]
         self.assertTrue(all(k in FAMILY for k in mix))
         self.assertLess(sum(mix.values()), 0.75)   # the base families keep a quarter or more of the batches
+        if not all(p.exists() for p in TRAIN[:2]):
+            return   # the REL-10 / REL-11 sets are generated in the training run
         old = {json.dumps(json.loads(x)["messages"], ensure_ascii=False) for p in TRAIN[:2] for x in p.open(encoding="utf-8")}
         self.assertFalse(old & {json.dumps(r["messages"], ensure_ascii=False) for r in self.rows})
 
     def test_file_matches_generator(self):
+        if not (DATA.exists() and all(p.exists() for p in TRAIN[:2])):
+            self.skipTest("generated sets not present (the training run builds them)")
         from hgai11.gen.rel12 import build
         rows, _ = build()
         self.assertEqual(len(rows), len(self.rows))
         self.assertEqual(rows[:50], self.rows[:50])
         self.assertEqual(rows[-50:], self.rows[-50:])
+
+
+class Plan(unittest.TestCase):
+    def test_config(self):
+        c = json.loads((ROOT / "SFT_REL12.json").read_text(encoding="utf-8"))
+        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text(encoding="utf-8")))
+        a, b = c["variants"]["REL12A"], c["variants"]["REL12B"]
+        self.assertEqual(a["merge"], b["merge"])               # only the learning rate differs
+        self.assertEqual(a["sft_init_from"], b["sft_init_from"])
+        self.assertEqual((a["sft_lr"], b["sft_lr"]), (1e-4, 5e-5))
+        self.assertEqual(a["sft_init_from"]["run"], 52250445708)
+        self.assertIn("data/sft_v12/rel12_20261229.jsonl", a["merge"])
+        self.assertEqual(a["merge"][a["merge"].index("--mix-preset") + 1], "rel12")
 
 
 if __name__ == "__main__":

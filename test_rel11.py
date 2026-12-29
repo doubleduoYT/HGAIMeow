@@ -157,8 +157,7 @@ class Runtime(unittest.TestCase):
 class Plan(unittest.TestCase):
     def test_config(self):
         c = json.loads((ROOT / "SFT_REL11.json").read_text(encoding="utf-8"))
-        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text(encoding="utf-8")))
-        self.assertEqual(set(c["variants"]), {"REL11A", "REL11B"})
+        self.assertEqual(set(c["variants"]), {"REL11A", "REL11B"})   # SFT_REL_NEXT.json has moved on to REL-12
         a, b = c["variants"]["REL11A"], c["variants"]["REL11B"]
         self.assertEqual(a["merge"], b["merge"])      # only the starting checkpoint differs
         self.assertIn("data/sft_v12/rel11_20261228.jsonl", a["merge"])

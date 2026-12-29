@@ -35,7 +35,7 @@ approved or deployed automatically; the results are read before any decision.
 
 ## Data (hgai11/gen/rel12, data/sft_v12/rel12_20261229.jsonl)
 
-10,199 dialogues, sha256 `77e7de41…c007de` (locally generated; the training run regenerates it and records the hash
+10,199 dialogues, sha256 `77e7de41…c007de` (generated locally; like the REL-10 and REL-11 sets it is not committed: the training run regenerates it and records the hash
 in `work/reports/sha256.txt`).
 
 | source | rows | what |

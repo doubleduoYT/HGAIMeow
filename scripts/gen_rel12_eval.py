@@ -289,7 +289,7 @@ for lg, (t, g, need) in CTX.items():
 
 # ---------------------------------------------------------------- general knowledge
 KNOW = {
-    "ko": ("프랑스의 수도는 어디야?", "프랑스의 수도는 파리야.", "파리"),
+    "ko": ("프랑스 수도가 어딘지 알려 줄래?", "프랑스의 수도는 파리야.", "파리"),
     "en": ("Which planet is closest to the sun?", "Mercury is the closest planet to the sun.", "(?i)mercury"),
     "ja": ("一年は何日ある？", "一年はふつう365日だよ。うるう年は366日。", "365"),
     "zh-Hans": ("水在多少度结冰？", "在一个标准大气压下，水在0摄氏度结冰。", "0|零"),
