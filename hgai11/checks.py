@@ -193,8 +193,22 @@ def _two_names(a: str, b: str) -> bool:
     return bool(x and y and x.group(1) != y.group(1))
 
 
+_CODE_BLOCK = re.compile(r"```.*?(?:```|$)", re.S)
+
+
+def _prose(text: str) -> str:
+    """The text without code blocks (code repeats names and keywords by nature)."""
+    return _CODE_BLOCK.sub(" ", text or "")
+
+
 def repetition_reasons(text: str) -> list[str]:
     out = []
+    for block in _CODE_BLOCK.findall(text or ""):
+        lines = [ln.strip() for ln in block.splitlines()[1:] if len(ln.strip()) >= 6 and ln.strip() != "```"]
+        if lines and max(lines.count(x) for x in lines) >= 4:
+            out.append("repeated_code")   # the same line four times: a loop in the generation
+            break
+    text = _prose(text)
     if _dominant_unit(text):
         out.append("repeated_word")
     sents = [_norm(s) for s in _SENT_SPLIT.split(text) if len(_norm(s)) >= 4]
@@ -260,15 +274,18 @@ def relevance_reasons(q: str, text: str, cards: list[str], history_text: str, ki
     sentences = [x for x in _SENT_SPLIT.split(text) if _norm(x)]
     only_abstain = bool(sentences) and all(ABSTAIN.search(x) or re.search(r"공식|출처|확인|자료|official|source", x, re.I)
                                            for x in sentences)
-    if info and kind == "free" and not only_abstain:
+    if info and kind == "free" and not only_abstain and "```" not in text:
         out.append("ungrounded_info")  # needs a reference card; v10 handles it
     ctx_i = qi | hist_i
     if "sad" in ai and not ({"sad", "sleep"} & ctx_i):
         out.append("unrelated_comfort")
+    # A reply to something the user shares ("다이어리를 잃어버렸어") may bring in a related topic of its
+    # own; only an information question must get an answer about what it asked.
+    computed = _computed(q, text)
     if (ai & STRONG) - ctx_i - {"sad"} and not (ai & ctx_i):
         out.append("unrelated_topic")
     if qi and not (qi & ai):
-        extra = ai - qi - {"greet", "thanks", "identity"}
+        extra = ai - qi - {"greet", "thanks", "identity"} - ({"happy"} if "thanks" in qi else set())
         if extra:
             out.append("intent_mismatch")
     if q.rstrip().endswith("?") and len(_norm(text)) <= 4 and not (qi & ai):
@@ -281,19 +298,52 @@ def relevance_reasons(q: str, text: str, cards: list[str], history_text: str, ki
         content = (q_ko | q_en)
         hangul = "".join(re.findall(r"[가-힣]+", text))
         shared = {st for st in q_ko if st in hangul} | (q_en & a_en) | (a_ko & ctx_ko & q_ko)
-        if len(content) >= 2 and not shared and not (qi & ai) and len(_norm(text)) > 6:
+        if info and not computed and len(content) >= 2 and not shared and not (qi & ai) and len(_norm(text)) > 6:
             out.append("off_topic")
         # Echo: the reply only repeats the user's words ("고양이이다냥 오늘은 고양이다냥").
-        if a_ko and a_ko <= q_ko | {"오늘"} and not (ai - {"greet"}) and len(_norm(text)) > 3 \
+        if not computed and a_ko and a_ko <= q_ko | {"오늘"} and not (ai - {"greet"}) and len(_norm(text)) > 3 \
                 and not re.search(r"좋다|좋아|그렇|맞아|알겠|축하|고마", text):
             out.append("echo")
     return out
 
 
+_LATIN_SENT_START = re.compile(r"(?:^|[.!?¡¿…:;*~\n)\]»”\"^=<>]\s*|[-–—]\s+)$")
+
+
+def _names_in(text: str, casual_numbers: bool) -> set[str]:
+    """salient() for a reply. In text written in a Latin-script language every word is Latin, so
+    there only a name-shaped token counts: capitalised inside a sentence, an acronym, or a word
+    with digits; plus numbers. Code blocks and cat sounds are not claims."""
+    prose = _prose(text)
+    letters = re.findall(r"[^\W\d_]", prose)
+    latin = sum(c.isascii() or c in "áéíóúâêôãõçñüàèìòùÁÉÍÓÚÑÇ" for c in letters)
+    if not letters or latin / len(letters) < 0.6:
+        return salient(prose, casual_numbers)
+    out = set()
+    for m in _SALIENT.finditer(EMOTICON.sub(" ", prose)):
+        tok = m.group(0).strip(".:!-'")
+        low = tok.lower()
+        from .langs import CODE_WORDS
+        if not tok or low in ALLOWED_NAMES or low in CAT_SOUND_WORDS or low in CODE_WORDS or low in ("discord", "fizzbuzz") or re.fullmatch(r"(?i)(?:m+r+[rp]*|p+r+r*|n+y+a+|h+i+s+s*)", tok):
+            continue
+        if re.fullmatch(r"\d+(?:\.\d+)?", tok):
+            if casual_numbers and float(tok) < 100 and not re.match(r"\s*(?:%|km|kg|years?|años|anos|лет|dollars?|euros?)", prose[m.end():]):
+                continue
+            out.add(low)
+            continue
+        start = _LATIN_SENT_START.search(prose[:m.start()]) is not None
+        if re.search(r"\d", tok) or (len(tok) >= 2 and tok.isupper()) or (tok[0].isupper() and not start) or re.search(r"[a-z][A-Z]", tok):
+            out.add(low)
+    return out - {""}
+
+
 def claim_reasons(text: str, q: str, cards: list[str], history_text: str) -> list[str]:
-    """Names and numbers must come from the question, the cards or the conversation."""
+    """Names and numbers must come from the question, the cards or the conversation. A number the
+    user asked to compute ("5 times 6" -> 30) is the answer, not a claim."""
     card_text = " ".join(cards)
-    invented = salient(text, casual_numbers=not cards) - salient(card_text) - salient(q) - salient(history_text)
+    invented = _names_in(text, casual_numbers=not cards) - salient(card_text) - salient(q) - salient(history_text)
+    if _ARITH_ASK.search(q):
+        invented = {t for t in invented if not re.fullmatch(r"-?\d+(?:\.\d+)?", t)}
     return ["invented_names_or_numbers"] if invented else []
 
 
@@ -339,9 +389,17 @@ def _foreign_script(text: str, q: str, lang: str) -> bool:
 
 def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     """The reply must be in the answer language: `lang` when the caller decided it
-    (engine: query_lang with the previous turn), else the language of `q`."""
-    from .langs import is_translation_request, route_lang
-    if lang is not None and is_translation_request(q):
+    (engine: query_lang with the previous turn, or the language the user asked for), else the
+    language of `q`. Code blocks are not prose: only the words around them are checked."""
+    if "```" in (text or ""):
+        prose = _prose(text).strip()
+        if len(re.findall(r"[^\W\d_]", prose)) < 2:
+            return [] if text.strip() else ["bad_length"]
+        text = prose
+    from .langs import is_translation_request, route_lang, detect_lang
+    from .requests import language_request
+    switched = lang is not None and language_request(q) == lang
+    if lang is not None and is_translation_request(q) and not switched:
         return ["bad_length"] if not text or len(text) < 1 or len(text) > 700 else []
     ml = route_lang(q) if lang is None else (None if lang in ("ko", "en") else lang)
     if ml is not None:  # ja / zh / ru / es / pt: the reply must be in the same language
@@ -352,7 +410,9 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
         d = detect_lang(text)
         if d is None or lang_check(text, ml, min_share=0.5) or (d != ml and not (d.startswith("zh") and ml.startswith("zh"))):
             return ["language_mismatch"]
-        if _foreign_script(text, q, ml):
+        # Scripts of the question are allowed in the reply only when the reply is in the question's language.
+        qd = detect_lang(q) or ml
+        if _foreign_script(text, q if qd[:2] == ml[:2] else "", ml):
             return ["mixed_script"]
         return []
     english_q = (lang == "en") if lang is not None else (bool(re.search(r"[A-Za-z]", q)) and not re.search(r"[가-힣]", q))
@@ -364,7 +424,8 @@ def language_reasons(text: str, q: str, lang: str | None = None) -> list[str]:
     if not english_q and not re.search(r"[가-힣]", text):
         return ["language_mismatch"]
     # Chinese, kana or Cyrillic inside a Korean reply ("HGAIM是…에서 만든") when the question had none
-    if not english_q and _foreign_script(text, q, "ko") and not _NAMES_A_LANGUAGE.search(q):
+    qd = detect_lang(q) if q else None
+    if not english_q and _foreign_script(text, q if qd in (None, "ko") else "", "ko") and not (_NAMES_A_LANGUAGE.search(q) and not switched):
         return ["mixed_script"]
     return []
 
@@ -413,9 +474,10 @@ _HAN_KATA = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\u30a0-\u30ff]")
 _ML_STOP = {"como", "para", "esto", "esta", "este", "isso", "essa", "esse", "voce", "você", "pode", "puede", "quiero",
             "quero", "sobre", "where", "что", "это", "как", "можно", "мне", "тебя", "меня", "очень"}
 _ML_INFO = {
-    "ja": r"何|誰|だれ|いつ|どこ|なぜ|どんな", "zh-Hans": r"什么|谁|哪|何时|为什么|是什么", "zh-Hant": r"什麼|誰|哪|何時|為什麼|是什麼",
-    "ru": r"\b(?:что|кто|где|когда|почему|какой|какая|какие)\b", "es": r"qu[eé]|qui[eé]n|d[oó]nde|cu[aá]ndo|por qu[eé]|cu[aá]l",
-    "pt": r"o que|quem|onde|quando|por que|qual",
+    "ja": r"何|誰|だれ|いつ|どこ|なぜ|どんな|どう|どうやって|どれ", "zh-Hans": r"什么|谁|哪|何时|为什么|是什么|怎么|怎样|如何",
+    "zh-Hant": r"什麼|誰|哪|何時|為什麼|是什麼|怎麼|怎樣|如何",
+    "ru": r"\b(?:что|кто|где|когда|почему|какой|какая|какие|как|зачем|сколько)\b", "es": r"qu[eé]|qui[eé]n|d[oó]nde|cu[aá]ndo|por qu[eé]|cu[aá]l|c[oó]mo",
+    "pt": r"o que|quem|onde|quando|por que|qual|como",
 }
 
 
@@ -439,11 +501,17 @@ def ml_relevance_reasons(q: str, text: str, lang: str, kind: str, history_text: 
     out = []
     names = {w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", q) if w.lower() not in ALLOWED_NAMES}
     info = re.search(_ML_INFO.get(lang, r"$^"), q, re.I)
-    if info and kind == "free" and (names or re.search(r"\d", q)) and not ABSTAIN.search(text):
+    if info and kind == "free" and (names or re.search(r"\d", q)) and not ABSTAIN.search(text) and "```" not in text \
+            and not (_ARITH_ASK.search(q) and re.search(r"\d", text)):
         out.append("ungrounded_info")
     qu = ml_units(q, lang)
     au = ml_units(text, lang) | ml_units(history_text, lang)
-    if len(qu) >= 2 and not (qu & au) and not (names and any(n.lower() in text.lower() for n in names)):
+    asks = bool(info)
+    computed = _computed(q, text)
+    from .requests import known_names
+    known = any(n in text.lower() for n in known_names() if len(n) >= 4)
+    if asks and not computed and not (kind == "knowledge" and known) and len(qu) >= 2 and not (qu & au) \
+            and not (names and any(n.lower() in text.lower() for n in names)):
         out.append("off_topic")
     return out
 
@@ -452,6 +520,11 @@ _EQUATION = re.compile(r"\d\s*[+\-*/×÷xX]\s*\d+\s*=")
 _ARITH_ASK = re.compile(r"\d|더하기|빼기|곱하기|나누기|계산|plus|minus|times|divided|calculat|sum|足す|引く|加|减|乘|除"
                         r"|плюс|минус|умнож|раздел|más|menos|mais|vezes|dividid", re.I)
 _SENT_END = re.compile(r"[.!?。！？…~)\]」』:3>]\s*$|[다요냥죠까네]\s*$")
+
+
+def _computed(q: str, text: str) -> bool:
+    """The question asks for a calculation with two or more numbers and the reply gives a number."""
+    return bool(_ARITH_ASK.search(q)) and len(re.findall(r"\d+", q)) >= 2 and bool(re.search(r"\d", text))
 
 
 def irrelevant_arithmetic_reasons(q: str, text: str, history_text: str = "") -> list[str]:
@@ -486,7 +559,7 @@ def last_sentence_end(text: str) -> int:
 
 # Defects of form: the reply is empty, cut off, repeated, copied, in the wrong language or
 # script, or does arithmetic nobody asked for. These never depend on what the answer says.
-FORM_DEFECTS = frozenset({"empty", "echo", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
+FORM_DEFECTS = frozenset({"empty", "echo", "repeated_code", "prompt_copy", "language_mismatch", "mixed_script", "repeated_chars",
                           "repeated_phrase", "repeated_sentence", "repeated_word", "repeated_clause", "stutter",
                           "incomplete_sentence", "irrelevant_arithmetic", "wrong_arithmetic", "stray_jamo", "broken_particles",
                           "punctuation_run", "malformed_english", "replacement_char", "deadline", "cancelled", "context_full", "length"})
@@ -500,7 +573,7 @@ def _norm_reply(t: str) -> str:
 
 _SELF = {"i", "i'm", "im", "hgaim", "hgai", "it", "this", "that", "he", "she", "they", "doubdu", "덥듀", "나", "저", "나는", "저는"}
 _AI_CLAIM_LAT = re.compile(r"(?:^|[.!?]\s+|\n)([A-Za-z][\w-]{1,30})\s+(?:is|was)\s+an?\s+(?:[\w-]+\s+){0,3}AI\b", re.I)
-_AI_CLAIM_KO = re.compile(r"(?:^|[.!?]\s+)([가-힣A-Za-z0-9]{2,20}?)(?:은|는|이|가)\s+[^.!?\n]{0,25}(?:AI|인공지능)")
+_AI_CLAIM_KO = re.compile(r"(?:^|[.!?]\s+)([가-힣A-Za-z0-9]{2,20}?)(?:은|는|이|가)\s+[^.!?\n]{0,25}(?:(?<![A-Za-z])AI(?![A-Za-z])|인공지능)")
 
 
 def _grams(text: str, n: int = 3) -> set:
@@ -585,15 +658,30 @@ def asks_about_self(q: str) -> bool:
 CONTEXT_DEFECTS = frozenset({"copied_history", "stale_subject", "identity_misattribution", "unprompted_identity"})
 
 
-GUARD_REJECT = FORM_DEFECTS | CONTEXT_DEFECTS | {"off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
+GUARD_REJECT = FORM_DEFECTS | CONTEXT_DEFECTS | {"identity_contradiction", "unconfirmed_claim", "tone_mismatch", "off_topic", "unrelated_topic", "unrelated_politics_history", "unrelated_comfort",
                                "intent_mismatch", "non_answer", "fragment", "low_confidence", "bad_length"}
 
 
 def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: str = "free",
                 logprob: float | None = None, min_logprob: float = -2.2, min_ko_overlap: float = 0.4,
                 lang: str | None = None, finish_reason: str | None = None) -> CheckResult:
+    """kind "creative": a story, poem or role-play (requests.creative_request). It invents on purpose:
+    topic overlap, invented names, grounding and self-introduction are not checked; form, language,
+    repetition, word salad, drift and arithmetic still are. A question about a project, the game,
+    the company or the developer may use what identity.json confirms (it counts as context), and
+    a reply that calls one of them an AI is rejected (identity_contradiction)."""
+    from .requests import about_identity_facts, fact_text, identity_contradiction
     cards = list(cards)
     reasons = []
+    creative = kind in ("creative", "lang_switch", "tone_switch", "ability")   # the topic is the request itself
+    facts = about_identity_facts(q)
+    # The user asked for answers in another language: the reply cannot share words with the
+    # question, so topic overlap and "invented" Latin words are not measured; everything else is.
+    from .langs import detect_lang
+    qd = detect_lang(q) if lang is not None else None
+    cross = bool(qd and lang and qd[:2] != lang[:2])
+    if facts:
+        history_text = (history_text + " " + fact_text()).strip()
     if not text.strip():
         reasons.append("empty")
     reasons += irrelevant_arithmetic_reasons(q, text, history_text)
@@ -604,13 +692,26 @@ def check_reply(q: str, text: str, *, cards=(), history_text: str = "", kind: st
     reasons += language_reasons(text, q, lang)
     reasons += repetition_reasons(text)
     reasons += abnormal_reasons(text, q)
-    reasons += relevance_reasons(q, text, cards, history_text, kind)
-    if lang not in (None, "ko", "en"):
-        reasons += ml_relevance_reasons(q, text, lang, kind, history_text)
+    if not creative and not cross:
+        rel = relevance_reasons(q, text, cards, history_text, "knowledge" if facts and kind == "free" else kind)
+        reasons += rel
+        if lang not in (None, "ko", "en"):
+            reasons += ml_relevance_reasons(q, text, lang, "knowledge" if facts and kind == "free" else kind, history_text)
     reasons += drift_reasons(q, text)
-    reasons += unprompted_identity_reasons(q, text)
+    if not creative and not facts:
+        reasons += unprompted_identity_reasons(q, text)
     reasons += fragment_reasons(q, text)
-    reasons += claim_reasons(text, q, cards, history_text)
+    if not creative and not cross:
+        reasons += claim_reasons(text, q, cards, history_text)
+    if facts and "off_topic" in reasons:
+        from .requests import known_names
+        if any(n in text.lower() for n in known_names() if len(n) >= 4):
+            reasons.remove("off_topic")   # the answer is about a confirmed project or the developer
+    if identity_contradiction(q, text):
+        reasons.append("identity_contradiction")
+    from .requests import unconfirmed_project_claim
+    if not creative and unconfirmed_project_claim(q, text):
+        reasons.append("unconfirmed_claim")
     from .arith import arithmetic_reasons
     reasons += arithmetic_reasons(text)
     reasons += card_coverage_reasons(text, cards, q, min_ko_overlap)

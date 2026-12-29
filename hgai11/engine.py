@@ -100,6 +100,13 @@ _HANGUL = re.compile(r"[가-힣]")
 SOURCES = ("neural", "knowledge", "rule", "fallback")
 
 
+def tone_is_cat(text: str, lang: str) -> bool:
+    """The reply speaks in the cat voice (냥 endings, meows, cat emoticons or actions)."""
+    from .persona import nyang_count, profile
+    p = profile(text or "", lang)
+    return bool(p["total"] or (lang == "ko" and nyang_count(text or "")))
+
+
 def answer_source(trace: dict) -> str:
     route = trace.get("route", "")
     if route.startswith("neural") or route == "raw-neural":
@@ -342,7 +349,10 @@ class HGAIEngineV11:
         self.last_perf = None
         self._deadline = None
         self.history: list[tuple[str, str]] = []
-        self.plain_tone = False  # Hybrid: the user asked for a plain tone (outputmode.plain_request)
+        self.plain_tone = False  # the user asked for a plain tone (outputmode.plain_request); kept across turns
+        # The answer language the user asked for ("이제부터 영어로 답해 줘"; requests.language_request),
+        # kept across turns until another request or reset(); None: answer in the question's language.
+        self.output_lang: str | None = None
         # Assistant replies kept out of later prompts (they stay in history and in what the
         # user saw): replies with form or conversation-state defects. A small model copies
         # its own earlier text, so one broken reply otherwise fixes every later reply.
@@ -616,12 +626,13 @@ class HGAIEngineV11:
         trace["attempts"] = attempts
         return None
 
-    def _fast(self, q, lang, trace):
-        """Answers that never need the model; None otherwise. Stateless."""
+    def _fast(self, q, lang, trace, qlang=None):
+        """Answers that never need the model; None otherwise. Stateless. qlang: the language the
+        question is written in (patterns), when the answer language differs."""
         if meaningless(q):
             trace.update(route="rule", detail="clarify")
             return CLARIFY.get(lang, CLARIFY["en"])
-        if greeting(q, lang):
+        if greeting(q, qlang or lang):
             trace.update(route="rule", detail="greeting")
             options = GREETINGS.get(lang, GREETINGS["en"])
             return options[self.rng.randrange(len(options))]
@@ -672,6 +683,52 @@ class HGAIEngineV11:
     def _record(self, q: str, styled: str):
         self.history = (self.history + [(q, styled)])[-8:]
 
+    def _langs(self, q: str) -> tuple[str, str]:
+        """(language the question is written in, language to answer in)."""
+        qlang = query_lang(q, self.last_lang) if q else (self.last_lang or "ko")
+        return qlang, self.output_lang or qlang
+
+    def _track_requests(self, q: str):
+        """Conversation-level requests, for every mode: an answer language and a tone, kept for
+        later turns. Raw only records them (its reply is never checked against them)."""
+        from .requests import language_request
+        from .outputmode import plain_request
+        qlang = query_lang(q, self.last_lang) if q else None
+        asked = language_request(q, qlang) if q else None
+        if asked:
+            self.output_lang = asked
+        p = plain_request(q) if q else None
+        if p is not None:
+            self.plain_tone = p
+        return asked
+
+    @staticmethod
+    def _check_kind(q: str, default: str = "free") -> str:
+        """lang_switch: a change of answer language; creative: a story, poem or role-play;
+        tone_switch: the cat voice on or off; ability: "what can you do". The reply to each is about
+        the request itself, so its topic is not compared with the question's words."""
+        from .requests import creative_request, language_request, tone_request
+        if language_request(q):
+            return "lang_switch"
+        if creative_request(q):
+            return "creative"
+        if default != "":
+            if tone_request(q):
+                return "tone_switch"
+            from .identity import intent
+            if any(intent(q, lg) == "ability" for lg in ("ko", "en", "ja", "zh-Hans", "zh-Hant", "ru", "es", "pt")):
+                return "ability"
+        return default
+
+    def _identity(self, q, qlang, lang):
+        """identity_answer matched in the question's language, answered in the answer language."""
+        found = identity_answer(q, qlang, self.rng)
+        if found and lang != qlang:
+            from .identity import ANSWERS
+            options = ANSWERS[found[0]].get(lang) or ANSWERS[found[0]]["en"]
+            found = (found[0], options[self.rng.randrange(len(options))])
+        return found
+
     def reply(self, user: str, temperature: float = 0.7, max_new_tokens: int | None = None,
               trace: dict | None = None, deadline: float | None = None, mode: str = "hybrid",
               on_delta=None, cancel=None) -> str:
@@ -692,6 +749,9 @@ class HGAIEngineV11:
         self._cancel = cancel
         t0 = time.monotonic()
         self.last_perf = None
+        asked_lang = self._track_requests(clean_text(user))
+        if asked_lang:
+            trace["language_request"] = asked_lang
         try:
             if mode == "raw":
                 out = self._reply_raw(user, temperature, max_new_tokens or self.max_new_tokens, trace, on_delta)
@@ -699,9 +759,7 @@ class HGAIEngineV11:
                 out = self._reply_guarded(user, temperature, max_new_tokens or self.max_new_tokens, trace)
             else:
                 from .outputmode import plain_request, split_plain
-                asked = plain_request(clean_text(user))
-                if asked is not None:  # known before the reply is made, so it is written in that tone
-                    self.plain_tone = asked
+                asked = plain_request(clean_text(user))   # already applied by _track_requests
                 rest = split_plain(clean_text(user)) if asked else None
                 out = self._reply(rest or user, temperature, max_new_tokens or self.max_new_tokens, trace)
                 out = self._output_mode(user, out, trace, answered=bool(rest))
@@ -731,7 +789,7 @@ class HGAIEngineV11:
                 on_delta(seg)
         self.stats.add(trace["source"], trace.get("lang"), trace.get("fallback") or trace.get("detail") or trace.get("route"))
         if trace.get("lang"):
-            self.last_lang = trace["lang"]
+            self.last_lang = trace.get("question_lang") or trace["lang"]
         return out
 
     def _output_mode(self, user: str, out: str, trace: dict, answered: bool = False) -> str:
@@ -780,13 +838,21 @@ class HGAIEngineV11:
         if not q:
             trace.update(route="rule", detail="empty", lang=self.last_lang or "ko")
             return "냥? 뭔가 말해줘라냥 :3"
-        lang = query_lang(q, self.last_lang)
+        qlang, lang = self._langs(q)
         trace["lang"] = lang
-        fast = self._fast(q, lang, trace)
+        if qlang != lang:
+            trace["question_lang"] = qlang
+        finish = self._finish if lang in ("ko", "en") else self._finish_ml
+        special = self._check_kind(q, "")
+        if special:
+            # A request to change the answer language, or a story / poem / role-play: the model
+            # answers, checked against the requested language; its topic is not checked.
+            return self._reply_special(q, special, lang, temperature, max_new_tokens, trace)
+        fast = self._fast(q, lang, trace, qlang)
         if fast is not None:
-            return self._finish(q, fast, lang) if lang in ("ko", "en") else self._finish_ml(q, fast, lang)
+            return finish(q, fast, lang)
         if lang not in ("ko", "en"):
-            return self._reply_ml(q, lang, temperature, max_new_tokens, trace)
+            return self._reply_ml(q, lang, temperature, max_new_tokens, trace, qlang)
         answer = self._rules(q)
         if answer is None:
             v = word_arithmetic(q)
@@ -800,7 +866,7 @@ class HGAIEngineV11:
                 if m:  # the calculator speaks Korean; English questions get English
                     answer = EN_CALC.format(v=m.group(1))
             return self._finish(q, answer, lang)
-        found = identity_answer(q, lang, self.rng)
+        found = self._identity(q, qlang, lang)
         if found:
             trace.update(route="knowledge", detail="identity-" + found[0])
             return self._finish(q, found[1], lang)
@@ -873,11 +939,37 @@ class HGAIEngineV11:
         self._record(q, styled)
         return styled
 
+    def _reply_special(self, q, kind, lang, temperature, max_new_tokens, trace):
+        """Hybrid: a language change or a creative request. The model answers (checked against the
+        answer language, form and repetition; not against the topic). If every attempt is
+        rejected: a reviewed acknowledgement of the language change, or the usual honest fallback."""
+        from .requests import LANG_ACK
+        finish = self._finish if lang in ("ko", "en") else self._finish_ml
+        if self.backend is not None and self.neural_enabled:
+            system = self._system_koen(lang) if lang in ("ko", "en") else system_prompt(lang, self.profile)
+            g = self._neural(q, [], kind, lang, temperature, max_new_tokens, system, trace,
+                             getattr(self, "_deadline", None))
+            if g is not None:
+                trace["route"] = "neural+" + kind
+                return finish(q, g, lang)
+        trace["route"] = "fallback-" + kind
+        if kind == "lang_switch":
+            trace["fallback"] = "lang-ack"
+            text = LANG_ACK[lang][bool(self.plain_tone)]
+            self._record(q, text)
+            return text
+        fk, text = fallback_reply(q, lang, self.rng, [a for _, a in self.history], self.plain_tone)
+        trace.update(fallback="ml-" + fk if lang not in ("ko", "en") else fk, fallback_kind=fk)
+        text = to_variant(text, lang) if lang not in ("ko", "en") else text
+        self._record(q, text)
+        return text
+
     def _reply_raw(self, user, temperature, max_new_tokens, trace, on_delta):
         """Raw Neural: the model's reply with no rules, cards or quality gate. Streams
         tokens (UTF-8 safe). Never empty: a reply with no text says so honestly."""
         q = clean_text(user)
         lang = query_lang(q, self.last_lang) if q else (self.last_lang or "ko")
+        check_lang = self.output_lang or lang   # reported checks and context hygiene only
         trace.update(lang=lang, route="raw-neural")
         if self.backend is None:
             trace.update(route="raw-unavailable", finish_reason="error")
@@ -898,8 +990,8 @@ class HGAIEngineV11:
         trace["finish_reason"] = finish
         if dec.sent.strip():
             text = dec.sent  # exactly what was streamed (newlines kept), so deltas add up to it
-        res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
-                          finish_reason=finish)
+        res = check_reply(q, text, kind=self._check_kind(q), logprob=logp, min_logprob=self.min_logprob,
+                          lang=check_lang, finish_reason=finish)
         from .checks import GUARD_REJECT, context_reasons
         ctx = context_reasons(q, text, self.history[-8:], saw_history=bool(self.prompt_history()))
         trace["checks"] = res.reasons + [r for r in ctx if r not in res.reasons]  # reported, not enforced
@@ -927,8 +1019,11 @@ class HGAIEngineV11:
         attempt's reasons; trace["validated"] says whether the reply passed."""
         from .checks import GUARD_REJECT
         q = clean_text(user)
-        lang = query_lang(q, self.last_lang) if q else (self.last_lang or "ko")
+        qlang, lang = self._langs(q)
         trace.update(lang=lang, attempts=[], validated=False)
+        if qlang != lang:
+            trace["question_lang"] = qlang
+        kind = self._check_kind(q)
         abstain = UNKNOWN.get(lang, UNKNOWN["en"])
         if not q or self.backend is None:
             trace.update(route="guarded-abstain", finish_reason="stop",
@@ -957,9 +1052,11 @@ class HGAIEngineV11:
             finally:
                 self._no_history = False
             finish = (self.last_perf or {}).get("finish_reason", "stop")
-            res = check_reply(q, text, kind="free", logprob=logp, min_logprob=self.min_logprob, lang=lang,
+            res = check_reply(q, text, kind=kind, logprob=logp, min_logprob=self.min_logprob, lang=lang,
                               history_text=hist, finish_reason=finish)
             ctx = context_reasons(q, text, self.history[-8:], saw_history=not reset)
+            if self.plain_tone and tone_is_cat(text, lang):
+                ctx = ctx + ["tone_mismatch"]   # a plain tone was asked for, in this turn or before
             res = type(res)(res.ok and not ctx, res.reasons + [r for r in ctx if r not in res.reasons])
             rejected = [r for r in res.reasons if r in GUARD_REJECT]
             if "fragment" in rejected and set(re.findall(r"\d+", text)) - set(re.findall(r"\d+", q)):
@@ -1002,7 +1099,7 @@ class HGAIEngineV11:
             self.context_excluded = (self.context_excluded + [abstain])[-16:]
         return abstain
 
-    def _reply_ml(self, q, lang, temperature, max_new_tokens, trace):
+    def _reply_ml(self, q, lang, temperature, max_new_tokens, trace, qlang=None):
         """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
         hand-written reply in that language -> a short honest reply in that language."""
         calc = calculator_reply(q)
@@ -1013,12 +1110,13 @@ class HGAIEngineV11:
             m = re.search(r"계산하면\s*(.+?)다냥", calc)
             trace.update(route="rule", detail="calculator")
             return self._finish_ml(q, ML_CALC[lang].format(v=m.group(1) if m else calc), lang)
-        found = identity_answer(q, lang, self.rng)
+        qlang = qlang or lang
+        found = self._identity(q, qlang, lang)
         if found:
             trace.update(route="knowledge", detail="identity-" + found[0])
             return self._finish_ml(q, found[1], lang)
-        intent = intent_of(q, lang)
-        if intent:
+        intent = intent_of(q, qlang)
+        if intent and lang in INTENT_REPLIES.get(intent, {}):
             # Greetings and "who are you" in ja/zh/ru/es/pt: reviewed replies, no model wait.
             trace.update(route="fallback-free", fallback="ml-intent")
             return self._finish_ml(q, INTENT_REPLIES[intent][lang], lang)
@@ -1059,6 +1157,7 @@ class HGAIEngineV11:
         self.history.clear()
         self.context_excluded = []
         self.plain_tone = False
+        self.output_lang = None
         self.last_lang = None
         self.v10.history.clear()
         self.user_name = None

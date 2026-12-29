@@ -20,7 +20,7 @@ _KINDS = {
         ("crisis", r"죽고\s*싶|자살|살기\s*싫|사라지고\s*싶|자해"),
         ("names", r"HG\s*Soft|HGAIM|HGAI|HG\s*Company|DoubDu|Doubleduo|덥듀"),
         ("loss", r"(?:죽었|죽은\s*지|돌아가셨|세상을\s*떠|하늘나라|무지개\s*다리|장례)"),
-        ("code", r"코드|함수|파이썬|자바스크립트|프로그래밍|스크립트|알고리즘"),
+        ("code", r"^(?!.*(?:공부|배우|배울|배워|시작|입문|추천|어렵|재밌|재미있|뭐야|란\s*뭐|이란|진로|독학))(?=.*(?:코드|함수|파이썬|자바스크립트|프로그래밍|스크립트|알고리즘))"),
         ("translate", r"번역|(?:영어|일본어|중국어|러시아어|스페인어|포르투갈어|한국어)로\s"),
         ("recall", r"기억(?:해|나|하)|(?:뭐|뭐라고|어디|언제|누구|몇|얼마|무엇|뭐였)\S*\s*(?:\S+\s*)?(?:했지|했어|했더라|였지|였더라|그랬지)"
                    r"|(?:말했|얘기했|이야기했|알려\s*줬|라고\s*했|다고\s*했|다고\s*한)"),
@@ -50,7 +50,7 @@ _KINDS = {
         ("crisis", r"\bkill myself\b|\bsuicid|\bwant to die\b|\bself[- ]harm"),
         ("names", r"HG\s*Soft|HGAIM|HGAI|HG\s*Company|DoubDu|Doubleduo"),
         ("loss", r"\bdied\b|\bpassed away\b|\bfuneral\b|\bis dead\b"),
-        ("code", r"\bcode\b|\bfunction\b|\bpython\b|\bjavascript\b|\bscript\b|\balgorithm\b"),
+        ("code", r"^(?!.*\b(?:learn|learning|study|studying|start|begin|beginner|get into|career|what is|what's|why)\b)(?=.*(?:\bcode\b|\bfunction\b|\bpython\b|\bjavascript\b|\bscript\b|\balgorithm\b))"),
         ("translate", r"\btranslat"),
         ("recall", r"\bremember\b|\b(?:did|what|where|when|who) .*\bi (?:say|said|told|mention)"),
         ("question", r"\b(?:why|explain|what (?:is|are|does|causes)|how (?:do|does|did|many|much|far|long|old)|when (?:is|was|did)|where (?:is|are)|who (?:is|was))\b"),

@@ -1,16 +1,6 @@
 {
-  "purpose": "After REL-11: REL10A (the experimental release) and both REL-11 candidates, on the runtime before the REL-11 Hybrid fixes (rel10rt = c063a44) and on the current runtime (head). Evaluation only; nothing is deployed. Judged again from run 52337409124's replies after the rel11 'forbid' fix.",
+  "purpose": "RT2: the same REL11B weights on the RT1 runtime (ee22bd8, the released rt1) and on the RT2 runtime (head: language/tone requests kept per conversation, creative requests, confirmed identity facts, code-block aware checks). Evaluation only.",
   "models": {
-    "REL10A": {
-      "run": 52058567992,
-      "artifact": "ablation-REL10A-unapproved",
-      "file": "hgai11_int8.last.npz"
-    },
-    "REL11A": {
-      "run": 52250445708,
-      "artifact": "ablation-REL11A-unapproved",
-      "file": "hgai11_int8.last.npz"
-    },
     "REL11B": {
       "run": 52250445708,
       "artifact": "ablation-REL11B-unapproved",
@@ -18,8 +8,7 @@
     }
   },
   "runtimes": {
-    "rel10rt": "c063a44",
-    "head": "head"
-  },
-  "replies_run": 52337409124
+    "rt1": "ee22bd8",
+    "rt2": "head"
+  }
 }

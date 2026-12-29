@@ -174,8 +174,8 @@ PATTERNS = {
         "en": r"(?i)what (can|do) you (do|help)|what are you (able to do|good at)|how can you help|what can I ask you",
         "ja": r"(あなた|君|きみ)(は|って)?.{0,4}何ができる|何を手伝って(くれる|もらえる)|(あなた|君|きみ)の得意なこと|あなたに何を頼め", "zh-Hans": r"你.{0,3}(能|会)(做|帮)(些|我)?(做)?(些)?什么|你擅长什么|让你做哪些",
         "zh-Hant": r"你.{0,3}(能|會)(做|幫)(些|我)?(做)?(些)?什麼|你擅長什麼|讓你做哪些", "ru": r"(?i)что ты (вообще |ещё |еще )?(умеешь|можешь)|чем ты можешь помочь|о ч[её]м тебя можно попросить",
-        "es": r"(?i)qu[eé] (sabes|puedes) hacer|en qu[eé] (me )?puedes ayudar|qu[eé] te puedo pedir",
-        "pt": r"(?i)o que voc[eê] (sabe|pode) fazer|em que voc[eê] pode (me )?ajudar|o que (eu )?posso te pedir",
+        "es": r"(?i)qu[eé] (sabes|puedes) hacer|en qu[eé] (me )?puedes ayudar|qu[eé] te puedo pedir|en qu[eé] eres buen[ao]|qu[eé] se te da bien",
+        "pt": r"(?i)o que voc[eê] (sabe|pode) fazer|em que voc[eê] pode (me )?ajudar|o que (eu )?posso te pedir|(?:no|em) que voc[eê] [eé] bo[am]",
     },
     "service": {
         "ko": _HGAI + r"\s*(서비스|가|는|란|이란|랑|와|하고|이랑)?.*(뭐|무엇|뭔데|차이|어떤|설명|알려)|HGAIM.*HGAI(?!M).*차이|HGAI(?!M).*HGAIM.*차이",

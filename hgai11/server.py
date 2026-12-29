@@ -142,6 +142,9 @@ class SessionStore:
         self.states[self.active] = {"history": list(e.history), "user_name": e.user_name,
                                     "v10_history": list(e.v10.history), "v10_user": getattr(e.v10, "user_name", None),
                                     "last_lang": e.last_lang, "context_excluded": list(e.context_excluded),
+                                    # requests that last for the conversation: tone and answer language
+                                    "plain_tone": bool(getattr(e, "plain_tone", False)),
+                                    "output_lang": getattr(e, "output_lang", None),
                                     "seen": time.monotonic()}
         self.states.move_to_end(self.active)
         while len(self.states) > self.max:
@@ -172,6 +175,8 @@ class SessionStore:
             del e.v10.user_name
         e.last_lang = st.get("last_lang") if st else None
         e.context_excluded = list(st.get("context_excluded", [])) if st else []
+        e.plain_tone = bool(st.get("plain_tone")) if st else False
+        e.output_lang = st.get("output_lang") if st else None
         self.active = key
 
     def done(self):
