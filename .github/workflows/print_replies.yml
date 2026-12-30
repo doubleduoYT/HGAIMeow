@@ -44,3 +44,15 @@ jobs:
             echo "## $T $m"
             python scripts/eval_rel10.py judge rel/replies-$m.json --show --out rel/judged-$m.json | grep -E "^##|^\{|${G:-.}" || true
           done
+      - name: Core replies of named evaluation artifacts (scripts/core_failures.py)
+        run: |
+          set -euo pipefail
+          C=$(jq -c '.core // empty' PRINT_REPLIES.json); [ -n "$C" ] || exit 0
+          RUN=$(jq -r .run <<<"$C"); MODE=$(jq -r .mode <<<"$C")
+          for a in $(jq -r '.artifacts | keys[]' <<<"$C"); do
+            lab=$(jq -r --arg a "$a" '.artifacts[$a]' <<<"$C")
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$a" -D "core-dl/$a"
+            mkdir -p "core/models-$lab-$MODE-core"; cp "$(find "core-dl/$a" -name eval.json | head -1)" "core/models-$lab-$MODE-core/eval.json"
+          done
+          python scripts/core_failures.py core --mode "$MODE" --base "$(jq -r .base <<<"$C")" --new "$(jq -r .new <<<"$C")" \
+            --langs "$(jq -r .langs <<<"$C")" --show "$(jq -r '.show // 60' <<<"$C")"
