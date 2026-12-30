@@ -124,6 +124,13 @@ jobs:
             echo "::group::$f"; python scripts/eval_rel10.py judge "$f" --out "$(dirname "$f")/rel10.json" --show < /dev/null; echo "::endgroup::"
           done
       - run: python scripts/eval_rel10.py table evals --head "$(jq -r '.runtimes | to_entries[] | select(.value == "head") | .key' EVAL_MODELS.json | head -1)" --out table.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Core replies, read (failure reasons per language; items one model lost against another)
+        run: |
+          B=$(jq -r '.failures.base // empty' EVAL_MODELS.json); N=$(jq -r '.failures.new // empty' EVAL_MODELS.json)
+          L=$(jq -r '.failures.langs // empty' EVAL_MODELS.json)
+          for m in raw guarded hybrid; do
+            python scripts/core_failures.py evals --mode $m --base "$B" --new "$N" --langs "$L" --show $([ $m = raw ] && echo 60 || echo 0) | tee -a "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: comparison-table

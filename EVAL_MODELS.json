@@ -1,14 +1,40 @@
 {
-  "purpose": "REL-12 results: REL10A, REL11A, REL11B (the experimental release's weights), REL12A and REL12B (run 52474148790; best and last are the same step-6,000 file) on the RT2 runtime (head) and on RT1 (ee22bd8), Raw / Guarded / Hybrid, sets core, rel9, rel10, rel11 and rel12. Model effect: the same runtime across models; runtime effect: the same model across rt1 and rt2. Evaluation only; nothing is deployed.",
+  "purpose": "Read the core replies of the REL-12 comparison (run 52555387718, judged again): failure reasons per language for every model, and the items REL11B answered and REL12A did not, in Japanese and Korean. No new replies are generated.",
   "models": {
-    "REL10A": {"run": 52058567992, "artifact": "ablation-REL10A-unapproved", "file": "hgai11_int8.last.npz"},
-    "REL11A": {"run": 52250445708, "artifact": "ablation-REL11A-unapproved", "file": "hgai11_int8.last.npz"},
-    "REL11B": {"run": 52250445708, "artifact": "ablation-REL11B-unapproved", "file": "hgai11_int8.last.npz"},
-    "REL12A": {"run": 52474148790, "artifact": "ablation-REL12A-unapproved", "file": "hgai11_int8.last.npz"},
-    "REL12B": {"run": 52474148790, "artifact": "ablation-REL12B-unapproved", "file": "hgai11_int8.last.npz"}
+    "REL10A": {
+      "run": 52058567992,
+      "artifact": "ablation-REL10A-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL11A": {
+      "run": 52250445708,
+      "artifact": "ablation-REL11A-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL11B": {
+      "run": 52250445708,
+      "artifact": "ablation-REL11B-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL12A": {
+      "run": 52474148790,
+      "artifact": "ablation-REL12A-unapproved",
+      "file": "hgai11_int8.last.npz"
+    },
+    "REL12B": {
+      "run": 52474148790,
+      "artifact": "ablation-REL12B-unapproved",
+      "file": "hgai11_int8.last.npz"
+    }
   },
   "runtimes": {
     "rt1": "ee22bd8",
     "rt2": "head"
+  },
+  "replies_run": 52555387718,
+  "failures": {
+    "base": "REL11B",
+    "new": "REL12A",
+    "langs": ""
   }
 }
