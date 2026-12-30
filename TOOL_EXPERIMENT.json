@@ -1,0 +1,14 @@
+{"models": {
+   "REL12A": {"release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2"},
+   "REL13T": {"run": 52694260415, "artifact": "ablation-REL13T-unapproved", "file": "checkpoints/hgai11_int8.step6000.npz"}},
+ "runs": [
+   {"model": "REL12A", "mode": "hybrid", "calc": "basic", "tools": "on", "core": true},
+   {"model": "REL12A", "mode": "hybrid", "calc": "words", "tools": "on", "core": true},
+   {"model": "REL12A", "mode": "guarded", "calc": "words", "tools": "on", "core": true},
+   {"model": "REL12A", "mode": "raw", "calc": "words", "tools": "on", "core": false},
+   {"model": "REL13T", "mode": "raw", "calc": "words", "tools": "on", "core": false},
+   {"model": "REL13T", "mode": "hybrid", "calc": "off", "tools": "off", "core": false},
+   {"model": "REL13T", "mode": "hybrid", "calc": "off", "tools": "on", "core": false},
+   {"model": "REL13T", "mode": "hybrid", "calc": "basic", "tools": "on", "core": true},
+   {"model": "REL13T", "mode": "hybrid", "calc": "words", "tools": "off", "core": false},
+   {"model": "REL13T", "mode": "hybrid", "calc": "words", "tools": "on", "core": true}]}

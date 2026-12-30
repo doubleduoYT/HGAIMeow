@@ -37,7 +37,8 @@ def generate(a) -> int:
     from hgai11.engine import HGAIEngineV11
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=0,
                         max_seconds=60, max_new_tokens=160, max_prompt_tokens=192)
-    out = {"mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
+    eng.calc_rules, eng.tool_calls = a.calc_rules, a.tool_calls == "on"   # separate the rule calculator from tool use
+    out = {"calc_rules": a.calc_rules, "tool_calls": a.tool_calls, "mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
     for name in a.sets.split(","):
         rows = out["sets"][name] = []
         for seed in range(a.seeds):
@@ -45,14 +46,16 @@ def generate(a) -> int:
                 sc = json.loads(line)
                 eng.reset()
                 eng.rng.seed(seed)
-                replies, src, sec, tools = [], [], 0.0, []
+                replies, src, sec, tools, details = [], [], 0.0, [], []
                 for t in sc["turns"]:
                     tr, t0 = {}, time.monotonic()
                     replies.append(eng.reply(t, trace=tr, mode=a.mode, deadline=t0 + 60))
                     sec = max(sec, time.monotonic() - t0)
                     src.append(tr.get("source"))
-                    tools.append(tr.get("tool_calls") or [])   # Hybrid's executed <calc> calls (hgai11/tools.py)
-                rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2), "tools": tools})
+                    tools.append(tr.get("tool_calls") or [])   # Hybrid's <calc> calls (hgai11/tools.py), run or not
+                    details.append(tr.get("detail"))
+                rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2), "tools": tools,
+                             "details": details})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
@@ -124,11 +127,21 @@ def judge10(sc: dict, row: dict) -> dict:
          "exec": run_code(last, sc["exec"]) if sc.get("exec") else None}
     # REL-13 tool intent: the value of the model's own <calc> call (None: no call). Recorded apart from content,
     # which judges the reply as given (in Raw an unexecuted call is not an answer).
-    from hgai11.tools import first_call
+    # Hybrid removes an executed call from the reply, so its calls are read from the trace ("tools").
+    from hgai11.tools import evaluate, first_call
+    calls = [c for turn in (row.get("tools") or []) for c in turn]
+    last_calls = (row.get("tools") or [[]])[-1] if row.get("tools") else []
     call = first_call(last)
-    r["tool_call"] = call is not None if "answer" in sc else None
-    r["tool_intent"] = (call[1] == sc["answer"]) if call is not None and "answer" in sc else None
-    r["tool_ran"] = bool(row.get("tools") and any(row["tools"])) if "answer" in sc else None
+    exprs = [c["expr"] for c in last_calls] or ([call[0]] if call else [])
+    asks = "answer" in sc
+    r["tool_call"] = bool(exprs) if asks else None                                    # the model asked for the tool
+    r["tool_intent"] = (evaluate(exprs[0]) == sc["answer"]) if asks and exprs else None  # ... with the right expression
+    r["tool_ran"] = (bool(last_calls) and all(c.get("ran", c.get("value") is not None) for c in last_calls)) if asks and exprs else None
+    # a call where no calculation was asked (daily chat, code, translation): never wanted
+    r["tool_unneeded"] = None if asks else bool(calls or any(first_call(x) for x in rs))
+    detail = (row.get("details") or [None])[-1] or ""
+    r["answered_by"] = ("rule" if detail.startswith("calculator") else "tool" if r["tool_ran"] else
+                        "model" if (row.get("source") or [None])[-1] == "neural" else "other") if asks else None
     r["sound"] = lang_ok and not (r["loop"] or r["empty"] or r["salad"] or form)
     keys = ("need", "fit", "register", "mid", "exec")
     r["content"] = None if all(r[k] is None for k in keys) else \
@@ -177,6 +190,12 @@ def summary10(rows: list[dict]) -> dict:
             "clarify_content": rate(kind["clarify"], "content"), "code_read_content": rate(kind["code_read"], "content"),
             "code_err_content": rate(kind["code_err"], "content"), "fact_content": rate(kind["fact"], "content"),
             "tool_call": rate(rows, "tool_call"), "tool_intent": rate(rows, "tool_intent"), "tool_ran": rate(rows, "tool_ran"),
+            "tool_unneeded": rate(rows, "tool_unneeded"),
+            # final answers of the calculation items, by who answered: runtime calculator, model + tool, model alone
+            "answer_ok": rate([r for r in rows if r.get("answered_by")], "content"),
+            "answered_by": {b: round(sum(r.get("answered_by") == b for r in rows) / max(1, sum(bool(r.get("answered_by")) for r in rows)), 3)
+                            for b in ("rule", "tool", "model", "other")},
+            "answer_ok_by": {b: rate([r for r in rows if r.get("answered_by") == b], "content") for b in ("rule", "tool", "model", "other")},
             # replies written by the model, apart from those the runtime supplied
             "neural_share": round(len(neural) / len(rows), 3) if rows else None, "ok_neural_only": rate(neural, "ok"),
             "ok_runtime_only": rate([r for r in rows if r["source"][-1] != "neural"], "ok"), "max_seconds": max((r["seconds"] for r in rows), default=None)}
@@ -192,7 +211,7 @@ def judge(a) -> int:
         for g in got:
             sc = items[g["id"]]
             base = {"id": sc["id"], "kind": sc["kind"], "lang": sc["lang"], "relation": sc.get("relation"), "topic": sc.get("topic"),
-                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools")}
+                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools"), "details": g.get("details")}
             if name in TONE_SETS:
                 rows.append(base | {"want": sc["tone"]} | judge10(sc, g))
             else:
@@ -256,6 +275,8 @@ def main(argv=None) -> int:
     g.add_argument("--seeds", type=int, default=2)
     g.add_argument("--label", default="")
     g.add_argument("--runtime", default="head")
+    g.add_argument("--calc-rules", default="words", choices=["basic", "words", "off"], help="runtime calculator (hgai11/calc_words.py)")
+    g.add_argument("--tool-calls", default="on", choices=["on", "off"], help="Hybrid runs the model's own <calc> calls")
     j = sub.add_parser("judge")
     j.add_argument("replies")
     j.add_argument("--show", action="store_true")

@@ -349,6 +349,10 @@ class HGAIEngineV11:
         self.last_perf = None
         self._deadline = None
         self.history: list[tuple[str, str]] = []
+        # The runtime calculator (calc_words.LEVELS) and whether Hybrid runs the model's own <calc> calls;
+        # set per evaluation to separate the rule calculator from the model's tool use.
+        self.calc_rules = os.environ.get("HGAI_CALC_RULES", "words")
+        self.tool_calls = os.environ.get("HGAI_TOOL_CALLS", "on") != "off"
         self.plain_tone = False  # the user asked for a plain tone (outputmode.plain_request); kept across turns
         # The answer language the user asked for ("이제부터 영어로 답해 줘"; requests.language_request),
         # kept across turns until another request or reset(); None: answer in the question's language.
@@ -405,7 +409,18 @@ class HGAIEngineV11:
             return f"기억했다냥 이제 {self.user_name}라고 부를게냥 :3"
         if re.search(r"내\s*이름.*(뭐|기억)", q):
             return f"네 이름은 {self.user_name}다냥" if self.user_name else "아직 이름을 못 들었다냥"
-        return calculator_reply(q)
+        return None
+
+    def _calc(self, q: str, lang: str, trace: dict):
+        """The runtime calculator (hgai11/calc_words.py; level self.calc_rules), voiced for the request."""
+        from .calc_words import calc_reply
+        c = calc_reply(q, lang, plain=bool(self.plain_tone), level=self.calc_rules)
+        if c is None:
+            return None
+        trace.update(route="rule", detail=c[1]["detail"])
+        if c[1].get("expr"):
+            trace["calc_expr"] = c[1]["expr"]
+        return c[0]
 
     # ------------------------------------------------------------ evidence
     def _evidence(self, q: str, resolved: str, lang: str | None = None):
@@ -600,8 +615,10 @@ class HGAIEngineV11:
             finish = (self.last_perf or {}).get("finish_reason")
             trace["finish_reason"] = finish
             if "<calc>" in g:   # Hybrid only (REL-13 tool intent): the verified calculator runs the call
-                from .tools import run_calls
-                g, done = run_calls(g, lang, plain=bool(self.plain_tone), number_only=exact_kind(q) == "number")
+                from .tools import run_calls, call_allowed
+                allowed = self.tool_calls and call_allowed(q)
+                g, done = run_calls(g, lang, plain=bool(self.plain_tone), number_only=exact_kind(q) in ("number", "only"),
+                                    execute=allowed)
                 trace.setdefault("tool_calls", []).extend(done)
             if finish in ("deadline", "cancelled") or (end is not None and time.monotonic() >= end):
                 # Generation was cut off mid-reply: never send half a sentence.
@@ -660,15 +677,7 @@ class HGAIEngineV11:
         trace["lang"] = lang
         out = self._fast(q, lang, trace)
         if out is None:
-            calc = calculator_reply(q)
-            if calc is None:
-                v = word_arithmetic(q)
-                calc = calc_text(v) if v is not None else None
-            if calc is not None:
-                m = re.search(r"계산하면\s*(.+?)다냥", calc)
-                v = m.group(1) if m else calc
-                trace.update(route="rule", detail="calculator")
-                out = calc if lang == "ko" else (EN_CALC if lang == "en" else ML_CALC[lang]).format(v=v)
+            out = self._calc(q, lang, trace)
         if out is None:
             found = identity_answer(q, lang, self.rng)
             if found:
@@ -857,12 +866,10 @@ class HGAIEngineV11:
             return finish(q, fast, lang)
         if lang not in ("ko", "en"):
             return self._reply_ml(q, lang, temperature, max_new_tokens, trace, qlang)
+        calc = self._calc(q, lang, trace)
+        if calc is not None:
+            return self._finish(q, calc, lang)
         answer = self._rules(q)
-        if answer is None:
-            v = word_arithmetic(q)
-            if v is not None:
-                answer = calc_text(v)
-                trace["detail"] = "calculator-words"
         if answer is not None:
             trace["route"] = "rule"
             if lang == "en" and _HANGUL.search(answer):
@@ -1106,14 +1113,9 @@ class HGAIEngineV11:
     def _reply_ml(self, q, lang, temperature, max_new_tokens, trace, qlang=None):
         """ja / zh-Hans / zh-Hant / ru / es / pt: calculator -> neural (checked) ->
         hand-written reply in that language -> a short honest reply in that language."""
-        calc = calculator_reply(q)
-        if calc is None:
-            v = word_arithmetic(q)
-            calc = calc_text(v) if v is not None else None
+        calc = self._calc(q, lang, trace)
         if calc is not None:
-            m = re.search(r"계산하면\s*(.+?)다냥", calc)
-            trace.update(route="rule", detail="calculator")
-            return self._finish_ml(q, ML_CALC[lang].format(v=m.group(1) if m else calc), lang)
+            return self._finish_ml(q, calc, lang)
         qlang = qlang or lang
         found = self._identity(q, qlang, lang)
         if found:

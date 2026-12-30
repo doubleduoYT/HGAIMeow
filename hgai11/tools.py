@@ -61,22 +61,36 @@ def first_call(text: str):
     return m.group(1).strip(), evaluate(m.group(1))
 
 
-def run_calls(text: str, lang: str, plain: bool = False, number_only: bool = False):
-    """The reply with its calls executed, and what was run: (text, [{"expr", "value"}]).
-    A call whose expression is not arithmetic is left out of the reply (never shown as a tag)."""
+def call_allowed(q: str) -> bool:
+    """A call is executed only for a question with a number in it that is not a code request: in daily chat
+    or while writing code the calculator never runs (the call is removed and recorded as not run)."""
+    from .calc_words import CODE
+    from .outputmode import exact_kind
+    return bool(q and re.search(r"\d", q) and not CODE.search(q) and exact_kind(q) not in ("code", "json", "translate"))
+
+
+def run_calls(text: str, lang: str, plain: bool = False, number_only: bool = False, execute: bool = True):
+    """The reply with its calls executed, and what was run: (text, [{"expr", "value", "ran"}]).
+    A call whose expression is not arithmetic, or one not allowed (execute=False), is left out of the reply
+    (never shown as a tag). Calls inside a code block are never run: they are code, not requests."""
     from .arith import calc_text
     from .engine import EN_CALC, ML_CALC
     done = []
 
     def say(m):
+        expr = m.group(1).strip()
+        if not execute:
+            done.append({"expr": expr, "value": None, "ran": False})
+            return ""
         v = evaluate(m.group(1))
-        done.append({"expr": m.group(1).strip(), "value": v})
+        done.append({"expr": expr, "value": v, "ran": v is not None})
         if v is None:
             return ""
         if number_only:
             return str(v)
         if plain:
-            return f"{m.group(1).strip()} = {v}"
+            return f"{expr} = {v}"
         return calc_text(v) if lang == "ko" else (EN_CALC if lang == "en" else ML_CALC.get(lang, EN_CALC)).format(v=v)
-    out = CALL.sub(say, text or "")
-    return re.sub(r"\s{2,}", " ", out).strip(), done
+    parts = re.split(r"(```.*?(?:```|$))", text or "", flags=re.S)
+    out = "".join(p if p.startswith("```") else CALL.sub(say, p) for p in parts)
+    return re.sub(r"[ \t]{2,}", " ", out).strip(), done

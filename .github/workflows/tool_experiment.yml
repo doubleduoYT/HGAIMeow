@@ -1,0 +1,85 @@
+name: Tool experiment (RT3 calculator vs the model's own <calc> calls; nothing trained or deployed)
+# Started by committing TOOL_EXPERIMENT.json on the development branch. Every configuration runs the same runtime
+# (this commit), the same scorer and the same sets; only the checkpoint, the calculator level (basic = the RT2
+# calculator, words = RT2.1: + everyday words and asking back, off = none) and whether Hybrid runs the model's <calc> calls
+# change. Raw never runs a tool. Core (eval_v12) is the regression check of the runtime on REL12A weights.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['TOOL_EXPERIMENT.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      runs: ${{ steps.c.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: echo "runs=$(jq -c '.runs' TOOL_EXPERIMENT.json)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        r: ${{ fromJSON(needs.config.outputs.runs) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Checkpoint
+        run: |
+          set -euo pipefail
+          M=$(jq -r --arg m '${{ matrix.r.model }}' '.models[$m]' TOOL_EXPERIMENT.json)
+          mkdir -p ck
+          if [ "$(jq -r .release <<<"$M")" != null ]; then
+            gh release download "$(jq -r .release <<<"$M")" -R "$GITHUB_REPOSITORY" -p hgai11_int8.npz -D ck
+            mv ck/hgai11_int8.npz ck/model.npz
+          else
+            gh run download "$(jq -r .run <<<"$M")" -R "$GITHUB_REPOSITORY" -n "$(jq -r .artifact <<<"$M")" -D art
+            cp "art/$(jq -r .file <<<"$M")" ck/model.npz
+          fi
+          sha256sum ck/model.npz | tee -a "$GITHUB_STEP_SUMMARY"
+          python run_hgai11.py build-kernel || true
+      - name: Release sets (rel10-rel13), judged with the current scorer
+        run: |
+          set -euo pipefail
+          R='${{ matrix.r.model }}-${{ matrix.r.mode }}-${{ matrix.r.calc }}-tools${{ matrix.r.tools }}'
+          echo "R=$R" >> "$GITHUB_ENV"
+          mkdir -p out
+          python scripts/eval_rel10.py generate --checkpoint ck/model.npz --mode ${{ matrix.r.mode }} --sets rel10,rel11,rel12,rel13 --seeds 1 \
+            --label "$R" --runtime rt2.1 --calc-rules ${{ matrix.r.calc }} --tool-calls ${{ matrix.r.tools }} --out out/replies.json
+          python scripts/eval_rel10.py judge out/replies.json --show --out out/rel10.json | grep -E "^##|^\{|r1[23]-(arith|fact|format)-" || true
+      - name: Core (regression of the runtime)
+        if: ${{ matrix.r.core }}
+        env:
+          HGAI_CALC_RULES: ${{ matrix.r.calc }}
+          HGAI_TOOL_CALLS: ${{ matrix.r.tools }}
+        run: python scripts/eval_v12.py --checkpoint ck/model.npz --modes ${{ matrix.r.mode }} --sets answers,web,skills,persona,inputs --label "$R" --out out/eval.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tool-${{ env.R }}
+          path: out/
+          retention-days: 90
+  table:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tool-*
+          path: res
+      - name: Table
+        run: python scripts/tool_table.py res | tee -a "$GITHUB_STEP_SUMMARY"

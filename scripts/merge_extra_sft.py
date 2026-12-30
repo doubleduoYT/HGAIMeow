@@ -92,6 +92,9 @@ def direct_arith(r) -> bool:
             a, b, op = m.group(1), m.group(3), m.group(2)
             if m.re is _WORD_RE:
                 op = next(o for w, o in _WORD if w.lower() == op.lower())
+        if "<calc>" in ms[i + 1]["content"]:
+            continue   # a tool call: the calculation is left to the calculator, no result is guessed (REL-14 fix:
+                       # REL-13T lost 262 of its 1,520 tool rows to this filter)
         if hard_arith(a, op, b) and ms[i + 1]["content"].count("=") < 2:
             return True
     return False
