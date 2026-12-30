@@ -1,2 +1,4 @@
-{"run": 52694260415, "artifacts": ["ablation-snap-REL13A-3000", "ablation-snap-REL13A-6000", "ablation-snap-REL13T-6000"],
- "release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2", "sets": "rel13", "grep": "r13-"}
+{"run": 52694260415,
+ "artifacts": ["ablation-snap-REL13A-1500", "ablation-snap-REL13A-3000", "ablation-snap-REL13A-4500", "ablation-snap-REL13A-6000",
+               "ablation-snap-REL13T-1500", "ablation-snap-REL13T-3000", "ablation-snap-REL13T-4500", "ablation-snap-REL13T-6000"],
+ "release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2", "sets": "rel12,rel13", "grep": "r1[23]-(code_exec|arith|format)-"}

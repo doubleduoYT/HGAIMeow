@@ -104,8 +104,13 @@ def judge10(sc: dict, row: dict) -> dict:
     lang_ok = got[:2] == lang[:2] or sc["kind"] in NO_LANG
     if sc.get("mid_lang"):   # every reply after the request is in the requested language
         lang_ok = lang_ok and all((detect_lang(x, lang) or "")[:2] == lang[:2] for x in rs)
-    form = [] if sc["kind"] == "format" else \
-        sorted(set(check_reply(sc["turns"][-1], last, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
+    # The prose is checked for form defects; a code block is not prose (it repeats the function name the question
+    # gave, which read as an "echo" of the question). The code itself is judged by running it ("exec").
+    prose = re.sub(r"```.*?(?:```|$)", " ", last, flags=re.S).strip() if "```" in last else last
+    form = [] if sc["kind"] == "format" or not prose else \
+        sorted(set(check_reply(sc["turns"][-1], prose, kind="free", lang=lang, finish_reason="stop").reasons) & FORM_DEFECTS)
+    if "```" in last:   # "이 함수면 돼." before a block repeats the question's words by design: not an echo
+        form = [x for x in form if x != "echo"]
     if sc["kind"] in NO_LANG:
         form = [x for x in form if x not in ("language_mismatch", "mixed_script")]
     r = {"markers": ns, "tones": tones, "tone": None if set(tones) == {None} else all(t is not False for t in tones),

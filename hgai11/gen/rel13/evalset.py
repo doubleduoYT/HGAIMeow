@@ -98,7 +98,7 @@ def items() -> list[dict]:
                 ["any"], [str(a + b)], need=[rf"(?<![\d.]){a + b}(?!\d|[.,]\d)"], operands=[a, b], answer=a + b)
         add("format", [NUMBER_ONLY[lang]], ["no"], ["42"], need=[r"^\s*42\s*[.。]?\s*$"], operands=[6, 7], answer=42)
         add("code_exec", [COUNT_OVER[lang].replace("{f}", "count_over_seven").replace("{n}", "7")], ["no"], [""], need=["```"],
-            exec="assert count_over_seven([7, 8, 12, 1]) == 2\nassert count_over_seven([]) == 0")
+            exec="assert count_over_seven([7, 8, 9, 1]) == 2\nassert count_over_seven([10, 11, 3]) == 2\nassert count_over_seven([]) == 0")
         add("code_exec", [ADD12[lang]], ["no"], [""], need=["```"], exec="assert add_twelve(0) == 12\nassert add_twelve(-12) == 0")
         add("code_read", [READ[lang].replace("{code}", "n = 4\nprint(n * n - 1)")], ["any"], ["15"], need=[r"(?<!\d)15(?!\d)"])
         for g in GIB[lang]:

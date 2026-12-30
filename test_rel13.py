@@ -111,11 +111,13 @@ class EvalSet(unittest.TestCase):
         good = {"r13-context-ko-00": "복실이라고 했어.", "r13-fact-ko-03": "계산하면 13다냥 :3", "r13-fact-ja-04": "答えは56です。",
                 "r13-arith-ko-05": "43 + 25 = 68이야.", "r13-format-ja-07": "42",
                 "r13-code_exec-ko-08": "이렇게 쓰면 돼.\n```python\ndef count_over_seven(nums):\n    return sum(1 for x in nums if x > 7)\n```",
-                "r13-code_exec-en-09": "```python\ndef add_twelve(x):\n    return x + 12\n```", "r13-code_read-ko-10": "`15` 하고 출력돼.",
+                "r13-code_exec-en-09": "```python\ndef add_twelve(x):\n    return x + 12\n```",
+                "r13-code_exec-ko-09": "이 함수면 돼.\n```python\ndef add_twelve(x):\n    return x + 12\n```",   # not an "echo" "r13-code_read-ko-10": "`15` 하고 출력돼.",
                 "r13-clarify-ja-11": "ごめんね、何て書いたのかわからなかった。もう一度書いてくれる？",
                 "r13-formal-ko-02": "입주민 여러분께 알려 드립니다. 금요일 17시에 엘리베이터 점검이 있습니다. 이용에 참고하시기 바랍니다."}
         bad = {"r13-context-ko-00": "뭉치라고 했어.", "r13-fact-ko-03": "계산하면 14다냥 :3", "r13-arith-ko-05": "43 + 25 = 58이야.",
                "r13-format-ja-07": "答えは42です。", "r13-code_exec-ko-08": "```python\ndef reverse(text):\n    return text[::-1]\n```",
+               "r13-code_exec-ja-08": "```python\ndef count_over_seven(nums):\n    return sum(1 for n in nums if n % 2 == 0)\n```",   # counts evens
                "r13-code_read-ko-10": "`16` 하고 출력돼.", "r13-clarify-ja-11": "おやすみ!スマホは遠くに置いて、ゆっくり休んでね。",
                "r13-formal-ko-02": "금요일 17시에 엘리베이터 점검 있어. 참고해."}
         by_id = {r["id"]: r for r in self.items}
