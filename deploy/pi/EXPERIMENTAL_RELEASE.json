@@ -1,20 +1,20 @@
 {
-  "tag": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt2",
-  "previous_release": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt1",
+  "tag": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2",
+  "previous_release": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt2",
   "channel": "experimental",
   "model": {
-    "run_id": 52250445708,
-    "artifact_id": 18064522846,
-    "artifact_archive_sha256": "441ef39ed07c9130e6e2c06f2e3992b227363e79b43d284b95610b800beebcb4",
-    "int8_npz_sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862",
+    "run_id": 52474148790,
+    "artifact_id": 18144937032,
+    "artifact_archive_sha256": "ebba01a9ec6f0eafb7c1312fae9b0b427beb0d511b3b9f9e8a39ebbab7802f88",
+    "int8_npz_sha256": "efaccdb034ce46054e1d08aa6025745422dbd191db1fbc1f0d6d21ff076fcff3",
     "file": "hgai11_int8.last.npz",
-    "source_commit": "c063a44efd828e291022bad1d4309fce4e747732"
+    "source_commit": "2c8ef35eed26d0f0da1513dae5af1d5f48042287"
   },
   "checkpoint": {
     "step": 6000,
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/52250445708-REL11B-RT2-owner-authorization.json",
-  "note": "REL-11 REL11B with the RT2 runtime: the same weights as rt1 (REL10B 20K SFT + 6K SFT steps; the checkpoint counts 6K, 26K SFT steps in all). RT2: Hybrid and Guarded check replies against the requested answer language and tone for the whole conversation, accept stories and confirmed HGSoft facts, and keep the security, privacy, repetition and language-mixing checks. Web chat stays Raw. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved."
+  "authorization_file": "reports/v11/experimental/52474148790-REL12A-owner-authorization.json",
+  "note": "REL-12 REL12A (last checkpoint) on the RT2 runtime. Steps: the checkpoint counts 6,000 (this round); cumulative SFT 32,000 (REL10B 20,000 + REL11B 6,000 + REL12A 6,000). Better than REL11B in Raw on the release sets (rel11 0.404 -> 0.534, new rel12 set 0.140 -> 0.225, core 0.248 -> 0.264): plain and formal tone that lasts, exact formats, ability answers, projects, language requests, zh-Hans, Korean cat voice partly back. Known limits: Japanese is weaker (Raw core ja 0.293 -> 0.251); the formal tone of the older REL-10 set is weaker (0.792 -> 0.646); multi-turn context is weaker (0.192 -> 0.115); the model alone does not calculate new numbers (0.0) or write code that passes tests (0.0) - Hybrid's calculator answers arithmetic, Raw does not. Rollback: the previous release (REL11B RT2). Web chat stays Raw. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved; see reports/release/rel12/RELEASE_REL12A.md."
 }
