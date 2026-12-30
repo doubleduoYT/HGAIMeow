@@ -1,4 +1,4 @@
-name: Tool experiment (RT3 calculator vs the model's own <calc> calls; nothing trained or deployed)
+name: Tool experiment (RT2.1 calculator vs the model's own <calc> calls; nothing trained or deployed)
 # Started by committing TOOL_EXPERIMENT.json on the development branch. Every configuration runs the same runtime
 # (this commit), the same scorer and the same sets; only the checkpoint, the calculator level (basic = the RT2
 # calculator, words = RT2.1: + everyday words and asking back, off = none) and whether Hybrid runs the model's <calc> calls

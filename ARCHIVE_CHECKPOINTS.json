@@ -42,6 +42,24 @@
       "run_id": 50010274852,
       "artifact": "ml-sft-data",
       "note": "V12 SFT sets rebuilt at code 8a28b7c (default 49,999/2,364 rows, byte-identical to data run 49777148926; control 34,377/1,632)."
+    },
+    {
+      "tag": "ckpt-archive-rel12a-sft-52474148790",
+      "run_id": 52474148790,
+      "artifact": "ablation-REL12A-unapproved",
+      "note": "REL12A (the current RT2 experimental release, int8 sha256 efaccdb0...): SFT checkpoints best/last with optimizer state, step snapshots, int8 export and logs. 32,000 cumulative SFT steps. Base of REL14A."
+    },
+    {
+      "tag": "ckpt-archive-rel13a-sft-52694260415",
+      "run_id": 52694260415,
+      "artifact": "ablation-REL13A-unapproved",
+      "note": "REL13A (not released): 6,000 SFT steps from REL12A (38,000 cumulative), snapshots 1500/3000/4500/6000 with int8 exports, logs. Results: reports/release/rel13/RESULTS.md."
+    },
+    {
+      "tag": "ckpt-archive-rel13t-sft-52694260415",
+      "run_id": 52694260415,
+      "artifact": "ablation-REL13T-unapproved",
+      "note": "REL13T (not released; tool-intent variant): 6,000 SFT steps from REL12A (38,000 cumulative), snapshots 1500/3000/4500/6000 with int8 exports, logs. Base of REL14K."
     }
   ]
 }
