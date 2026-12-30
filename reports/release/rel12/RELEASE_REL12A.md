@@ -3,6 +3,22 @@
 Tag `v11-pi-ml-100k-rel12a-experimental-52474148790-rt2`; previous (rollback target)
 `v11-pi-ml-100k-rel11b-experimental-52250445708-rt2` (REL11B, RT2). The REL11B releases (rt1, rt2) stay published.
 
+**Packaging status (2026-12-30): built and verified, not yet published.** Package run 52691310485 passed every check:
+- the artifact and model hashes;
+- the ARM64 and ARMv7 kernels under qemu;
+- regression tests on the real checkpoint;
+- serving with the Pi command line (peak RSS 126 MB, health check);
+- `meta.step == 6000`.
+
+Its last step, creating the prerelease, was refused by GitHub twice (attempts 1 and 2): `HTTP 403: Resource not
+accessible by integration`. The same workflow and actor created the REL11B RT2 release on 2026-12-29. The
+workflow's token could not write releases, so a repository setting changed (Settings → Actions → General →
+Workflow permissions).
+
+Until the release exists, Pi updaters that follow the pointer log "release … not reachable; later", exit without
+change, and keep REL11B RT2 (deploy/pi/hgaim-experimental-update.sh). The Discord bot follows the installed model.
+Re-running the failed job publishes the release; the tag does not exist, so the run's refuse-existing-tag check passes.
+
 - **Approval:** the owner asked on 2026-12-30 for this experimental release
   (`reports/v11/experimental/52474148790-REL12A-owner-authorization.json`). This is not a production quality approval:
   `production_approved` and `deploy_allowed` stay false, and the automatic quality gate failed.
