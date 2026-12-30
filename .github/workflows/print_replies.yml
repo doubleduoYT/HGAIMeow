@@ -1,0 +1,46 @@
+name: Print evaluation replies (read the replies behind the scores; no training, nothing deployed)
+# Started by committing PRINT_REPLIES.json on the development branch:
+#   {"run": <run id>, "artifacts": ["ablation-snap-REL13A-6000", ...], "release": "<tag or empty>",
+#    "sets": "rel13", "grep": "<regex of item ids, empty for all>"}
+# Each artifact's out/replies.json is judged again with the current scorer and every reply is printed.
+# "release" also generates Raw replies of that published release's model on "sets" (same runtime).
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['PRINT_REPLIES.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Replies of the named artifacts, judged and printed
+        run: |
+          set -euo pipefail
+          RUN=$(jq -r .run PRINT_REPLIES.json); G=$(jq -r '.grep // ""' PRINT_REPLIES.json)
+          for a in $(jq -r '.artifacts[]' PRINT_REPLIES.json); do
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$a" -D "art/$a"
+            echo "## $a"
+            python scripts/eval_rel10.py judge "art/$a/replies.json" --show --out "art/$a/rejudged.json" | grep -E "^##|^\{|${G:-.}" || true
+          done
+      - name: Raw replies of a published release on the same sets
+        run: |
+          set -euo pipefail
+          T=$(jq -r '.release // ""' PRINT_REPLIES.json); S=$(jq -r '.sets // "rel13"' PRINT_REPLIES.json); G=$(jq -r '.grep // ""' PRINT_REPLIES.json)
+          [ -n "$T" ] || exit 0
+          mkdir -p rel && gh release download "$T" -R "$GITHUB_REPOSITORY" -p hgai11_int8.npz -p hgai11_spm.model -D rel
+          python run_hgai11.py build-kernel || true
+          for m in raw hybrid; do
+            python scripts/eval_rel10.py generate --checkpoint rel/hgai11_int8.npz --mode $m --sets "$S" --seeds 1 --label "$T" --out rel/replies-$m.json
+            echo "## $T $m"
+            python scripts/eval_rel10.py judge rel/replies-$m.json --show --out rel/judged-$m.json | grep -E "^##|^\{|${G:-.}" || true
+          done
