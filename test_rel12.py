@@ -244,7 +244,6 @@ class TrainingSet(unittest.TestCase):
 class Plan(unittest.TestCase):
     def test_config(self):
         c = json.loads((ROOT / "SFT_REL12.json").read_text(encoding="utf-8"))
-        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text(encoding="utf-8")))
         a, b = c["variants"]["REL12A"], c["variants"]["REL12B"]
         self.assertEqual(a["merge"], b["merge"])               # only the learning rate differs
         self.assertEqual(a["sft_init_from"], b["sft_init_from"])

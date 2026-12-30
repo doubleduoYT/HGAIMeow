@@ -146,6 +146,7 @@ jobs:
           EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
           CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
           INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}
+          KEEP_EVERY: ${{ fromJSON(inputs.c).keep_every || 3000 }}
         run: |
           set -euo pipefail
           INIT=work/checkpoints/hgai11_pretrain.pt
@@ -189,6 +190,11 @@ jobs:
           PY
           python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
           python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+          for p in work/checkpoints/hgai11_sft.step*.pt; do   # kept snapshots (keep_every), each as int8 for evaluation
+            [ -f "$p" ] || continue
+            n="${p##*.step}"; n="${n%.pt}"
+            [ -f "work/checkpoints/hgai11_int8.step$n.npz" ] || python run_hgai11.py export-npz --checkpoint "$p" --out "work/checkpoints/hgai11_int8.step$n.npz"
+          done
       - uses: actions/upload-artifact@v4
         if: ${{ steps.before.outputs.complete != 'true' && !cancelled() && hashFiles('work/checkpoints/hgai11_sft.last.pt') != '' }}
         with:
@@ -209,6 +215,7 @@ jobs:
           EVAL_BATCHES: ${{ fromJSON(inputs.c).sft_eval_batches }}
           CPU_AMP: ${{ fromJSON(inputs.c).cpu_amp || 'auto' }}
           INIT_FROM: ${{ fromJSON(inputs.c).sft_init || 'best' }}
+          KEEP_EVERY: ${{ fromJSON(inputs.c).keep_every || 3000 }}
         run: |
           set -euo pipefail
           if python -c "import json,sys; sys.exit(not json.load(open('work/reports/sft_progress.json'))['hgai11_sft.last.pt']['complete'])"; then
@@ -231,6 +238,11 @@ jobs:
           PY
           python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.pt --out work/checkpoints/hgai11_int8.npz
           python run_hgai11.py export-npz --checkpoint work/checkpoints/hgai11_sft.last.pt --out work/checkpoints/hgai11_int8.last.npz
+          for p in work/checkpoints/hgai11_sft.step*.pt; do   # kept snapshots (keep_every), each as int8 for evaluation
+            [ -f "$p" ] || continue
+            n="${p##*.step}"; n="${n%.pt}"
+            [ -f "work/checkpoints/hgai11_int8.step$n.npz" ] || python run_hgai11.py export-npz --checkpoint "$p" --out "work/checkpoints/hgai11_int8.step$n.npz"
+          done
       - uses: actions/upload-artifact@v4
         if: ${{ steps.before.outputs.complete != 'true' && !cancelled() && steps.half2.outputs.trained == 'true' && hashFiles('work/checkpoints/hgai11_sft.last.pt') != '' }}
         with:

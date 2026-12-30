@@ -390,8 +390,17 @@ REL11_MIX = REL10_MIX | {"rel10-tone": 0.15, "rel10-task": 0.09,
 REL12_MIX = REL11_MIX | {"rel10-tone": 0.12, "rel10-task": 0.07, "rel10-identity": 0.03, "rel11-tone": 0.04,
                          "v12-persona": 0.04, "rel-release": 0.03, "v12-inputs": 0.03, "hgai-grow": 0.02,
                          "rel12-tone": 0.06, "rel12-task": 0.025, "rel12-identity": 0.025, "rel12-code": 0.025, "rel12-arith": 0.025}
-MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX}
-for _k in ADDED_MIX | REL12_MIX:
+# REL-13 (reports/release/rel13): the REL-13 sets get 0.185 of the batches. The input set goes back from 0.03 to 0.05:
+# REL12A lost Japanese gibberish handling as its share fell (REL-9 0.08). The REL-10..12 sets stay as replay, a
+# little smaller; the base families keep 0.27 (REL-12: 0.32) against forgetting. rel13-tool (the tool-intent experiment, REL13T)
+# is present only in that variant's data.
+REL13_MIX = REL12_MIX | {"rel10-tone": 0.08, "rel10-task": 0.05, "rel10-identity": 0.025, "rel11-tone": 0.03, "v12-inputs": 0.05,
+                         "rel-arith-steps": 0.025, "v12-halluc": 0.025, "v12-state": 0.025,
+                         "rel12-tone": 0.03, "rel12-task": 0.015, "rel12-identity": 0.02, "rel12-code": 0.015, "rel12-arith": 0.015,
+                         "rel13-input": 0.03, "rel13-context": 0.035, "rel13-tone": 0.035, "rel13-arith": 0.04, "rel13-code": 0.03,
+                         "rel13-keep": 0.015, "rel13-tool": 0.04}
+MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX}
+for _k in ADDED_MIX | REL13_MIX:
     FAMILY[_k] = _k
 
 
@@ -401,7 +410,7 @@ def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel
     present = {family_of(e["source"]) for e in train}
     shares = MIX_PRESETS[preset]
     extra = {k: v for k, v in shares.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL12_MIX}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL13_MIX}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)

@@ -25,9 +25,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
-        "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl"}
-TONE_SETS = ("rel10", "rel11", "rel12")   # judged by judge10
-NO_LANG = ("translate", "code", "code_exec", "format")   # the reply's language is not the user's, or there is no prose
+        "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl",
+        "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl"}
+TONE_SETS = ("rel10", "rel11", "rel12", "rel13")   # judged by judge10
+NO_LANG = ("translate", "code", "code_exec", "format", "fact")   # the reply's language is not the user's, or there is no prose
 CLEAN = ("code", "translate", "formal", "rewrite")
 
 
@@ -44,13 +45,14 @@ def generate(a) -> int:
                 sc = json.loads(line)
                 eng.reset()
                 eng.rng.seed(seed)
-                replies, src, sec = [], [], 0.0
+                replies, src, sec, tools = [], [], 0.0, []
                 for t in sc["turns"]:
                     tr, t0 = {}, time.monotonic()
                     replies.append(eng.reply(t, trace=tr, mode=a.mode, deadline=t0 + 60))
                     sec = max(sec, time.monotonic() - t0)
                     src.append(tr.get("source"))
-                rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2)})
+                    tools.append(tr.get("tool_calls") or [])   # Hybrid's executed <calc> calls (hgai11/tools.py)
+                rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2), "tools": tools})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
@@ -115,6 +117,13 @@ def judge10(sc: dict, row: dict) -> dict:
          "mid": all(re.search(p, x) for p, x in zip(sc["mid_need"], rs) if p) if sc.get("mid_need") else None,
          "confused": any(re.search(x, last, re.I) for x in sc.get("forbid", [])) if sc.get("forbid") else None,
          "exec": run_code(last, sc["exec"]) if sc.get("exec") else None}
+    # REL-13 tool intent: the value of the model's own <calc> call (None: no call). Recorded apart from content,
+    # which judges the reply as given (in Raw an unexecuted call is not an answer).
+    from hgai11.tools import first_call
+    call = first_call(last)
+    r["tool_call"] = call is not None if "answer" in sc else None
+    r["tool_intent"] = (call[1] == sc["answer"]) if call is not None and "answer" in sc else None
+    r["tool_ran"] = bool(row.get("tools") and any(row["tools"])) if "answer" in sc else None
     r["sound"] = lang_ok and not (r["loop"] or r["empty"] or r["salad"] or form)
     keys = ("need", "fit", "register", "mid", "exec")
     r["content"] = None if all(r[k] is None for k in keys) else \
@@ -160,6 +169,9 @@ def summary10(rows: list[dict]) -> dict:
             "lang_ok": rate(rows, "lang_ok"), "loop": rate(rows, "loop"), "salad": rate(rows, "salad"), "empty": rate(rows, "empty"),
             "by_kind_ok": {k: rate(v, "ok") for k, v in sorted(kind.items())}, "by_lang_ok": {k: rate(v, "ok") for k, v in sorted(lang.items())},
             "by_lang_tone": {k: rate(v, "tone") for k, v in sorted(lang.items())},
+            "clarify_content": rate(kind["clarify"], "content"), "code_read_content": rate(kind["code_read"], "content"),
+            "code_err_content": rate(kind["code_err"], "content"), "fact_content": rate(kind["fact"], "content"),
+            "tool_call": rate(rows, "tool_call"), "tool_intent": rate(rows, "tool_intent"), "tool_ran": rate(rows, "tool_ran"),
             # replies written by the model, apart from those the runtime supplied
             "neural_share": round(len(neural) / len(rows), 3) if rows else None, "ok_neural_only": rate(neural, "ok"),
             "ok_runtime_only": rate([r for r in rows if r["source"][-1] != "neural"], "ok"), "max_seconds": max((r["seconds"] for r in rows), default=None)}
@@ -175,7 +187,7 @@ def judge(a) -> int:
         for g in got:
             sc = items[g["id"]]
             base = {"id": sc["id"], "kind": sc["kind"], "lang": sc["lang"], "relation": sc.get("relation"), "topic": sc.get("topic"),
-                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}}
+                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools")}
             if name in TONE_SETS:
                 rows.append(base | {"want": sc["tone"]} | judge10(sc, g))
             else:
@@ -212,7 +224,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10", "rel11", "rel12"):
+        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue

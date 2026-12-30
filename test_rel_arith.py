@@ -135,6 +135,12 @@ class MergeFilter(unittest.TestCase):
         self.assertFalse(direct_arith(row("57 + 15", "7+5=12, 5+1+1=7. 그래서 57 + 15 = 72야.")))
         self.assertFalse(direct_arith(row("2026-12-16만 출력해", "2026-12-16")))
         self.assertFalse(direct_arith(row("52 + 10", "62야.")))
+        # one-digit facts are learned as facts (REL-13): a one-step answer stays
+        self.assertFalse(hard_arith("7", "+", "6"))
+        self.assertFalse(hard_arith("8", "×", "7"))
+        self.assertFalse(hard_arith("13", "-", "8"))
+        self.assertTrue(hard_arith("23", "-", "8"))
+        self.assertFalse(direct_arith(row("7 더하기 6은?", "계산하면 13다냥 :3")))
 
 
 if __name__ == "__main__":

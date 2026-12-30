@@ -1,5 +1,5 @@
 {
-  "purpose": "REL-12. Starts from REL11B (the REL11B RT experimental release's weights) and keeps its gains (language requests, stories, projects, the cat voice on request) while bringing back what REL10A (plain tone on request, the Korean cat voice in everyday talk, zh-Hans, Japanese) and REL11A (what can you do) did better: the REL-12 sets (hgai11/gen/rel12) on top of the REL-11 mix (preset rel12). Two variants differ only in the learning rate. Cumulative SFT steps: REL11B = 26,000 (REL10B 20,000 + 6,000); REL12 = 32,000; the checkpoints' own step counter counts the 6,000 of this round. Research only: nothing is released, approved or deployed automatically. See reports/release/rel12/README.md.",
+  "purpose": "REL-13. Starts from REL12A (the weights of the REL12A RT2 experimental release, 32,000 cumulative SFT steps) and trains on what REL12A got wrong (reports/release/rel13/README.md): canned acknowledgements capped, Japanese gibberish handling (the input set back from 0.03 to 0.05 of the batches), context facts of new kinds across intervening turns, formal letters with slots, Korean everyday talk with the cat voice, one-digit arithmetic facts, two-digit calculations, and code in steps (named short functions run against tests, reading what a program prints, explaining an exception). REL13T adds the tool-intent experiment: arithmetic answered with a <calc> call that only Hybrid executes. Snapshots every 1,500 steps are evaluated (Raw) so the stopping point is chosen from results, not by adding steps. Cumulative SFT steps: REL12A = 32,000; REL13 = 32,000 + up to 6,000; the checkpoints' own step counter counts this round. Research only: nothing is released, approved or deployed automatically.",
   "pretrain_run": 50320693420,
   "pretrain_artifact": "auto-pretrain-1",
   "data_run": 49777148926,
@@ -7,9 +7,10 @@
   "sft_steps": 6000,
   "sft_lr": 0.0001,
   "sft_eval_batches": 32,
+  "keep_every": 1500,
   "variants": {
-    "REL12A": {
-      "note": "REL11B (26,000 cumulative SFT steps) + 6,000 steps at 1e-4 (the REL-11 rate) on the REL-12 mix: 32,000 cumulative",
+    "REL13A": {
+      "note": "REL12A (32,000 cumulative SFT steps) + up to 6,000 steps at 1e-4 on the REL-13 mix; snapshots at 1,500 / 3,000 / 4,500 / 6,000 (33,500 ... 38,000 cumulative)",
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -33,23 +34,25 @@
         "data/sft_v12/rel11_20261228.jsonl",
         "--add",
         "data/sft_v12/rel12_20261229.jsonl",
+        "--add",
+        "data/sft_v12/rel13_20261230.jsonl",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
         "--tone-policy",
         "--mix-preset",
-        "rel12"
+        "rel13"
       ],
       "sft_init_from": {
-        "run": 52250445708,
-        "artifact": "ablation-REL11B-unapproved",
+        "run": 52474148790,
+        "artifact": "ablation-REL12A-unapproved",
         "file": "hgai11_sft.last.pt"
       },
       "sft_lr": 0.0001
     },
-    "REL12B": {
-      "note": "the same data and steps at 5e-5: smaller updates against forgetting what REL11B learned",
+    "REL13T": {
+      "note": "the same, with the tool-intent set (rel13-tool) in place of the REL-13 arithmetic rows: arithmetic answered with <calc>EXPR</calc>, which only Hybrid executes (hgai11/tools.py); Raw is scored on the model's own text, the tool on its own",
       "merge": [
         "--add",
         "data/sft_v12/persona_20261216.jsonl",
@@ -73,30 +76,36 @@
         "data/sft_v12/rel11_20261228.jsonl",
         "--add",
         "data/sft_v12/rel12_20261229.jsonl",
+        "--add",
+        "data/sft_v12/rel13_20261230.jsonl",
+        "--add",
+        "data/sft_v12/rel13t_20261230.jsonl",
+        "--drop-source",
+        "rel13-arith",
         "--math-share",
         "0.15",
         "--drop-foreign-identity",
         "--drop-direct-arith",
         "--tone-policy",
         "--mix-preset",
-        "rel12"
+        "rel13"
       ],
       "sft_init_from": {
-        "run": 52250445708,
-        "artifact": "ablation-REL11B-unapproved",
+        "run": 52474148790,
+        "artifact": "ablation-REL12A-unapproved",
         "file": "hgai11_sft.last.pt"
       },
-      "sft_lr": 5e-05
+      "sft_lr": 0.0001
     }
   },
   "sft_init": "last",
   "require_step": 100000,
   "cpu_amp": "off",
   "baseline": {
-    "name": "rel11b",
-    "label": "REL11B experimental release",
-    "run": 52250445708,
-    "artifact": "ablation-REL11B-unapproved",
-    "sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862"
+    "name": "rel12a",
+    "label": "REL12A experimental release",
+    "run": 52474148790,
+    "artifact": "ablation-REL12A-unapproved",
+    "sha256": "efaccdb034ce46054e1d08aa6025745422dbd191db1fbc1f0d6d21ff076fcff3"
   }
 }

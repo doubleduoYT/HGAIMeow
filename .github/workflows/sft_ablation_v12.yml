@@ -33,6 +33,7 @@ jobs:
     outputs:
       c: ${{ steps.c.outputs.c }}
       variants: ${{ steps.c.outputs.variants }}
+      snapshots: ${{ steps.c.outputs.snapshots }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -48,6 +49,10 @@ jobs:
               assert k in c, k
           print("c=" + json.dumps(c))
           print("variants=" + json.dumps(sorted(c["variants"])))
+          # "keep_every": N keeps a weights-only snapshot every N SFT steps; each is evaluated (Raw) to find
+          # where training should have stopped, not only best-validation-loss and last.
+          k = int(c.get("keep_every") or 0)
+          print("snapshots=" + json.dumps(list(range(k, int(c["sft_steps"]) + 1, k)) if k else "[]"))
           PY
 
   data:
@@ -85,7 +90,9 @@ jobs:
           python -m hgai11.gen.rel10 --write | tee work/reports/rel10_stats.json
           python -m hgai11.gen.rel11 --write | tee work/reports/rel11_stats.json
           python -m hgai11.gen.rel12 --write | tee work/reports/rel12_stats.json
-          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
+          python -m hgai11.gen.rel13 --write | tee work/reports/rel13_stats.json
+          python -m hgai11.gen.rel13 --write --tool | tee work/reports/rel13t_stats.json
+          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/rel13_*.jsonl data/sft_v12/rel13t_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
           wc -l data/sft_v12/*.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -338,3 +345,64 @@ jobs:
             compare_deployed.json
             gates/
           retention-days: 30
+
+  snapshots:   # Raw evaluation of every kept snapshot (config "keep_every"): the stopping point
+    needs: [config, sft]
+    if: ${{ !cancelled() && needs.config.result == 'success' && needs.config.outputs.snapshots != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.config.outputs.variants) }}
+        step: ${{ fromJSON(needs.config.outputs.snapshots) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: ablation-${{ matrix.variant }}-unapproved
+          path: cand
+      - name: Raw on the release sets and the core sets
+        run: |
+          set -euo pipefail
+          N=cand/checkpoints/hgai11_int8.step${{ matrix.step }}.npz
+          if [ ! -f "$N" ]; then echo "no snapshot at step ${{ matrix.step }}"; ls cand/checkpoints; exit 0; fi
+          sha256sum "$N" | tee -a "$GITHUB_STEP_SUMMARY"
+          python run_hgai11.py build-kernel || true
+          mkdir -p out
+          L="${{ matrix.variant }}@${{ matrix.step }}"
+          python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel10,rel11,rel12,rel13 --seeds 1 --label "$L" --out out/replies.json
+          python scripts/eval_rel10.py judge out/replies.json --out out/rel10.json
+          python scripts/eval_v12.py --checkpoint "$N" --modes raw --sets answers,web,skills,persona,inputs --label "$L" --out out/eval.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ablation-snap-${{ matrix.variant }}-${{ matrix.step }}
+          path: out/
+          retention-days: 90
+
+  snapshot_table:
+    needs: [config, snapshots]
+    if: ${{ !cancelled() && needs.config.outputs.snapshots != '[]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ablation-snap-*
+          path: evals
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Raw by snapshot step (choose the stopping point from these, not from validation loss alone)
+        run: python scripts/eval_rel10.py table evals --head head --out snapshot_table.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-table
+          path: snapshot_table.json
+          retention-days: 90

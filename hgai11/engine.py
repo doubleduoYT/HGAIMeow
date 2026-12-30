@@ -599,6 +599,10 @@ class HGAIEngineV11:
                                      system=system, toks=toks, min_new_tokens=2)
             finish = (self.last_perf or {}).get("finish_reason")
             trace["finish_reason"] = finish
+            if "<calc>" in g:   # Hybrid only (REL-13 tool intent): the verified calculator runs the call
+                from .tools import run_calls
+                g, done = run_calls(g, lang, plain=bool(self.plain_tone), number_only=exact_kind(q) == "number")
+                trace.setdefault("tool_calls", []).extend(done)
             if finish in ("deadline", "cancelled") or (end is not None and time.monotonic() >= end):
                 # Generation was cut off mid-reply: never send half a sentence.
                 attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"],

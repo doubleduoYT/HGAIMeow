@@ -26,4 +26,8 @@ data/sft_v12/rel11_*.jsonl
 data/sft_v12/rel11_*.stats.json
 data/sft_v12/rel12_*.jsonl
 data/sft_v12/rel12_*.stats.json
+data/sft_v12/rel13_*.jsonl
+data/sft_v12/rel13_*.stats.json
+data/sft_v12/rel13t_*.jsonl
+data/sft_v12/rel13t_*.stats.json
 data/private/

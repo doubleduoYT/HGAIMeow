@@ -97,11 +97,24 @@ def direct_arith(r) -> bool:
     return False
 
 
+def fact(x: int, op: str, y: int) -> bool:
+    """A one-digit fact (7 + 6, 8 × 7, 13 - 8): learned as a fact, not worked out (REL-13). Its working would be
+    the fact itself, so a one-step answer is what is taught (hgai11/gen/rel13 arith_fact)."""
+    if op in "+*×xX":
+        return x < 10 and y < 10
+    if op in "-−":
+        hi, lo = max(x, y), min(x, y)
+        return lo < 10 and hi - lo < 10 and hi < 19
+    return False
+
+
 def hard_arith(a: str, op: str, b: str) -> bool:
     """Needs a carry, a borrow or a multi-digit product: what one-step answers get wrong."""
     try:
         x, y = abs(int(float(a))), abs(int(float(b)))
     except ValueError:
+        return False
+    if fact(x, op, y):
         return False
     if op == "+":
         return any(int(p) + int(q) >= 10 for p, q in zip(str(x).zfill(4)[::-1], str(y).zfill(4)[::-1]))
@@ -119,7 +132,7 @@ def hard_arith(a: str, op: str, b: str) -> bool:
 # that boundary is what they teach.
 VOICE_CATEGORIES = frozenset({"daily", "conversation", "multiturn", "knowledge", "identity",
                               "uncertainty", "emotion", "instruction", "context"})
-HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "rel12-", "v12-persona")
+HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "rel12-", "rel13-", "v12-persona")
 # Answers scored on their form: an exact value, a list, a translation, code output, a
 # calculation. "수박, 키위, 복숭아냥." is a wrong list, so these are never restyled.
 FORMAT_CHECKED = frozenset({"exact", "list", "code_exec", "translation", "arith", "arith_first"})
@@ -208,9 +221,11 @@ def main(argv=None):
                     help="냥체 on every eligible Korean reply of every set")
     ap.add_argument("--tone-policy", action="store_true",
                     help="REL-10: the tone of every reply follows its situation (hgai11/gen/tone_policy.py); replaces --cat-voice and --ko-nyang")
-    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
+    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12", "rel13"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
     ap.add_argument("--legacy-mix", action="store_true",
                     help="reproduce runs before 2026-12-26: added sets share the legacy weight")
+    ap.add_argument("--drop-source", action="append", default=[],
+                    help="leave out the added rows of this source (REL13T: rel13-arith, answered by rel13-tool instead)")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
@@ -240,6 +255,10 @@ def main(argv=None):
         rep["inputs_sha256"][p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
         rows = [r for r in read(p) if not g.messages_reason(r["messages"])]
         rep["dropped"][f"{p.name}:eval_overlap"] += len(read(p)) - len(rows)
+        if a.drop_source:
+            k = len(rows)
+            rows = [r for r in rows if r.get("source") not in a.drop_source]
+            rep["dropped"][f"{p.name}:drop_source"] += k - len(rows)
         if a.drop_direct_arith:
             k = len(rows)
             rows = [r for r in rows if not direct_arith(r)]
