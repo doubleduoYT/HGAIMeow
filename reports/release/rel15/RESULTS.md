@@ -1,7 +1,7 @@
 # REL-15 results: REL15A and REL15R against REL12A (2026-12-31)
 
 **Run:** 52921565582, success.
-- Variants: REL15A (from the pretrain base, the REL-15 mix) and REL15R (from REL12A, ≤ 3,000 steps).
+- Variants: REL15A (continued from REL14A) and REL15R (continued from REL12A), 3,000 steps each on the REL-15 mix.
 - Snapshots at 1,000, 2,000 and 3,000 steps, scored in **Raw**.
 
 **Nothing is released, approved or deployed.** REL12A (RT2.1) keeps serving.
