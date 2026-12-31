@@ -43,6 +43,33 @@ class Resume(unittest.TestCase):
             lb = [json.loads(l)["train_loss"] for l in open(t / "b/pretrain.log.jsonl")]
             self.assertEqual(la, lb)
 
+    def test_micro_batch_and_threads_keep_the_run(self):
+        """Gradient accumulation (and another thread count) on resume: same plan, same data draws, same weights
+        up to float rounding; the session records its machine."""
+        from hgai12.pretrain import main
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            data = corpus(t)
+            fp32 = ["--amp", "fp32", *self.ARGS]   # bf16 rounding alone differs between thread counts
+            main(["--data", data, "--out", str(t / "a"), "--max-steps-this-session", "4", *fp32])
+            main(["--data", data, "--out", str(t / "b"), "--max-steps-this-session", "2", *fp32])
+            s = main(["--data", data, "--out", str(t / "b"), "--resume", str(t / "b/hgai12_pretrain.last.pt"),
+                      "--max-steps-this-session", "2", "--micro-batch", "1", "--threads", "1", *fp32])
+            self.assertEqual((s["step"], s["micro_batch"], s["threads"]), (4, 1, 1))
+            self.assertIn("logical_cpus", s["machine"])
+            a = torch.load(t / "a/hgai12_pretrain.last.pt", weights_only=False)
+            b = torch.load(t / "b/hgai12_pretrain.last.pt", weights_only=False)
+            self.assertEqual(a["np_rng"], b["np_rng"])
+            self.assertEqual(a["seen"], b["seen"])
+            for k in a["model"]:
+                self.assertTrue(torch.allclose(a["model"][k].float(), b["model"][k].float(), atol=1e-4), k)
+
+    def test_micro_batch_must_divide(self):
+        from hgai12.pretrain import main
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaises(SystemExit):
+                main(["--data", corpus(Path(t)), "--out", t + "/x", "--micro-batch", "3", *self.ARGS])
+
     def test_epoch_cap(self):
         from hgai12.pretrain import main
         with tempfile.TemporaryDirectory() as t:

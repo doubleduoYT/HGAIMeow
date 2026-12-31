@@ -38,7 +38,8 @@ jobs:
                                     f"--batch {int(p['batch'])}", f"--block {int(p['block'])}", f"--lr {float(p['lr'])}",
                                     f"--warmup {int(p['warmup'])}", f"--eval-every {int(p['eval_every'])}",
                                     f"--eval-batches {int(p['eval_batches'])}", f"--keep-every-tokens {float(p['keep_every_tokens'])}",
-                                    f"--max-epochs {float(c['max_epochs'])}", f"--max-minutes {float(p['max_minutes'])}"]))
+                                    f"--max-epochs {float(c['max_epochs'])}", f"--max-minutes {float(p['max_minutes'])}"]
+                                   + [f"--{k.replace('_', '-')} {p[k]}" for k in ("threads", "micro_batch", "amp") if p.get(k)]))
           r = c.get("resume") or {}
           print("resume_run=" + str(r.get("run", "")))
           print("resume_artifact=" + str(r.get("artifact", "")))
@@ -91,6 +92,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-0 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -155,6 +160,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-1 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -219,6 +228,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-2 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -283,6 +296,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-3 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -347,6 +364,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-4 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -411,6 +432,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-5 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -475,6 +500,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-6 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -539,6 +568,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-7 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -603,6 +636,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-8 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -667,6 +704,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-9 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -731,6 +772,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-10 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -795,6 +840,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-11 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -859,6 +908,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-12 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -923,6 +976,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-13 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -987,6 +1044,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-14 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1051,6 +1112,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-15 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1115,6 +1180,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-16 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1179,6 +1248,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-17 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1243,6 +1316,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-18 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1307,6 +1384,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-19 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1371,6 +1452,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-20 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1435,6 +1520,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-21 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1499,6 +1588,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-22 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1563,6 +1656,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-23 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1627,6 +1724,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-24 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1691,6 +1792,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-25 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1755,6 +1860,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-26 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1819,6 +1928,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-27 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1883,6 +1996,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-28 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -1947,6 +2064,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-29 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2011,6 +2132,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-30 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2075,6 +2200,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-31 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2139,6 +2268,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-32 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2203,6 +2336,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-33 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2267,6 +2404,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-34 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2331,6 +2472,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-35 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2395,6 +2540,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-36 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2459,6 +2608,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-37 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2523,6 +2676,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-38 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2587,6 +2744,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-39 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2651,6 +2812,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-40 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2715,6 +2880,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-41 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2779,6 +2948,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-42 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2843,6 +3016,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-43 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2907,6 +3084,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-44 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -2971,6 +3152,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-45 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3035,6 +3220,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-46 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3099,6 +3288,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-47 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3163,6 +3356,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-48 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3227,6 +3424,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-49 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3291,6 +3492,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-50 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3355,6 +3560,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-51 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3419,6 +3628,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-52 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3483,6 +3696,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-53 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3547,6 +3764,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-54 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3611,6 +3832,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-55 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3675,6 +3900,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-56 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3739,6 +3968,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-57 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3803,6 +4036,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-58 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3867,6 +4104,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-59 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3931,6 +4172,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-60 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -3995,6 +4240,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-61 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4059,6 +4308,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-62 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4123,6 +4376,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-63 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4187,6 +4444,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-64 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4251,6 +4512,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-65 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4315,6 +4580,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-66 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4379,6 +4648,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-67 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4443,6 +4716,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-68 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4507,6 +4784,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-69 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4571,6 +4852,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-70 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4635,6 +4920,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-71 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4699,6 +4988,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-72 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4763,6 +5056,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-73 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4827,6 +5124,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-74 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4891,6 +5192,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-75 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -4955,6 +5260,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-76 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5019,6 +5328,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-77 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5083,6 +5396,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-78 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5147,6 +5464,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-79 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5211,6 +5532,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-80 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5275,6 +5600,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-81 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5339,6 +5668,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-82 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5403,6 +5736,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-83 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5467,6 +5804,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-84 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5531,6 +5872,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-85 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5595,6 +5940,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-86 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5659,6 +6008,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-87 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5723,6 +6076,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-88 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5787,6 +6144,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-89 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5851,6 +6212,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-90 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5915,6 +6280,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-91 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -5979,6 +6348,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-92 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6043,6 +6416,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-93 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6107,6 +6484,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-94 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6171,6 +6552,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-95 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6235,6 +6620,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-96 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6299,6 +6688,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-97 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6363,6 +6756,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-98 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6427,6 +6824,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-99 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6491,6 +6892,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-100 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6555,6 +6960,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-101 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6619,6 +7028,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-102 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6683,6 +7096,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-103 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6747,6 +7164,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-104 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6811,6 +7232,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-105 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6875,6 +7300,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-106 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -6939,6 +7368,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-107 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7003,6 +7436,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-108 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7067,6 +7504,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-109 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7131,6 +7572,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-110 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7195,6 +7640,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-111 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7259,6 +7708,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-112 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7323,6 +7776,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-113 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7387,6 +7844,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-114 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7451,6 +7912,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-115 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7515,6 +7980,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-116 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7579,6 +8048,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-117 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7643,6 +8116,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-118 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |
@@ -7707,6 +8184,10 @@ jobs:
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-119 -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |

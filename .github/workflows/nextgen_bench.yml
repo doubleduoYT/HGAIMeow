@@ -1,0 +1,68 @@
+name: 105M training throughput by runner (precision x threads x micro-batch; throwaway model, no checkpoint)
+# Started by committing NEXTGEN_BENCH.json on the development branch, or by hand. It reads and writes no
+# checkpoint and has its own concurrency group, so it runs beside the 105M pretraining without touching it.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['NEXTGEN_BENCH.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hgaim-nextgen-105m-bench
+  cancel-in-progress: false
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [1, 2, 3, 4]   # each job lands on whatever machine the pool gives: a sample of runner CPUs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy
+      - name: Machine
+        run: |
+          lscpu | tee lscpu.txt
+          nproc; free -m
+          grep -o -w -E 'avx512_bf16|amx_bf16|amx_tile|avx512f|avx2' /proc/cpuinfo | sort | uniq -c || true
+          python -c "import torch; print('torch', torch.__version__, 'default threads', torch.get_num_threads())"
+      - name: Bench
+        run: |
+          c=$(python -c "import json; c=json.load(open('NEXTGEN_BENCH.json')); print(' '.join(f'--{k} {v}' for k, v in c['args'].items()))")
+          python -m hgai12.bench_pretrain $c --out bench-${{ matrix.sample }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nextgen105-bench-${{ matrix.sample }}
+          path: |
+            bench-${{ matrix.sample }}.json
+            lscpu.txt
+          retention-days: 30
+  table:
+    needs: bench
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nextgen105-bench-*
+          path: b
+      - name: Table
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          print("| sample | CPU | vCPU | native bf16 | torch default threads | amp | threads | micro | tok/s | s/step |")
+          print("|---|---|---|---|---|---|---|---|---|---|")
+          for f in sorted(glob.glob("b/*/bench-*.json")):
+              d = json.load(open(f)); m = d["machine"]; s = f.rsplit("-", 1)[1].split(".")[0]
+              for r in d["rows"]:
+                  print(f"| {s} | {m['cpu']} | {m['logical_cpus']} | {m['native_bf16']} | {m['default_threads']} | {r['amp']} | "
+                        f"{r.get('threads', '')} | {r.get('micro', '')} | {r.get('tokens_per_s', r.get('skipped', r.get('error', '')))} | {r.get('s_per_step', '')} |")
+          PY

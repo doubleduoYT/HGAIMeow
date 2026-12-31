@@ -58,7 +58,8 @@ jobs:
                                     f"--batch {int(p['batch'])}", f"--block {int(p['block'])}", f"--lr {float(p['lr'])}",
                                     f"--warmup {int(p['warmup'])}", f"--eval-every {int(p['eval_every'])}",
                                     f"--eval-batches {int(p['eval_batches'])}", f"--keep-every-tokens {float(p['keep_every_tokens'])}",
-                                    f"--max-epochs {float(c['max_epochs'])}", f"--max-minutes {float(p['max_minutes'])}"]))
+                                    f"--max-epochs {float(c['max_epochs'])}", f"--max-minutes {float(p['max_minutes'])}"]
+                                   + [f"--{k.replace('_', '-')} {p[k]}" for k in ("threads", "micro_batch", "amp") if p.get(k)]))
           r = c.get("resume") or {}
           print("resume_run=" + str(r.get("run", "")))
           print("resume_artifact=" + str(r.get("artifact", "")))
@@ -113,6 +114,10 @@ SESSION = """
             gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-__PK__ -D ck
           fi
           ls -la ck
+      - name: Machine (CPU, threads, bf16; recorded per session)
+        run: |
+          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
+          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
       - name: Train (<= max_minutes)
         id: t
         run: |

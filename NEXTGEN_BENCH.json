@@ -1,0 +1,4 @@
+{
+  "purpose": "Training throughput of the 105.53M model on GitHub-hosted runners: fp32 vs bf16, 2 vs 4 threads, micro-batch 2/4/8 at block 512 (the plan's batch of 8 can run as micro-batches with gradient accumulation, same data and schedule). Four jobs sample the runner pool. A throwaway model on random tokens; no checkpoint is read or written; the pretraining run 52868673463 is not touched.",
+  "args": {"amp": "fp32,bf16", "threads": "2,4", "micro": "2,4,8", "steps": 2, "warmup": 1}
+}

@@ -30,14 +30,19 @@ def lr_at(step, lr, warmup, total, min_ratio=0.1):
 
 
 @torch.no_grad()
-def val_loss(model, data, batches, bs, ctx, seed=1234):
+def val_loss(model, data, batches, bs, ctx, seed=1234, device=None, groups=1):
+    """Mean loss over `batches` draws of bs * groups windows; groups > 1 evaluates one draw in pieces of bs
+    (same windows, same mean, less memory)."""
     model.eval()
     rng = np.random.default_rng(seed)
     out = []
     for _ in range(batches):
-        x, y = data.batch("val", bs, rng)
+        x, y = data.batch("val", bs * groups, rng)
+        if device is not None:
+            x, y = x.to(device), y.to(device)
         with ctx:
-            out.append(float(model(x, y)[1]))
+            out.append(float(np.mean([float(model(x[i * bs:(i + 1) * bs], y[i * bs:(i + 1) * bs])[1])
+                                      for i in range(groups)])))
     model.train()
     return float(np.mean(out))
 
