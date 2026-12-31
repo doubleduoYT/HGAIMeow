@@ -140,7 +140,29 @@ This needs the owner's go-ahead because it stops the current run between session
 - Each step goes through the same build (`build_v12_data.yml`): the same 32K tokenizer, the same EvalGuard protection
   of every evaluation set, deduplication and these audit numbers before it is used.
 - About 700M unique tokens would keep 2B under 3 passes.
-- Nothing is downloaded yet: a new corpus is a new data release and is packed once the current run reaches the guard.
+- Step 1 was fetched and measured (run 52933781695, 2026-12-31). Nothing was packed or trained.
+
+**Step 1 measured** (FineWeb-2 / FineWeb2-HQ, FineWeb English; the 32K tokenizer):
+
+| language | docs | tokens | share whose fingerprint is in the old corpus | new tokens |
+|---|---|---|---|---|
+| ko | 80,000 | 71.7M | 11.9% | 63.5M |
+| ja | 160,000 | 131.8M | 18.0% | 108.9M |
+| zh-Hans | 160,000 | 170.9M | 18.3% | 143.4M |
+| zh-Hant | 102,065 | 108.1M | 21.3% | 85.7M |
+| ru | 160,000 | 169.9M | 13.7% | 147.2M |
+| es | 160,000 | 140.2M | 13.1% | 122.6M |
+| pt | 160,000 | 119.7M | 15.0% | 102.1M |
+| en | 120,000 | 107.3M | 41.1% | 63.4M |
+| **total** | | **1,019.6M** | | **837M** |
+
+- **About 837M new tokens.** That is more than the 700M needed to keep 2B tokens under 3 passes.
+- **Korean is the smallest gain** (63.5M). Its FineWeb2-HQ config (`kor_Hang`) does not exist, so Korean came
+  from FineWeb-2 only. Korean comes first in this model, so more Korean needs another source, such as more
+  Wikipedia (step 3).
+- **English overlaps the most** (41%). It stays capped as planned.
+- **Next:** the data release (pack, EvalGuard, deduplicate against the old corpus) waits until the current
+  session reaches its guard. The running pretraining is not changed.
 
 ## 4. Milestones and the comparison with 26M
 
