@@ -360,12 +360,13 @@ NEW = [
 # Topics resolved here leave the pending list; topics only private material could answer are added to it.
 PENDING_DROP = {"cu-3d-name", "hg-account"}
 PENDING_ADD = [
-    dict(id="changedse-details", name="ChangedSE Mobile 실행 방식",
+    # No runtime aliases: questions name ChangedSE Mobile or C:U 3D, whose facts answer what is known.
+    dict(id="changedse-details", name="ChangedSE Mobile 실행 방식", aliases=[],
          names={"en": "how ChangedSE Mobile runs", "ja": "ChangedSE Mobileの動作方式", "zh-Hans": "ChangedSE Mobile的运行方式",
                 "zh-Hant": "ChangedSE Mobile的執行方式", "ru": "устройство ChangedSE Mobile", "es": "cómo funciona ChangedSE Mobile",
                 "pt": "como o ChangedSE Mobile funciona"},
          need="native runtime, languages, multiplayer and emotes: only in the private repository; a public README or devlog is needed"),
-    dict(id="cu-3d-mod-plan", name="C:U 3D 모드 계획",
+    dict(id="cu-3d-mod-plan", name="C:U 3D 모드 계획", aliases=[],
          names={"en": "the C:U 3D mod plan", "ja": "C:U 3DのMOD計画", "zh-Hans": "C:U 3D模组计划", "zh-Hant": "C:U 3D模組計畫",
                 "ru": "план мода C:U 3D", "es": "el plan del mod C:U 3D", "pt": "o plano do mod C:U 3D"},
          need="what the mod would contain, its engine and schedule (the owner said only that the direction is under review)"),

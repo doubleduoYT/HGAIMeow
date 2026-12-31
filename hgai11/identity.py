@@ -147,6 +147,19 @@ PROJECTS = {
 for _name, (_pat, _answers) in PROJECTS.items():
     ANSWERS["project_" + _name] = _answers
 
+# HGSoft's projects at run time (Hybrid with the knowledge base): from data/hgsoft_kb (2026-12-31). ANSWERS["projects"]
+# stays as it was, because the SFT generators build training data from it.
+RUNTIME_PROJECTS = {
+    "ko": ["HGSoft 프로젝트로는 운영체제 프로젝트 HigraOS, AI 서비스 HGAI와 그 고양이 AI인 나, 기여 플랫폼 HGAI Grow, 유니티 블록 코딩 확장 UniBlocks, Overuse Controller, 강화학습 연구 CUNeural이 있어. 그 밖에 Gunsaw, KartSim, ChangedSE 비공식 모바일 포팅과 팬게임 ArenaSaw도 있어."],
+    "en": ["HGSoft's projects include the operating-system project HigraOS, the AI service HGAI with me as its cat, the contribution platform HGAI Grow, the Unity block-coding extension UniBlocks, Overuse Controller and the reinforcement-learning research CUNeural. There are also unofficial phone ports of Gunsaw, KartSim and ChangedSE, plus the fan game ArenaSaw."],
+    "ja": ["HGSoftのプロジェクトには、OSプロジェクトのHigraOS、AIサービスのHGAIとその貢献プラットフォームGrow（HGAIの猫はわたし）、ブロックコーディング拡張UniBlocks、Overuse Controller、強化学習研究のCUNeuralがあります。ほかにGunsaw・KartSim・ChangedSEの非公式スマホ移植と、ファンゲームのArenaSawもあります。"],
+    "zh-Hans": ["HGSoft的项目有操作系统项目HigraOS、AI服务HGAI及其贡献平台Grow（其中的猫咪就是我）、积木编程扩展UniBlocks、Overuse Controller，以及强化学习研究CUNeural。另外还有Gunsaw、KartSim、ChangedSE的非官方手机移植，和同人游戏ArenaSaw。"],
+    "zh-Hant": ["HGSoft的專案有作業系統專案HigraOS、AI服務HGAI及其貢獻平台Grow（其中的貓咪就是我）、積木程式擴充UniBlocks、Overuse Controller，以及強化學習研究CUNeural。另外還有Gunsaw、KartSim、ChangedSE的非官方手機移植，和同人遊戲ArenaSaw。"],
+    "ru": ["У HGSoft есть проект операционной системы HigraOS, ИИ-сервис HGAI (его кошка — это я), платформа вкладов Grow, расширение блочного программирования UniBlocks, Overuse Controller и исследование обучения с подкреплением CUNeural. Ещё есть неофициальные порты на телефоны: Gunsaw, KartSim и ChangedSE, и фанатская игра ArenaSaw."],
+    "es": ["Los proyectos de HGSoft son el proyecto de sistema operativo HigraOS, el servicio de IA HGAI (yo soy su gato), la plataforma de contribuciones HGAI Grow, la extensión de bloques UniBlocks para Unity, Overuse Controller y la investigación de aprendizaje por refuerzo CUNeural. También hay ports no oficiales para teléfono de Gunsaw, KartSim y ChangedSE, y el juego fan ArenaSaw."],
+    "pt": ["Os projetos da HGSoft são o projeto de sistema operacional HigraOS, o serviço de IA HGAI (eu sou o gato dele), a plataforma de contribuições HGAI Grow, a extensão de blocos UniBlocks para Unity, o Overuse Controller e a pesquisa de aprendizado por reforço CUNeural. Também há ports não oficiais para celular de Gunsaw, KartSim e ChangedSE, e o jogo de fã ArenaSaw."],
+}
+
 _ORG = r"(HG\s*Soft|HGSoft|에이치지\s*소프트|HG\s*소프트|HG\s*Company|HG\s*컴퍼니|HG\s*사(?![가-힣])|HG사)"
 _HGAI = r"HGAI(?!M)(?![A-Za-z])"
 PATTERNS = {
@@ -208,6 +221,18 @@ PATTERNS = {
 }
 
 
+# "Is HGSoft a person or a company?" at run time: the reviewed org answer, not a knowledge-base fact.
+ORG_KIND = {
+    "ko": _ORG + r".*(사람|인명).*(회사|단체)|" + _ORG + r".*(회사|단체).*(사람|인명)",
+    "en": r"(?i)(HG\s*Soft|HG\s*Company).*\b(person|people)\b.*\b(company|organi[sz]ation)\b|(HG\s*Soft|HG\s*Company).*\bcompany\b.*\bperson\b",
+    "ja": r"(HGSoft|HG Company).*人.*会社|(HGSoft|HG Company).*会社.*人",
+    "zh-Hans": r"(HGSoft|HG Company).*人名?.*公司|(HGSoft|HG Company).*公司.*人名", "zh-Hant": r"(HGSoft|HG Company).*人名?.*公司|(HGSoft|HG Company).*公司.*人名",
+    "ru": r"(?i)(HGSoft|HG Company).*человек.*компани|(HGSoft|HG Company).*компани.*человек",
+    "es": r"(?i)(HGSoft|HG Company).*persona.*empresa|(HGSoft|HG Company).*empresa.*persona",
+    "pt": r"(?i)(HGSoft|HG Company).*pessoa.*empresa|(HGSoft|HG Company).*empresa.*pessoa",
+}
+
+
 # Structural fallbacks, tried after PATTERNS: a second-person reference to the assistant together
 # with a maker/company word (who_made_you) or a name word (who_are_you). They cover phrasings the
 # lists above do not ("Which developer made you?", "你是被谁开发出来的？", "¿De qué empresa eres?")
@@ -255,11 +280,39 @@ def intent(q: str, lang: str) -> str | None:
     return None
 
 
-def identity_answer(q: str, lang: str, rng=None) -> tuple[str, str] | None:
-    """(intent, answer) for identity questions, else None."""
+# Identity intents answered from ANSWERS even when a knowledge-base name is in the question (who HGAIM is,
+# who made it, what it can do, the project list, HGAI the service): reviewed answers. Every other intent, and
+# every project name, goes through the knowledge base when it is on.
+_CORE = {"who_are_you", "who_made_you", "developer", "ability", "projects", "service", "unknown_project"}
+
+
+def identity_answer(q: str, lang: str, rng=None, answer_lang: str | None = None,
+                    kb: bool = False) -> tuple[str, str] | None:
+    """(intent, answer) for identity questions, else None. lang: the question's language; answer_lang: the
+    language to answer in (default lang).
+
+    kb=True (the Hybrid runtime only): the verified HGSoft knowledge base (hgai11/hgsoft_kb.py) answers
+    questions about its topics; its answers are named "kb-<fact id>[+<fact id>]". kb=False keeps the stored
+    answers exactly as before, for the SFT generators that build training data from them."""
     name = intent(q, lang)
+    if kb:
+        from .hgsoft_kb import enabled, kb_answer, mentions
+        if enabled():
+            pat = ORG_KIND.get(lang)
+            if pat and re.search(pat, q, re.I):
+                name = "org"
+            if name not in _CORE:
+                found = kb_answer(q, lang, answer_lang or lang)
+                if found:
+                    return "kb-" + "+".join(found[0]), found[1]
+                if name and name.startswith("project_") and mentions(q):
+                    return None   # the project is only mentioned (a story, a translation, a remark)
+            if name == "projects":
+                options = RUNTIME_PROJECTS.get(answer_lang or lang) or RUNTIME_PROJECTS["en"]
+                return name, options[rng.randrange(len(options))] if rng is not None else options[0]
     if not name:
         return None
+    lang = answer_lang or lang
     options = ANSWERS[name].get(lang) or ANSWERS[name]["en"]
     pick = options[rng.randrange(len(options))] if rng is not None else options[0]
     return name, pick

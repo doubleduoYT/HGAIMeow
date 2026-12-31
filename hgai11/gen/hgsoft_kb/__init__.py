@@ -20,6 +20,8 @@
 """
 from __future__ import annotations
 
+import re
+
 import hashlib
 import json
 import random
@@ -355,14 +357,56 @@ def summarize(rows: list[dict]) -> dict:
 
 
 # --------------------------------------------------------------------------- files
+# Runtime lookup (hgai11/hgsoft_kb.py): the entity each fact is about and the regexes that name it. Facts that
+# share an entity are told apart by their training phrasings ("ask"; the held-out phrasing is never included).
+ENTITY = {"hg-meaning": "HG", "hg-slogans": "HGSoft", "hgsoft-doubdu": "HGSoft", "official-vs-unofficial": "HGSoft",
+          "history": "HGSoft", "hgai-vs-hgaim": "HGAI", "hgai-project": "HGAI", "casualties-3d": "C:U 3D",
+          "hg-os-2-pygame": "HG OS 2", "higraose-vs-g": "HigraOSg"}
+ALIASES = {
+    "HG": [r"(?<!телефон )(?<!tel[eé]fono )(?<!teléfono )(?<!celular )(?<!s[eé]rie )(?<![A-Za-z])HG(?![A-Za-z])(?!\s*(?:OS|BOT|H(?![A-Za-z])|Plaza|Account|휴대폰|폰|phone|携帯|手机|手機|телефон|tel[eé]fono|celular|소프트|Soft|Company|컴퍼니|사(?![가-힣])))"],
+    "HGSoft": [r"HG\s*Soft", r"HG\s*Company", r"HG\s*소프트", r"에이치지\s*소프트", r"HG\s*컴퍼니"],
+    "DoubDu": [r"DoubDu", r"덥듀", r"Doubleduo"],
+    "HGAI": [r"HGAI(?![A-Za-z])(?!\s*(?:Grow|Meow|API|M\b))"],
+    "HGAIM": [r"HGAIM", r"HGAI\s*Meow"],
+    "HGAI Grow": [r"HGAI\s*Grow"],
+    "HigraOS": [r"Higra\s*OS(?![A-Za-z])"],
+    "HigraOSe": [r"Higra\s*OSe(?![A-Za-z])"],
+    "HigraOSg": [r"Higra\s*OSg(?![A-Za-z])"],
+    "C:U 3D": [r"C\s*:?\s*U\s*3D", r"Casualties[:\s-]*(?:Unknown\s*)?3D"],
+    "C:U Mobile": [r"C\s*:\s*U\s*Mobile", r"CU\s*Mobile", r"Casualties[:\s]*(?:Unknown\s*)?Mobile"],
+    "HG 휴대폰": [r"HG\s*(?:휴대폰|폰|phone|携帯|手机|手機|телефон|tel[eé]fono|celular)", r"(?:телефон\w*|tel[eé]fono|celular)\s+HG(?![A-Za-z])"],
+    "HG OS": [r"HG\s*OS(?!\s*2)(?![A-Za-z])", r"HG\s*OS\s*(?:\+|Advanced)"],
+    "HG OS 2": [r"HG\s*OS\s*2"],
+    "HG H": [r"HG\s*H(?![A-Za-z])"],
+    "Casualties: Discord": [r"Casualties[:\s]*Discord"],
+    "EntryMobile": [r"Entry\s*Mobile", r"entry-android-runner"],
+}
+
+
+# The fact a short "what is X?" question about the entity gets (default: the entity's first fact).
+PRIMARY = {"HGSoft": "hgsoft-doubdu", "HGAIM": "hgaim-specs", "HGAI": "hgai-vs-hgaim", "HigraOS": "higraos",
+           "Gunsaw Mobile": "gunsaw-mobile", "C:U 3D": "cu-3d"}
+
+
+def _alias_list(name):
+    return ALIASES.get(name) or [re.escape(name).replace("\\ ", "\\s*")]
+
+
 def kb_records():
     facts = []
     for f in FACTS:
+        entity = ENTITY.get(f["id"]) or NAME[f["id"]]
         facts.append({"id": f["id"], "topic": f["topic"], "kind": f["kind"], "status": f["status"], "volatility": f["volatility"],
                       "public": True, "checked": CHECKED, "source": f["source"], "keys": f["keys"], "text": f["text"],
-                      "formal_ko": f["formal_ko"]})
-    pending = [{"id": p["id"], "name": p["name"], "names": p.get("names"), "need": p["need"], "checked": CHECKED,
-                "status": "unverified: the model says it does not know"} for p in PENDING]
+                      "formal_ko": f["formal_ko"], "entity": entity, "aliases": _alias_list(entity),
+                      "primary": PRIMARY.get(entity, next(x["id"] for x in FACTS if (ENTITY.get(x["id"]) or NAME[x["id"]]) == entity)) == f["id"],
+                      "ask": {lg: f["q"][lg][:-1] for lg in LANGS}})
+    pending = []
+    for p in PENDING:
+        names = {lg: (p.get("names") or {}).get(lg) or p["name"] for lg in LANGS}
+        pending.append({"id": p["id"], "name": p["name"], "names": p.get("names"), "need": p["need"], "checked": CHECKED,
+                        "status": "unverified: the model says it does not know", "aliases": p["aliases"] if "aliases" in p else _alias_list(p["name"]),
+                        "answer": {lg: UNKNOWN_A[0][lg].format(x=names[lg]) for lg in LANGS}})
     return facts, pending
 
 

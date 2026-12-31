@@ -82,7 +82,7 @@ jobs:
           mkdir -p bundle/reports bundle/logs
           git archive HEAD run_hgai11.py hgai11 hgai_core.py hgaim_v14_client.py hgaim_v15_client.py hgaim_v16_client.py \
             hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt \
-            knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml \
+            knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml data/hgsoft_kb/facts.jsonl data/hgsoft_kb/pending.jsonl \
             scripts/hgaim_socket_probe.py scripts/hgaim_stream_check.py scripts/bench_context.py | tar -x -C bundle
           rm -f bundle/hgai11/native/*.so
           cp candidate/checkpoints/hgai11_int8.npz bundle/

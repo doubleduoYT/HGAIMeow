@@ -162,6 +162,25 @@ In both cases the existing sets (rel10–rel15) and the core evaluation are chec
 
 REL15 and the 105M pretraining are not changed.
 
+## Runtime use (Hybrid only, 2026-12-31; not deployed)
+
+`hgai11/hgsoft_kb.py` answers HGSoft questions in Hybrid from `facts.jsonl` and `pending.jsonl`.
+
+**Results on REL12A, Hybrid:**
+
+| set | KB off | KB on |
+|---|---|---|
+| this set (592 items) | ok 0.069 | ok 0.507 |
+| rel10 | 0.250 | 0.257 |
+| rel12 | 0.409 | 0.409 |
+
+On rel10 and rel12, code, translation and chat replies are unchanged.
+
+**Not touched:** Raw and Guarded. **Switch:** `HGAI_HGSOFT_KB=0` turns it off.
+
+Details: `reports/release/kbsft/RUNTIME_KB.md`. The training experiment (knowledge rows at 1/3/6% of SFT batches)
+is planned apart: `reports/release/kbsft/PLAN.md`.
+
 ## Baseline v2: REL12A on the website-expanded evaluation (456 items, 2026-12-31)
 
 **Setup:** the same settings as below (320-token window, user turns kept, 1 seed). This is the baseline that a

@@ -774,6 +774,11 @@ class HGAIEngineV11:
             return options[self.rng.randrange(len(options))]
         name = bare_entity(q)
         if name:
+            from .hgsoft_kb import kb_answer
+            found = kb_answer(q, qlang or lang, lang)
+            if found:   # a bare project name: its verified description (Hybrid; Raw never comes here)
+                trace.update(route="knowledge", detail="identity-kb-" + "+".join(found[0]))
+                return found[1]
             from .identity import ANSWERS
             options = ANSWERS[name].get(lang) or ANSWERS[name]["en"]
             trace.update(route="knowledge", detail="identity-" + name)
@@ -794,7 +799,7 @@ class HGAIEngineV11:
         if out is None:
             out = self._calc(q, lang, trace)
         if out is None:
-            found = identity_answer(q, lang, self.rng)
+            found = identity_answer(q, lang, self.rng, kb=True)
             if found:
                 trace.update(route="knowledge", detail="identity-" + found[0])
                 out = found[1]
@@ -850,8 +855,8 @@ class HGAIEngineV11:
 
     def _identity(self, q, qlang, lang):
         """identity_answer matched in the question's language, answered in the answer language."""
-        found = identity_answer(q, qlang, self.rng)
-        if found and lang != qlang:
+        found = identity_answer(q, qlang, self.rng, answer_lang=lang, kb=True)
+        if found and lang != qlang and not found[0].startswith("kb-"):
             from .identity import ANSWERS
             options = ANSWERS[found[0]].get(lang) or ANSWERS[found[0]]["en"]
             found = (found[0], options[self.rng.randrange(len(options))])
