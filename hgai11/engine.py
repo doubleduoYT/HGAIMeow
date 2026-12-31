@@ -506,6 +506,7 @@ class HGAIEngineV11:
         that hit the token limit mid-sentence continues (bounded) to its sentence end."""
         if toks is None:
             toks = self._prompt(q, cards, max_new_tokens, system)
+        self.last_prompt = toks   # what the model saw (evaluation: is an earlier value still in the window?)
         self._current_q = q
         seed = None if self.seed is None else self.rng.randrange(1 << 30)
         budget = self._budget(max_new_tokens, len(toks))

@@ -409,8 +409,12 @@ REL14_MIX = REL13_MIX | {"v12-inputs": 0.02, "v12-state": 0.015, "rel10-identity
                          "rel13-keep": 0.015, "rel13-tool": 0.0,
                          "rel14-context": 0.045, "rel14-input": 0.025, "rel14-identity": 0.02, "rel14-tone": 0.04,
                          "rel14-code": 0.015, "rel14-arith": 0.005, "rel14-keep": 0.015}
-MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX, "rel14": REL14_MIX}
-for _k in ADDED_MIX | REL14_MIX:
+# REL-15: the copy curriculum and tone-with-task rows; REL-14's Korean cat chat, clarification, identity, code
+# and Japanese kept as replay (Korean first); REL-14's context rows give way to the curriculum.
+REL15_MIX = REL14_MIX | {"rel14-context": 0.02, "rel14-tone": 0.05, "rel15-copy": 0.06, "rel15-tone": 0.04}
+MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX, "rel14": REL14_MIX,
+               "rel15": REL15_MIX}
+for _k in ADDED_MIX | REL15_MIX:
     FAMILY[_k] = _k
 
 
@@ -420,7 +424,7 @@ def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel
     present = {family_of(e["source"]) for e in train}
     shares = MIX_PRESETS[preset]
     extra = {k: v for k, v in shares.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL14_MIX}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL15_MIX}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)

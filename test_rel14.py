@@ -79,8 +79,7 @@ class EvalSet(unittest.TestCase):
 
 class Plan(unittest.TestCase):
     def test_config(self):
-        c = json.loads((ROOT / "SFT_REL14.json").read_text(encoding="utf-8"))
-        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text(encoding="utf-8")))
+        c = json.loads((ROOT / "SFT_REL14.json").read_text(encoding="utf-8"))   # SFT_REL_NEXT.json is REL-15 now (test_rel15)
         a, k = c["variants"]["REL14A"], c["variants"]["REL14K"]
         self.assertEqual(a["merge"], k["merge"])          # the same data; only the starting point differs
         self.assertEqual(a["sft_init_from"]["artifact"], "ablation-REL12A-unapproved")

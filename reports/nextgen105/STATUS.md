@@ -24,25 +24,22 @@ duplicate. It is a separate track from the 26M service, and nothing from it is r
 - No validation loss yet: evaluation runs every 1,000 steps, so it first runs in session 2.
 - Session 2 started at 04:57 UTC from session 1's checkpoint (model, optimizer, data order and random state).
 
-## Throughput: the 2B target does not fit on these runners
+## Throughput (corrected 2026-12-31, ENVIRONMENT.md)
 
-- Session 1 got a runner with no bf16 support and 2 torch threads, so it trained at 231 tokens/s.
-- The pilot (run 50185062125) trained the same shape at 736 tokens/s on a runner with bf16.
-- The earlier estimate of about 21 runner-days assumed the pilot's speed. It was wrong for this hardware.
+- Session 1 trained at 231 tokens/s, in fp32 with 2 threads, on a runner without native bf16.
+- The runner benchmark (run 52918729995) measured the same model on four sampled runner CPUs. The best setting of each
+  (`--amp auto`, 2 threads) gave 385 to 1,360 tokens/s; the mean is about 750.
+- The earlier "about 100 days for 2B" assumed every session would be as slow as session 1. Recomputed:
 
-| goal | tokens | sessions at 231 tok/s | days of back-to-back sessions |
+| goal | tokens | at ~750 tok/s (mean) | at 385 tok/s (slowest sample) |
 |---|---|---|---|
-| the workflow's 120 sessions | ~467M | 120 | ~23 |
-| epoch guard (4 passes of the corpus) | ~883M | ~227 | ~44 |
-| 2B target | 2,000M | ~514 | ~100 |
+| the workflow's 120 sessions | — | ~1.5B tokens in ~23 days | ~0.78B |
+| epoch guard (4 passes of the corpus) | ~883M | ~14 days | ~27 days |
+| 2B target | 2,000M | ~31 days (needs a larger corpus, ENVIRONMENT.md §3) | ~60 days |
 
-The parameter count, tokenizer, languages and 2B target are unchanged. To reach 2B tokens in useful time, one of
-these is needed:
-- a faster trainer (a GPU, or a CPU runner with bf16);
-- a larger corpus (at 220.8M unique tokens, 2B would be about 9 passes in any case);
-- a decision to stop earlier, at a token count where the 105M model already beats the 26M one on the same scorer.
-
-Until then the chained sessions continue. Milestone checkpoints are kept every 250M tokens.
+- A free GPU (ENVIRONMENT.md §2, notebook ready, not yet run) would be expected to be 15–30× faster. That is an estimate
+  until the notebook's benchmark replaces it.
+- The parameter count, tokenizer, languages and 2B target are unchanged. Milestone checkpoints are kept every 250M tokens.
 
 ## Runtime on the Pi
 

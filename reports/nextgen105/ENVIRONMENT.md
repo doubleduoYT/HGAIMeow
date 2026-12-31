@@ -1,0 +1,161 @@
+# 105M training environment: runners, precision, threads, batch, GPU, corpus (2026-12-31)
+
+The pretraining run 52868673463 keeps going. It was not stopped or restarted, and its checkpoints are untouched. Everything below was
+measured beside it. Its own sessions use the workflow pinned at its start commit, so the changes here
+take effect only in a later run that resumes from its last session.
+
+## 1. GitHub-hosted runners (nextgen_bench.yml, run 52918729995)
+
+**Setup:**
+- Four jobs sampled the runner pool.
+- A throwaway 105M model on random tokens: no checkpoint is read or written. Token values do not change the speed.
+- Block 512, a full step (forward, backward, AdamW).
+- Every runner had 4 vCPUs (2 cores with SMT), and torch picked 2 threads by default.
+
+**Tokens/s** (micro-batch 2 / 4 / 8):
+
+| CPU | native bf16 | fp32 2 thr | fp32 4 thr | bf16 2 thr | bf16 4 thr |
+|---|---|---|---|---|---|
+| Intel Xeon 6975P-C | yes (AMX) | 406 / 428 / 449 | 437 / 452 / 442 | 1087 / **1359** / 1258 | 1001 / 1105 / 1078 |
+| AMD EPYC 9V45 | yes | 259 / 270 / 264 | 250 / 252 / 264 | 766 / **819** / 759 | 737 / 799 / 793 |
+| AMD EPYC 9V74 | yes | 243 / 252 / 254 | 223 / 230 / 235 | 452 / 432 / 436 | 448 / **463** / 455 |
+| Intel Xeon Platinum 8573C | no | 346 / 371 / 383 | **385** / 383 / 384 | — | — |
+
+**Findings:**
+- **Precision is the only setting that matters.** bf16 is 1.8–3.0× fp32 where the CPU has it. On the CPU without it,
+  emulated bf16 would be slower, and `--amp auto` already falls back to fp32 there. Which CPU a session gets decides its speed:
+  450 to 1,360 tokens/s.
+- **Threads: 2 is right.** These runners have 2 physical cores. 4 threads gained at most 5% and often lost
+  (bf16 on the 6975P: −19%).
+- **Micro-batch:** 4 is the best or close to it everywhere, but the spread is under 10%. Changing the plan's batch of 8 is
+  not worth it. `--micro-batch 4` (gradient accumulation; same data and schedule) is available for a later run.
+- **Session 1 (231 tok/s, bf16 off) was a slow draw.** It is slower than any fp32 row here, likely a slower or busier host.
+  From the next run on, each session logs its CPU, vCPUs and native bf16 (`machine` in status.json and in the start line).
+
+**Duration, recomputed.** Assume the four sampled CPUs are equally likely, with the best setting each (`--amp auto`,
+2 threads, micro-batch 4):
+
+| | speed | 883M tokens (4-pass guard) | 2B tokens |
+|---|---|---|---|
+| mean of the samples | ~750 tok/s | ~14 days | ~31 days |
+| worst sample (8573C, fp32) | ~385 tok/s | ~27 days | ~60 days |
+| best sample (6975P, bf16) | ~1,360 tok/s | ~7.5 days | ~17 days |
+
+- Sessions run back to back, one at a time, about 4.7 hours each.
+- This replaces the 100-day figure in STATUS.md, which assumed every session would be as slow as session 1.
+
+## 2. Free GPU: resuming the same run
+
+**Code (`hgai12/pretrain.py`).**
+
+| option | what it does | default |
+|---|---|---|
+| `--device cpu\|cuda\|auto` | moves the model, then loads the optimizer state onto it | cpu |
+| `--threads` | torch threads | 0 = torch's own choice |
+| `--micro-batch` | gradient accumulation within a step | 0 = whole batch at once |
+
+On a GPU, precision is bf16 where the GPU has it. Otherwise it is fp16 with loss scaling, and the scaler state is saved in the checkpoint.
+
+What stays the same:
+- model and AdamW state;
+- step and token count;
+- the plan (batch 8 × 512, lr 4e-4, warmup 2,000, cosine to 2B tokens);
+- the data position (numpy RNG state and the tokens-by-language counter);
+- the corpus and the 32K tokenizer.
+
+A checkpoint written on a GPU resumes on the CPU runners, and the reverse.
+
+**Tests:**
+- Resuming with another micro-batch and thread count reproduces the same weights in fp32: same RNG state and counters,
+  weights within 1e-4 (`test_hgai12_pretrain`).
+- In bf16, thread count alone already changes rounding by about 3e-3 after 4 steps. That is ordinary bf16 noise, not a change of the run.
+- **The CUDA path is written but not run here:** this container has no GPU.
+
+**Options without cost:**
+
+| option | GPU | limits (check the provider's current terms) | fit |
+|---|---|---|---|
+| Kaggle Notebooks | T4 ×2 or P100 | weekly GPU quota (about 30 h), sessions up to 12 h, background runs ("Save & Run All") | best: long unattended sessions |
+| Google Colab (free) | usually T4 | interactive, sessions end when idle, quota not published | short benchmarks |
+| Others (SageMaker Studio Lab, Lightning AI free credits) | T4-class | sign-up approval or small monthly credits | possible, not set up |
+
+- GitHub-hosted GPU runners are paid (larger runners), so they are excluded without the owner's approval.
+- **Nothing was run on a GPU.** This session cannot reach kaggle.com or Colab and holds no account there.
+- `notebooks/nextgen105_gpu_resume.ipynb` does the whole check in a free Kaggle or Colab notebook:
+  1. clone, download the public corpus archive, verify its checksum;
+  2. download the checkpoint (a read-only GitHub token as a notebook secret, or a release URL);
+  3. benchmark with `hgai12.bench_pretrain --device cuda`;
+  4. run a 300-step session from the real checkpoint;
+  5. compute the remaining GPU-hours.
+
+**Expectation, to be replaced by that benchmark** (an estimate, not a measurement):
+- A T4 in fp16 trains a model of this size at roughly 10–25k tokens/s, about 15–30× the CPU runners.
+- About 30 GPU-hours a week would then train 1–2.5B tokens a week.
+
+**Rule for switching:** never run a GPU session and the CPU run from the same checkpoint at once, which would fork the run.
+The switch would be:
+1. let the current CPU session finish;
+2. cancel the chained run between sessions;
+3. train on the GPU from that session's checkpoint;
+4. start a new CPU run with `resume` pointing at the GPU result.
+
+This needs the owner's go-ahead because it stops the current run between sessions.
+
+## 3. Corpus (corpus_audit.yml, run 52918907156; read-only)
+
+**Overall** (220,814,530 tokens, 236,076 documents):
+- **exact duplicate documents: 0**;
+- repeated 64-token spans: 0.13%;
+- near-duplicates (MinHash, Jaccard ≥ 0.8, sample of 59,985 documents): 0.02%;
+- held-out leakage: 34 of 16,598 validation 64-token spans (0.2%) also occur in training.
+
+| lang | tokens | share | repeated 64-token spans | short docs (<32 tokens) |
+|---|---|---|---|---|
+| ko | 48.2M | 21.8% | 0.12% | 2.9% |
+| en | 44.0M | 19.9% | 0.03% | 0.3% |
+| zh-Hans | 26.6M | 12.1% | 0.13% | 0 |
+| ja | 22.2M | 10.0% | 0.36% | 0 |
+| zh-Hant | 22.2M | 10.0% | 0.16% | 0 |
+| ru | 22.1M | 10.0% | 0.05% | 0 |
+| pt | 17.7M | 8.0% | 0.10% | 0 |
+| es | 17.7M | 8.0% | 0.23% | 0 |
+
+**Reading:**
+- The corpus is already deduplicated and clean. More passes over it, not its quality, are the limit.
+- 2B tokens would be about 9 passes, so the 4-pass guard stops at about 883M.
+- The quality sample showed no replacement characters and almost no repeated lines.
+- Its "other script" column counted kanji as foreign in Japanese. It is being re-run with the fix (CORPUS_AUDIT.json, run 2).
+
+**Licensed expansion.** Every current source is in `data/sources/registry.json` with its checked license.
+
+| step | source (license) | adds (estimate) |
+|---|---|---|
+| 1 | more of the same FineWeb-2 / FineWeb2-HQ shards for ko, ja, zh, ru, es, pt (ODC-By) | 300–500M tokens; the build used `scale` 0.5 |
+| 2 | more FineWeb English (ODC-By; English is already 20%, so capped) | up to 100M |
+| 3 | Wikipedia (CC BY-SA 4.0, attribution file kept) beyond `max_wiki_docs` 100,000 per language | 100–200M |
+| 4 | Project Gutenberg public-domain books (already a source; more titles, 8 languages where available) | 20–50M |
+
+- Each step goes through the same build (`build_v12_data.yml`): the same 32K tokenizer, the same EvalGuard protection
+  of every evaluation set, deduplication and these audit numbers before it is used.
+- About 700M unique tokens would keep 2B under 3 passes.
+- Nothing is downloaded yet: a new corpus is a new data release and is packed once the current run reaches the guard.
+
+## 4. Milestones and the comparison with 26M
+
+**Milestones:**
+- A milestone is saved every 250M tokens (`hgai12_pretrain.tokens{N}M.pt`, model only, bf16), as a 90-day artifact
+  (`nextgen105-milestones-k`).
+- Before it expires, each milestone is copied to a permanent archive release, the same way the 26M checkpoints were
+  (ARCHIVE_CHECKPOINTS.json).
+- At about 750 tok/s, the first milestone comes after about 4 days.
+
+**SFT and evaluation of milestones** is a separate experiment that starts at the first milestone:
+- SFT with the same REL data as the 26M line and the same number of steps;
+- the same scorers (core, rel10–rel15) in Raw;
+- a side-by-side table against REL12A.
+
+The SFT path for the 105M architecture (hgai12) still has to be written. It reuses hgai11's SFT data and chat format, which
+the audit in reports/release/rel15/README.md checked.
+
+**When to stop:** the 2B target stays the long-term goal. Pretraining can stop earlier if two milestones in a row add
+nothing on those scores.

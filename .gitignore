@@ -33,3 +33,5 @@ data/sft_v12/rel13t_*.stats.json
 data/private/
 data/sft_v12/rel14_*.jsonl
 data/sft_v12/rel14_*.stats.json
+data/sft_v12/rel15_*.jsonl
+data/sft_v12/rel15_*.stats.json

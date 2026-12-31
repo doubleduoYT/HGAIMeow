@@ -41,7 +41,7 @@ RATE = {"chat": {"ko": 0.85, "*": 0.75}, "other": {"ko": 0.6, "*": 0.5}, "info":
 def situations(r: dict):
     """(index, situation) of every assistant turn of a row."""
     src, cat = str(r.get("source", "")), str(r.get("category") or "")
-    if src.startswith(("rel10-", "rel11-", "rel12-", "rel13-", "rel14-")):
+    if src.startswith(("rel10-", "rel11-", "rel12-", "rel13-", "rel14-", "rel15-")):
         return
     math = src in MATH_SOURCES or cat in MATH_CATEGORIES or r.get("checked") in ("arith", "arith_first")
     other_lang = r.get("reply_lang") not in (None, r.get("lang", "ko"))

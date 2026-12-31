@@ -1,4 +1,5 @@
 {
   "purpose": "Read-only quality and duplication audit of the 105M pretraining corpus (V12 pi-ml, 220.8M unique tokens): exact and near duplicates, repeated 64-token spans, held-out leakage, simple quality signals per language. Input for the licensed data expansion plan (reports/nextgen105/DATA_PLAN.md).",
-  "release": "ckpt-archive-pi-ml-data-v12-49777148926"
+  "release": "ckpt-archive-pi-ml-data-v12-49777148926",
+  "note": "Run 2: Japanese counts kanji as its own script (run 52918907156 counted only kana, so 77% of Japanese documents read as 'other script')."
 }

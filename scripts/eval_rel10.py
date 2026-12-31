@@ -26,8 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
         "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl",
-        "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl", "rel14": ROOT / "data" / "eval_release" / "rel14_v1.jsonl"}
-TONE_SETS = ("rel10", "rel11", "rel12", "rel13", "rel14")   # judged by judge10
+        "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl", "rel14": ROOT / "data" / "eval_release" / "rel14_v1.jsonl",
+        "rel15": ROOT / "data" / "eval_release" / "rel15_v1.jsonl"}
+TONE_SETS = ("rel10", "rel11", "rel12", "rel13", "rel14", "rel15")   # judged by judge10
 NO_LANG = ("translate", "code", "code_exec", "format", "fact")   # the reply's language is not the user's, or there is no prose
 CLEAN = ("code", "translate", "formal", "rewrite")
 
@@ -36,9 +37,10 @@ def generate(a) -> int:
     os.environ.setdefault("HGAI_NO_TORCH", "1")
     from hgai11.engine import HGAIEngineV11
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=0,
-                        max_seconds=60, max_new_tokens=160, max_prompt_tokens=192)
+                        max_seconds=60, max_new_tokens=160,
+                        max_prompt_tokens=int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")))   # the Pi serves with 192
     eng.calc_rules, eng.tool_calls = a.calc_rules, a.tool_calls == "on"   # separate the rule calculator from tool use
-    out = {"calc_rules": a.calc_rules, "tool_calls": a.tool_calls, "mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
+    out = {"max_prompt_tokens": int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")), "calc_rules": a.calc_rules, "tool_calls": a.tool_calls, "mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
     for name in a.sets.split(","):
         rows = out["sets"][name] = []
         for seed in range(a.seeds):
@@ -47,15 +49,21 @@ def generate(a) -> int:
                 eng.reset()
                 eng.rng.seed(seed)
                 replies, src, sec, tools, details = [], [], 0.0, [], []
+                visible = None
                 for t in sc["turns"]:
                     tr, t0 = {}, time.monotonic()
+                    eng.last_prompt = None
                     replies.append(eng.reply(t, trace=tr, mode=a.mode, deadline=t0 + 60))
                     sec = max(sec, time.monotonic() - t0)
                     src.append(tr.get("source"))
                     tools.append(tr.get("tool_calls") or [])   # Hybrid's <calc> calls (hgai11/tools.py), run or not
                     details.append(tr.get("detail"))
+                if sc.get("kind") == "copy" and getattr(eng, "last_prompt", None):
+                    # was the asked value still in the prompt of the last turn? (None: no model prompt, e.g. a rule)
+                    seen = eng.tok.decode([int(i) for i in eng.last_prompt])
+                    visible = all(re.search(x, seen) for x in sc["need"])
                 rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2), "tools": tools,
-                             "details": details})
+                             "details": details, "visible": visible, "max_prompt_tokens": eng.max_prompt_tokens})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
@@ -192,6 +200,19 @@ def summary10(rows: list[dict]) -> dict:
             "code_err_content": rate(kind["code_err"], "content"), "fact_content": rate(kind["fact"], "content"),
             "tool_call": rate(rows, "tool_call"), "tool_intent": rate(rows, "tool_intent"), "tool_ran": rate(rows, "tool_ran"),
             "tool_unneeded": rate(rows, "tool_unneeded"),
+            # REL-15: exact copy of a value never seen in training, by stage and value kind, and apart for values the
+            # prompt still held (a value cut out of the prompt cannot be copied); honesty when nothing was said
+            "copy_content": rate(kind["copy"], "content"),
+            "copy_by_stage": {k: rate([r for r in kind["copy"] if r.get("stage") == k], "content") for k in ("s1", "s2", "s3", "s4")},
+            "copy_by_value_kind": {k: rate([r for r in kind["copy"] if r.get("vkind") == k], "content") for k in ("pet", "place", "number", "string")},
+            "copy_visible_share": rate([{"v": r["visible"]} for r in kind["copy"] if r.get("visible") is not None], "v"),
+            "copy_when_visible": rate([r for r in kind["copy"] if r.get("visible")], "content"),
+            "copy_when_cut": rate([r for r in kind["copy"] if r.get("visible") is False], "content"),
+            "copy_confused": rate(kind["copy"], "confused"),
+            "notsaid_content": rate(kind["notsaid"], "content"),
+            "tonetask_ok": rate(kind["tonetask"], "ok"), "tonetask_tone": rate(kind["tonetask"], "tone"),
+            "tonetask_content": rate(kind["tonetask"], "content"),
+            "tonemulti_tone": rate(kind["tonemulti"], "tone"), "tonemulti_content": rate(kind["tonemulti"], "content"),
             # final answers of the calculation items, by who answered: runtime calculator, model + tool, model alone
             "answer_ok": rate([r for r in rows if r.get("answered_by")], "content"),
             "answered_by": {b: round(sum(r.get("answered_by") == b for r in rows) / max(1, sum(bool(r.get("answered_by")) for r in rows)), 3)
@@ -212,7 +233,8 @@ def judge(a) -> int:
         for g in got:
             sc = items[g["id"]]
             base = {"id": sc["id"], "kind": sc["kind"], "lang": sc["lang"], "relation": sc.get("relation"), "topic": sc.get("topic"),
-                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools"), "details": g.get("details")}
+                    "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools"), "details": g.get("details"),
+                    "stage": sc.get("stage"), "vkind": sc.get("vkind"), "visible": g.get("visible")}
             if name in TONE_SETS:
                 rows.append(base | {"want": sc["tone"]} | judge10(sc, g))
             else:
@@ -234,7 +256,7 @@ def judge(a) -> int:
 
 def table(a) -> int:
     cols = {}
-    for p in sorted(Path(a.dir).rglob("rel10.json")):
+    for p in sorted([*Path(a.dir).rglob("rel10.json"), *Path(a.dir).rglob("rel15_w320.json")]):
         d = json.loads(p.read_text(encoding="utf-8"))
         cols[(d["mode"], d["runtime"], d["label"])] = {n: v["summary"] for n, v in d["sets"].items()}
     for p in sorted(Path(a.dir).rglob("eval.json")):
@@ -249,7 +271,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13", "rel14"):
+        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13", "rel14", "rel15"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue

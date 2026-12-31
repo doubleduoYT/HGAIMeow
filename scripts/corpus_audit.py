@@ -70,7 +70,7 @@ def minhash(tok, rng_a, rng_b):
 
 
 URL = re.compile(r"https?://|www\.")
-SCRIPTS = {"ko": r"[가-힣]", "ja": r"[\u3040-\u30ff]", "zh-Hans": r"[\u4e00-\u9fff]", "zh-Hant": r"[\u4e00-\u9fff]",
+SCRIPTS = {"ko": r"[가-힣]", "ja": r"[\u3040-\u30ff\u4e00-\u9fff]", "zh-Hans": r"[\u4e00-\u9fff]", "zh-Hant": r"[\u4e00-\u9fff]",
            "ru": r"[а-яА-ЯёЁ]", "en": r"[A-Za-z]", "es": r"[A-Za-zñÑáéíóú]", "pt": r"[A-Za-zãõçÇáéíóú]"}
 
 

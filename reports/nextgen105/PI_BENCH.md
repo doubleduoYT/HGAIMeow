@@ -14,13 +14,25 @@ automatic update.
 
 ## Running it on the Pi, isolated from the services
 
-Run from a temporary checkout, never from the deployed directory:
+One command from your PC: it logs in over SSH, makes a temporary sparse checkout (about 7 MB: `deploy/pi`,
+`scripts`, `hgai11`, `hgai12` and the top-level files), runs INT8 and INT4 for the 105M and 26M shapes, prints the
+table, keeps the result archive in `/tmp`, and removes the checkout. Replace `PI_USER@PI_HOST` (for example
+`doubleduo@raspberrypi.local`).
 
 ```bash
-git clone --depth 1 -b ccr-f27b1a57-lk8ug6 https://github.com/doubleduoYT/HGAIMeow.git /tmp/hgaim-bench-src
-cd /tmp/hgaim-bench-src
-ARCHS="E-gqa7-896x10 v11-pi-26M" QUANTS="int8 int4" THREADS=1,3 ACT=0,1 bash deploy/pi/pi_bench_100m.sh
+ssh -t PI_USER@PI_HOST 'set -e; D=$(mktemp -d /tmp/hgaim-bench-src.XXXXXX); trap "rm -rf \"$D\"" EXIT; git clone -q --depth 1 --filter=blob:none --sparse -b ccr-f27b1a57-lk8ug6 https://github.com/doubleduoYT/HGAIMeow.git "$D" && cd "$D" && git sparse-checkout set deploy/pi scripts hgai11 hgai12 && echo "commit $(git rev-parse --short HEAD)" && ARCHS="E-gqa7-896x10 v11-pi-26M" QUANTS="int8 int4" THREADS=1,3 ACT=0,1 bash deploy/pi/pi_bench_100m.sh; ls -1t /tmp/hgaim-bench100m-*.tar.gz 2>/dev/null | head -1'
 ```
+
+To copy the result archive back to the PC afterwards:
+
+```bash
+scp "PI_USER@PI_HOST:$(ssh PI_USER@PI_HOST 'ls -1t /tmp/hgaim-bench100m-*.tar.gz | head -1')" .
+```
+
+- It needs `git`, `python3`, `python3-numpy` and `gcc` on the Pi (all present for the HGAIM service). It checks for
+  them and stops if one is missing; it installs nothing.
+- To measure swapping as well (the service may be slower for a few minutes), put `SWAP_TEST=1` before `ARCHS=`.
+- The same steps without SSH, on the Pi itself: run the part between the quotes.
 
 What the script does and does not do:
 - **No root needed.** No `sudo`. It never stops, restarts or reconfigures `hgaim.service` or any other service,

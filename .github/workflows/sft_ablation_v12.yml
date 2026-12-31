@@ -93,7 +93,8 @@ jobs:
           python -m hgai11.gen.rel13 --write | tee work/reports/rel13_stats.json
           python -m hgai11.gen.rel13 --write --tool | tee work/reports/rel13t_stats.json
           python -m hgai11.gen.rel14 --write | tee work/reports/rel14_stats.json
-          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/rel13_*.jsonl data/sft_v12/rel13t_*.jsonl data/sft_v12/rel14_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
+          python -m hgai11.gen.rel15 --write | tee work/reports/rel15_stats.json
+          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/rel13_*.jsonl data/sft_v12/rel13t_*.jsonl data/sft_v12/rel14_*.jsonl data/sft_v12/rel15_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
           wc -l data/sft_v12/*.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -376,8 +377,11 @@ jobs:
           python run_hgai11.py build-kernel || true
           mkdir -p out
           L="${{ matrix.variant }}@${{ matrix.step }}"
-          python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel10,rel11,rel12,rel13,rel14 --seeds 1 --label "$L" --out out/replies.json
+          python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel10,rel11,rel12,rel13,rel14,rel15 --seeds 1 --label "$L" --out out/replies.json
           python scripts/eval_rel10.py judge out/replies.json --out out/rel10.json
+          # REL-15 copy with a 320-token prompt window as well (the Pi serves 192: a value cut out cannot be copied)
+          HGAI_EVAL_MAX_PROMPT=320 python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel15 --seeds 1 --label "$L w320" --out out/replies_w320.json
+          python scripts/eval_rel10.py judge out/replies_w320.json --out out/rel15_w320.json
           python scripts/eval_v12.py --checkpoint "$N" --modes raw --sets answers,web,skills,persona,inputs --label "$L" --out out/eval.json
       - uses: actions/upload-artifact@v4
         if: always()
