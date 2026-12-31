@@ -85,6 +85,24 @@ No language and no item kind is lower.
    are kept (the installer checks them), so the bots use RT2.1 as soon as the service restarts. Nothing in the
    bots changes.
 
+## Packaging result (run 52917735606, push of commit 8fa3f94)
+
+- **Published** 2026-12-31 06:48:55 UTC as a prerelease:
+  https://github.com/doubleduoYT/HGAIMeow/releases/tag/v11-pi-ml-100k-rel12a-experimental-52474148790-rt3
+- **Model hash:** `efaccdb0…ff076fcff3`, verified against the authorization and the pointer, the same as rt2.
+- **ARM kernels:**
+  - ARM64 under qemu: max relative error 2.7e-6, OK.
+  - ARMv7 under qemu: OK.
+- **Tests:**
+  - regression on the real checkpoint: 59 tests OK;
+  - runtime checks (`test_calc_words`, `test_v11_stop`): 27 tests OK. The server stopped in 0.50 s after SIGTERM.
+- **Serving with the Pi command line:**
+  - health check OK, RSS 124 MB (peak 143 MB, limit 300);
+  - calculator expectations met: 12*12, 8개씩 7줄, 6かける7, 12 por 12;
+  - plain-text and streaming framing OK.
+- **Pointer:** `deploy/pi/EXPERIMENTAL_RELEASE.json` names rt3. Pis running `hgaim-experimental-update.timer` install it on
+  their next check, with the installer's checks and automatic rollback.
+
 ## SIGTERM ran into SIGKILL: investigation
 
 - **The log is not reachable from here.** No Pi is connected to this session.
