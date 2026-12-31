@@ -416,6 +416,12 @@ MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12
                "rel15": REL15_MIX}
 for _k in ADDED_MIX | REL15_MIX:
     FAMILY[_k] = _k
+# HGSoft knowledge SFT (a separate experiment, reports/release/kbsft/PLAN.md): the REL-12 mix of the deployed REL12A
+# with the verified knowledge rows (data/hgsoft_kb/sft_candidates_*.jsonl, source "hgsoft-kb") at 1, 3 or 6% of
+# the batches, to measure what each share teaches and what it costs the general skills.
+FAMILY["hgsoft-kb"] = "hgsoft-kb"
+for _pct in (1, 3, 6):
+    MIX_PRESETS[f"kb{_pct}"] = REL12_MIX | {"hgsoft-kb": _pct / 100}
 
 
 def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel9") -> dict:
@@ -424,7 +430,7 @@ def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel
     present = {family_of(e["source"]) for e in train}
     shares = MIX_PRESETS[preset]
     extra = {k: v for k, v in shares.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL15_MIX}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL15_MIX | {"hgsoft-kb": 0}}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)
