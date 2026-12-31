@@ -1,0 +1,9 @@
+{
+  "note": "Pack the measured expansion onto the corpus the 105M run reads: the step-1 fetch (run 52933781695: FineWeb-2 / FineWeb2-HQ for ko ja zh ru es pt, FineWeb English; ODC-By 1.0) plus more Korean (all Korean Wikipedia articles, Korean Wikisource and Wikibooks: CC BY-SA 4.0; more FineWeb-2 kor_Hang: ODC-By 1.0). New documents only (scripts/pack_expansion.py: filters, evaluation guard, exact and near duplicates, the old corpus and its validation split); the old training tokens come first unchanged and validation is copied as it is. Output: a workflow artifact and a report. Nothing is trained; the running pretraining is not touched and no release is made (release: false).",
+  "corpus_release": "ckpt-archive-pi-ml-data-v12-49777148926",
+  "step1_run": 52933781695,
+  "step1_artifacts": ["ko", "ja", "zh", "ru", "es", "pt", "en"],
+  "ko_fineweb2_scale": 6.0,
+  "wikimedia_projects": ["kowiki", "kowikisource", "kowikibooks"],
+  "release": false
+}

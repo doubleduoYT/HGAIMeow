@@ -1,0 +1,133 @@
+name: 105M corpus pack (expansion onto the corpus in use; nothing trained)
+# Started by committing CORPUS_PACK.json (or by hand). Job 1 fetches more Korean (Korean Wikimedia dumps,
+# CC BY-SA 4.0; more FineWeb-2 kor_Hang, ODC-By 1.0). Job 2 packs the step-1 fetch (corpus_expansion.yml
+# run named in CORPUS_PACK.json) and the Korean text onto the packed corpus in use with
+# scripts/pack_expansion.py and uploads the packed corpus as an artifact with its report and attribution.
+# The running pretraining is not touched: it reads its own corpus release, and nothing here is trained.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['CORPUS_PACK.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-corpus-pack
+  cancel-in-progress: false
+jobs:
+  korean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy datasets huggingface_hub
+      - name: Korean Wikimedia (Wikipedia, Wikisource, Wikibooks; CC BY-SA 4.0)
+        run: |
+          set -euo pipefail
+          P=$(python -c "import json; print(' '.join(json.load(open('CORPUS_PACK.json'))['wikimedia_projects']))")
+          # shellcheck disable=SC2086
+          python scripts/fetch_wikimedia_ko.py --projects $P --out out/wikimedia_ko.jsonl --report out/wikimedia_ko.json
+          wc -l out/wikimedia_ko.jsonl
+      - name: More FineWeb-2 Korean (ODC-By 1.0)
+        run: |
+          set -euo pipefail
+          S=$(python -c "import json; print(json.load(open('CORPUS_PACK.json'))['ko_fineweb2_scale'])")
+          python scripts/fetch_open_datasets.py --profile pi-ml --only fineweb2 --configs kor_Hang --scale "$S" \
+            --report out/fetch_report_ko.json 2>&1 | tail -n 40
+          cp data/external_pretrain/fineweb2.jsonl out/fineweb2_ko_more.jsonl
+          xz -T0 -6 out/*.jsonl
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-pack-korean
+          path: out/
+          retention-days: 90
+  pack:
+    needs: korean
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h .
+      - name: Corpus in use (tokenizer and packed tokens; read-only)
+        run: |
+          set -euo pipefail
+          T=$(python -c "import json; print(json.load(open('CORPUS_PACK.json'))['corpus_release'])")
+          gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
+          (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
+          mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
+          ls -la work/build
+      - name: Step-1 fetch (artifacts of the expansion run)
+        run: |
+          set -euo pipefail
+          R=$(python -c "import json; print(json.load(open('CORPUS_PACK.json'))['step1_run'])")
+          for n in $(python -c "import json; print(' '.join(json.load(open('CORPUS_PACK.json'))['step1_artifacts']))"); do
+            gh run download "$R" -R "$GITHUB_REPOSITORY" -n "corpus-expansion-$n" -D "exp/$n"
+          done
+          ls -la exp/*
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus-pack-korean
+          path: exp/ko_more
+      - name: Pack
+        run: |
+          set -euo pipefail
+          # Korean first (the language that needs it most keeps its documents when near-duplicates compete),
+          # then the step-1 sources by language.
+          NEW=$(ls exp/ko_more/wikimedia_ko.jsonl.xz exp/ko/*.jsonl.xz exp/ko_more/fineweb2_ko_more.jsonl.xz \
+                exp/ja/*.jsonl.xz exp/zh/*.jsonl.xz exp/ru/*.jsonl.xz exp/es/*.jsonl.xz exp/pt/*.jsonl.xz exp/en/*.jsonl.xz 2>/dev/null)
+          echo "$NEW"
+          mkdir -p out
+          # shellcheck disable=SC2086
+          python scripts/pack_expansion.py --old work/build/pretrain --tokenizer work/build/hgai11_spm.model \
+            --new $NEW --out out/pretrain --report out/pack_report.json | tail -c 3000
+          cp work/build/hgai11_spm.model out/
+          cp exp/ko_more/wikimedia_ko.json exp/ko_more/fetch_report_ko.json out/ 2>/dev/null || true
+          ls -la out
+      - name: Attribution and checksums
+        run: |
+          set -euo pipefail
+          cat > out/ATTRIBUTION.md <<'EOF'
+          # Sources of the packed corpus (v13 expansion)
+
+          - Base: the V12 pi-ml corpus (its own attribution in data/sources/registry.json of the repository).
+          - FineWeb-2 (HuggingFaceFW/fineweb-2), FineWeb2-HQ (epfml/FineWeb2-HQ), FineWeb (HuggingFaceFW/fineweb):
+            ODC-By 1.0. Built from CommonCrawl; the text stays its authors'.
+          - Korean Wikipedia, Korean Wikisource, Korean Wikibooks (dumps.wikimedia.org): CC BY-SA 4.0, Wikimedia
+            Terms of Use. Articles are the work of their contributors; titles are kept in the fetched records.
+          EOF
+          sed -i 's/^          //' out/ATTRIBUTION.md
+          (cd out && sha256sum pretrain.* hgai11_spm.model > SHA256SUMS)
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("out/pack_report.json"))
+          print(f"base train tokens: {r['base']['train_tokens']:,}  added: {r['added_train_tokens']:,}  total: {r['train_tokens']:,}  validation: {r['val_tokens']:,} (unchanged)\n")
+          print("| lang | tokens | share | added |")
+          print("|---|---|---|---|")
+          for l, v in r["train_tokens_by_lang"].items():
+              print(f"| {l} | {v:,} | {r['train_share'][l]:.1%} | {r['added_by_lang'].get(l, 0):,} |")
+          print("\n| lang | source | docs in | kept | tokens kept | other script >30% | dropped |")
+          print("|---|---|---|---|---|---|---|")
+          for x in r["rows"]:
+              print(f"| {x['lang']} | {x['source']} | {x['docs_in']:,} | {x['docs_kept']:,} | {x['tokens_kept']:,} | "
+                    f"{x['kept_foreign_over_30pct_share']:.1%} | {', '.join(f'{k} {v:,}' for k, v in x['dropped'].items())} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-ml-data-v13-pack
+          path: out/
+          retention-days: 90
+          compression-level: 6
