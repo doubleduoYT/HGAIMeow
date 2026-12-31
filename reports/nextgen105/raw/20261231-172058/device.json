@@ -1,0 +1,5 @@
+{"model": "Raspberry Pi 3 Model B Rev 1.2", "machine": "aarch64",
+ "os": "Debian GNU/Linux 13 (trixie)", "mem_total_mb": 856,
+ "governor": "ondemand",
+ "throttled": "0x50005",
+ "service": "hgaim.service", "service_active": "active", "cpus": "1-3", "weights": "random (memory and speed only, not quality)", "code": "dd6f950"}

@@ -1,0 +1,1 @@
+{"ok": true, "path": "/tmp/hgaim-bench100m-20261231-172058/kernel/q8kern-aarch64-25e63f8e0e38.so", "flags": ["-O3", "-ffast-math", "-mcpu=native"], "cc": "/usr/bin/cc"}

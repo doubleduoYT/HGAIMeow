@@ -1,0 +1,4 @@
+{"out": "/tmp/hgaim-bench100m-20261231-172058/E-gqa7-896x10.int8.npz", "arch": "E-gqa7-896x10", "quant": "int8", "mb": 101.85}
+{"out": "/tmp/hgaim-bench100m-20261231-172058/E-gqa7-896x10.int4.npz", "arch": "E-gqa7-896x10", "quant": "int4", "mb": 74.09}
+{"out": "/tmp/hgaim-bench100m-20261231-172058/v11-pi-26M.int8.npz", "arch": "v11-pi-26M", "quant": "int8", "mb": 26.23}
+{"out": "/tmp/hgaim-bench100m-20261231-172058/v11-pi-26M.int4.npz", "arch": "v11-pi-26M", "quant": "int4", "mb": 21.05}

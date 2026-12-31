@@ -75,61 +75,73 @@ Each row of the result table gives:
 On the x86 runner the 105M model decodes 3–4 times slower than the 26M one. The Pi's own numbers replace these
 once the script has run there.
 
-## First Raspberry Pi 3B measurement (owner, 2026-12-31, archive `hgaim-bench100m-20261231-172058.tar.gz`)
+## First Raspberry Pi 3B measurement (owner, 2026-12-31, `hgaim-bench100m-20261231-172058.tar.gz`)
 
-**Source.** The owner's report of the run, from code `dd6f950`.
-- The archive itself did not reach this repository's build environment. Once its `results.jsonl`,
-  `device.json` and `sample.*.tsv` are added under `reports/nextgen105/raw/20261231-172058/`, the table below is
-  regenerated from them and checked against the per-second samples.
-- Until then, the numbers are the ones the owner reported, not re-read from the raw files.
+**Raw files:** `reports/nextgen105/raw/20261231-172058/`. These are `results.jsonl`, `device.json`, `kernel.json`
+and the per-second samples. The tables below are computed from those files.
 
 **Device and conditions:**
-- Raspberry Pi 3B Rev 1.2, ARM64, Debian 13, 856 MiB RAM.
-- The HGAIM service and the other server services kept running.
-- **Under-voltage.** `get_throttled` = `0x50005`, which means under-voltage now, throttled now, under-voltage
-  occurred and throttling occurred. A separate check showed the real ARM clock at **600 MHz**, half the 3B's
-  1.2 GHz.
-- The governor was changed to `performance` during the run.
-- Random weights: speed and memory only, no quality.
-- Heavy swap I/O during the 105M runs.
+- Raspberry Pi 3 Model B Rev 1.2, aarch64, Debian 13 (trixie), 856 MB RAM.
+- Code `dd6f950`. The NEON kernel was built with `-mcpu=native`.
+- `hgaim.service` stayed active. The bench ran on cores 1–3.
+- **Power.** `get_throttled` was `0x50005` in every sample: under-voltage now, throttled now, and both have
+  occurred. The owner's separate check showed the ARM clock at **600 MHz**.
+- **Governor.** The script recorded `ondemand` at the start; the owner switched it to `performance` during the
+  run.
+- **Temperature.** 48–55 °C, so the throttling was caused by the supply, not by heat.
+- **Memory.** About **1 GB of swap was already in use** before the first measurement (1,078 MB). MemAvailable
+  stayed between 115 and 213 MB.
+- Random weights: speed and memory only.
 
-| model | weights | best decode tok/s | configuration | peak RSS MB | prefill tok/s |
-|---|---|---|---|---|---|
-| 105M (E-gqa7-896x10) | INT8 | **4.15** | 3 threads, int8 activations off | 144.5 | about 4.4 |
-| 105M | INT4 | 3.26 | 3 threads, int8 activations on | 116.7 | |
-| 26M (v11-pi) | INT8 | 7.68 | | | about 20.7 |
-| 26M | INT4 | 8.45 | | | |
+| model | weights | decode threads | int8 activations | load s | swap in / out during load MB | peak RSS MB | prefill tok/s | first token s (128-token prompt) | decode tok/s |
+|---|---|---|---|---|---|---|---|---|---|
+| 105M | INT8 | 1 | off | 11.5 | 22 / 0 | 144.5 | 4.2 | 53.8 | 1.75 |
+| 105M | INT8 | 1 | on | 159.3 | 233 / 175 | 139.9 | 2.0 | 66.7 | 1.52 |
+| 105M | INT8 | 3 | off | 175.8 | 215 / 187 | 141.2 | 4.4 | 29.1 | **4.15** |
+| 105M | INT8 | 3 | on | 174.3 | 203 / 182 | 140.0 | 4.4 | 29.2 | 3.88 |
+| 105M | INT4 | 1 | off | 6.9 | 17 / 24 | 116.6 | 4.2 | 30.3 | 1.44 |
+| 105M | INT4 | 1 | on | 70.1 | 92 / 77 | 116.4 | 4.4 | 29.4 | 2.91 |
+| 105M | INT4 | 3 | off | 42.1 | 84 / 44 | 116.5 | 4.3 | 29.9 | 2.11 |
+| 105M | INT4 | 3 | on | 26.6 | 68 / 48 | 116.7 | 4.3 | 29.5 | 3.26 |
+| 26M | INT8 | 1 | off | 1.6 | 0 / 0 | 68.1 | 20.6 | 6.2 | 5.74 |
+| 26M | INT8 | 1 | on | 1.6 | 0 / 0 | 68.0 | 20.7 | 6.2 | 7.37 |
+| 26M | INT8 | 3 | off | 1.6 | 0 / 0 | 68.0 | 20.5 | 6.3 | **7.68** |
+| 26M | INT8 | 3 | on | 1.7 | 0 / 0 | 68.1 | 19.6 | 6.6 | 7.25 |
+| 26M | INT4 | 1 | off | 1.6 | 0 / 0 | 63.0 | 19.6 | 6.6 | 4.52 |
+| 26M | INT4 | 1 | on | 1.6 | 1 / 0 | 63.0 | 20.0 | 6.4 | 7.44 |
+| 26M | INT4 | 3 | off | 1.4 | 0 / 0 | 63.0 | 20.7 | 6.2 | 6.51 |
+| 26M | INT4 | 3 | on | 1.5 | 0 / 0 | 63.0 | 20.7 | 6.2 | **8.45** |
 
-The longest model load was **175.84 s**.
+"Swap during load" is the change in `pswpin`/`pswpout` from the start of each sample file to the end of the load,
+in 4 KB pages converted to MB.
 
-### What the numbers say
+### What the raw data shows
 
-1. **They are a lower bound.**
-   - At 600 MHz with under-voltage, every compute-bound figure is roughly half of what a correctly powered Pi 3B
-     gives.
-   - Memory-bound parts (decode reading every weight once per token) lose less.
-   - Nothing here is a final speed. A re-run on a 5.1 V / 2.5 A supply (`get_throttled` = `0x0`) is needed.
-2. **INT8 is the better weight format for 105M on this board.**
-   - INT8 decodes faster than INT4 (4.15 vs 3.26 tok/s). At this clock, unpacking 4-bit weights costs more
-     compute than the memory it saves.
-   - INT4 is still the smaller choice (116.7 vs 144.5 MB) if memory becomes the limit.
-3. **Prefill was not using the other cores.**
-   - The 105M model processed prompts at about 4.4 tok/s, the same as its decode.
-   - At `dd6f950`, prompt processing ran on one thread: a BLAS call with `OPENBLAS_NUM_THREADS=1`, or the
-     native kernel on one core. Only decode used the 3-thread pool.
-   - This is the largest fixable cost: a 192-token prompt took about 44 s before the first token.
-4. **The 26M model is not 4× faster than the 105M one (7.68 vs 4.15).**
-   - Per-token work outside the matmuls is the same for both: Python, sampling, and the 32K-vocabulary
-     output head.
-   - That fixed cost limits the small model.
-5. **Load time (175.84 s) is a memory-pressure effect, not computation.** The same load takes 0.14 s on x86.
-   - The old loader read every weight into anonymous memory: about 131 MB for 105M INT8.
-   - With about 209 MB available beside the services, the kernel had to swap pages out to the SD card to
-     make room.
-   - The bench had also just written the 100 MB npz, so its dirty pages were being written back at the same
-     time.
-   - The swap counters in the raw samples (`pages_swapped_in/out` during the load) will confirm or refute
-     this when the archive is added.
+1. **Load time is swap traffic, not computation.**
+   - The same 102 MB INT8 file loaded in 11.5 s once and in 159–176 s three times.
+   - The slow loads moved 200–230 MB in and 175–190 MB out of swap. The 11.5 s load moved 22 MB.
+   - The 26M model, which fits beside the services, always loaded in 1.4–1.7 s with no swap traffic.
+   - At about 2–3 MB/s of SD-card swap, 400 MB of traffic is the 160 seconds.
+   - Cause: the old loader copies all weights into anonymous memory (about 131 MB) while only 115–150 MB is
+     available. The kernel therefore swaps out the services' pages (already 1 GB in swap) and reads them back.
+2. **Prefill ran on one thread in every configuration.**
+   - 105M: 4.2–4.4 tok/s whatever the thread count.
+   - 26M: 19.6–20.7 tok/s whatever the thread count.
+   - That puts 29 s (105M) and 6.2 s (26M) before the first token of a 128-token prompt.
+3. **Decode threads help.**
+   - 105M INT8: 1.75 → 4.15 tok/s with 3 threads (×2.4).
+   - 26M INT8: 5.74 → 7.68 tok/s.
+4. **The best int8-activation setting depends on the weights.**
+   - INT8 weights: on is slower at 3 threads (4.15 → 3.88). At 1 thread it was also slower, but that run had the
+     worst swap.
+   - INT4 weights: on is faster (105M 2.11 → 3.26; 26M 6.51 → 8.45). It skips the 4-bit to float conversion.
+   - **The best 105M setting is INT8, 3 threads, activations off: 4.15 tok/s.** It is the default now.
+   - **The fastest 26M setting is INT4, 3 threads, activations on: 8.45 tok/s.** That is 10% above INT8 at 3
+     threads.
+5. **105M decode was still disturbed by swap after loading.** Over a whole 105M run, 50–80k pages were swapped
+   in, against 0.3–2k for 26M. Part of the 105M decode speed was lost to the same memory pressure.
+6. **Not measured:** the real ARM clock per row. This script version did not record it; the new one does. The
+   600 MHz figure comes from the owner's separate check.
 
 ### Changes made after this run
 
@@ -158,6 +170,7 @@ At the measured rates (600 MHz, prefill on one thread):
 
 | request | prefill | 128-token reply | total |
 |---|---|---|---|
+| 128-token prompt, nothing cached (measured) | 29.1 s | ~31 s | ~60 s, at the limit |
 | 192-token prompt, nothing cached | ~44 s | ~31 s | ~75 s, over 60 s |
 | 320-token prompt, nothing cached | ~73 s | ~31 s | ~104 s, over 60 s |
 | next turn, ~40 new tokens, earlier ones cached | ~9 s | ~31 s | ~40 s |
