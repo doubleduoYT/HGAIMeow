@@ -1,7 +1,7 @@
 # HGSoft knowledge base (shared source)
 
 One verified source for three users:
-- the Raw model's later SFT (`data/sft_v12/hgsoft_kb_20261231.jsonl`);
+- the Raw model's later SFT (`data/hgsoft_kb/sft_candidates_20261231.jsonl`; kept out of `data/sft_v12`, whose files every merge takes, so it joins a mix only when added on purpose);
 - the Hybrid knowledge base;
 - the official website.
 

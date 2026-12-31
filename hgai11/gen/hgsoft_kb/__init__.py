@@ -29,7 +29,8 @@ from .facts import CHECKED, FACTS, LANGS, PENDING
 
 ROOT = Path(__file__).resolve().parents[3]
 KB_DIR = ROOT / "data" / "hgsoft_kb"
-OUT = ROOT / "data" / "sft_v12" / "hgsoft_kb_20261231.jsonl"
+# Not in data/sft_v12: the merge steps take every file there, and these candidates join a mix only on purpose.
+OUT = ROOT / "data" / "hgsoft_kb" / "sft_candidates_20261231.jsonl"
 EVAL = ROOT / "data" / "eval_release" / "hgsoft_kb_v1.jsonl"
 GENERATOR = "hgai11.gen.hgsoft_kb v1"
 LICENSE = ("project-original (HGSoft / DoubDu): facts from HGSoft's public READMEs, this repository and the owner's "
