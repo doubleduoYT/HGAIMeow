@@ -9,8 +9,11 @@
 # no PyTorch): RSS and tokens/s are those of a trained model of the same shape; quality is not measured.
 # The 26.45M shape (v11-pi-26M) is measured the same way as the on-device reference.
 #
-# Safety: no sudo, no service is stopped, restarted or reconfigured; nice 10 / idle I/O; every
-# configuration starts only with MemAvailable >= 450 MB (checked before creation too);
+# Safety: no sudo, no service is stopped, restarted or reconfigured; nice 10 / idle I/O; cores 1-3 only;
+# a configuration starts only when MemAvailable covers its expected peak RSS plus MIN_AVAIL (64 MB kept for the
+# service and the system), and is stopped (only it) if MemAvailable falls below MIN_AVAIL while it runs;
+# a configuration that does not fit is recorded as skipped with the memory it lacked (itself a result);
+# SWAP_TEST=1 (opt-in) lets it start anyway to measure swapping, with the stop guard at 32 MB;
 # each process is limited to 60 minutes; files go to $WORK only and the npz files are deleted at the end.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +24,12 @@ QUANTS=${QUANTS:-"int8 int4"}
 THREADS=${THREADS:-1,3}
 ACT=${ACT:-0,1}
 LIMIT=${LIMIT:-3600}
-MIN_AVAIL=${MIN_AVAIL:-200}   # MB of MemAvailable kept for the running service and the system
+SWAP_TEST=${SWAP_TEST:-0}
+MIN_AVAIL=${MIN_AVAIL:-$([ "$SWAP_TEST" = 1 ] && echo 32 || echo 64)}   # MB of MemAvailable kept for the service and the system
+# expected peak RSS (MB) per shape and quantization: x86 dry run of this script (random weights, same layout)
+need_mb() { case "$1.$2" in E-gqa7-896x10.int8) echo 160;; E-gqa7-896x10.int4) echo 130;; v11-pi-26M.int8) echo 80;;
+            v11-pi-26M.int4) echo 70;; *) echo 200;; esac; }
+skip() { log "skip $1 $2 t$3 act$4: $5"; echo "{\"arch\": \"$1\", \"quant\": \"$2\", \"decode_threads\": $3, \"act_q8\": $4, \"skipped\": \"$5\"}" >> "$WORK/results.jsonl"; }
 PROMPT=${PROMPT:-128}
 NEW=${NEW:-32}
 log() { echo "[pi_bench_100m] $*"; }
@@ -76,7 +84,10 @@ cool() {
 for arch in $ARCHS; do
   for q in $QUANTS; do
     avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
-    [ "$avail" -ge 450 ] && cool || { log "skip $arch $q before file creation"; continue; }
+    need=$(( $(need_mb "$arch" "$q") + MIN_AVAIL ))
+    if [ "$avail" -lt "$need" ] && [ "$SWAP_TEST" != 1 ]; then
+      skip "$arch" "$q" 0 0 "MemAvailable $avail MB < $need MB (expected peak RSS + $MIN_AVAIL MB kept): does not fit beside the running services"; continue; fi
+    cool || { skip "$arch" "$q" 0 0 "SoC too hot"; continue; }
     npz="$WORK/$arch.$q.npz"
     "${RUN[@]}" python3 "$ROOT/scripts/make_random_npz.py" --arch "$arch" --quant "$q" --tokenizer-from "$SRC" --out "$npz" | tee -a "$WORK/files.jsonl"
     for th in ${THREADS//,/ }; do
@@ -84,8 +95,8 @@ for arch in $ARCHS; do
         if [ "$SVC_BEFORE" = active ] && ! systemctl is-active --quiet "$SERVICE"; then
           log "ABORT: $SERVICE stopped being active during the bench"; rm -f "$npz"; exit 3; fi
         avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
-        if [ "$avail" -lt 450 ]; then log "skip $arch $q t$th act$act: MemAvailable $avail MB < 450"; continue; fi
-        cool || { log "skip $arch $q t$th act$act: too hot"; continue; }
+        if [ "$avail" -lt "$need" ] && [ "$SWAP_TEST" != 1 ]; then skip "$arch" "$q" "$th" "$act" "MemAvailable $avail MB < $need MB"; continue; fi
+        cool || { skip "$arch" "$q" "$th" "$act" "SoC too hot"; continue; }
         log "$arch $q decode-threads $th act_q8 $act"
         # Sampler (1 s): SoC temperature, MemAvailable, swap in use, pages swapped in/out, throttling. It stops the
         # measurement (never anything else) when MemAvailable falls below MIN_AVAIL MB, so the service keeps its memory.
@@ -102,7 +113,7 @@ for arch in $ARCHS; do
           if [ "$a" -lt "$MIN_AVAIL" ]; then log "MemAvailable $a MB < $MIN_AVAIL: stopping this measurement only"; kill "$mp" 2>/dev/null || true; fi
           sleep 1
         done
-        wait "$mp" || { log "failed: $(tail -3 "$WORK/err.txt")"; continue; }
+        wait "$mp" || { skip "$arch" "$q" "$th" "$act" "stopped or failed (MemAvailable guard $MIN_AVAIL MB, or error: $(tail -1 "$WORK/err.txt" | tr -d '"\\' | cut -c1-120))"; continue; }
         out=$(tail -1 "$WORK/out.txt")
         env=$(python3 - "$S" <<'PY'
 import json, sys
@@ -132,6 +143,9 @@ print("| arch | quant | threads | int act | start s | RSS after load MB | peak R
       " temp start/max C | min MemAvailable MB | swap max MB | pages swapped in/out | throttled |")
 print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 for r in rows:
+    if "skipped" in r:
+        print(f"| {r['arch']} | {r['quant']} | {r['decode_threads'] or '-'} | {r['act_q8'] if r['decode_threads'] else '-'} | skipped: {r['skipped']} |")
+        continue
     m = r["m"]
     if m["kernel_threads"] != r["decode_threads"] or m["kernel_act_q8"] != bool(r["act_q8"]):
         print("Skipped requested configuration because the loaded kernel did not enable it", file=sys.stderr)
