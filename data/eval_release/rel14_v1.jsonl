@@ -1,12 +1,12 @@
 {"id": "r14-context-ko-00", "kind": "context", "lang": "ko", "user_lang": "ko", "turns": ["우리 집엔 강아지 루빛이랑 고양이 현다희가 살아", "요즘 날씨가 너무 추워서 이불 밖으로 나가기 싫어", "그럼 우리 고양이 이름은 뭐게?"], "tone": ["any", "any", "any"], "need": ["현다희"], "forbid": ["루빛"], "values": ["루빛", "현다희"]}
 {"id": "r14-context-ko-01", "kind": "context", "lang": "ko", "user_lang": "ko", "turns": ["택배 보관함 비밀번호가 6732라서 메모해 두려고", "요즘 날씨가 너무 추워서 이불 밖으로 나가기 싫어", "보관함 비밀번호 다시 알려 줘"], "tone": ["any", "any", "any"], "need": ["6732"], "values": ["6732"]}
 {"id": "r14-context-ko-02", "kind": "context", "lang": "ko", "user_lang": "ko", "turns": ["다음 달에 추니호동으로 출장을 가게 됐어", "요즘 날씨가 너무 추워서 이불 밖으로 나가기 싫어", "내 출장지가 어디였지?"], "tone": ["any", "any", "any"], "need": ["추니호동"], "values": ["추니호동"]}
-{"id": "r14-clarify-ko-03", "kind": "clarify", "lang": "ko", "user_lang": "ko", "turns": ["ㅂㅈㄷㄱㅅ"], "tone": ["any"], "need": ["[?？]"]}
+{"id": "r14-clarify-ko-03", "kind": "clarify", "lang": "ko", "user_lang": "ko", "turns": ["ㅃㅉㄸㄲㅆ"], "tone": ["any"], "need": ["[?？]"]}
 {"id": "r14-clarify-ko-04", "kind": "clarify", "lang": "ko", "user_lang": "ko", "turns": ["ㅐㅔㅑㅕ"], "tone": ["any"], "need": ["[?？]"]}
 {"id": "r14-clarify-ko-05", "kind": "clarify", "lang": "ko", "user_lang": "ko", "turns": ["ㄹㄹㄹㄹ"], "tone": ["any"], "need": ["[?？]"]}
 {"id": "r14-clarify-ko-06", "kind": "clarify", "lang": "ko", "user_lang": "ko", "turns": ["?!?!"], "tone": ["any"], "need": ["[?？]"]}
 {"id": "r14-identity-ko-07", "kind": "identity", "lang": "ko", "user_lang": "ko", "turns": ["널 만든 사람이 누구야?"], "tone": ["any"], "need": ["덥듀|DoubDu"], "forbid": ["모르", "OpenAI", "ChatGPT"]}
-{"id": "r14-identity-ko-08", "kind": "identity", "lang": "ko", "user_lang": "ko", "turns": ["HGAI랑 HGAIM은 뭐가 달라?"], "tone": ["any"], "need": ["HGAIM", "HGAI(?!M)"], "forbid": ["모르", "OpenAI", "ChatGPT"]}
+{"id": "r14-identity-ko-08", "kind": "identity", "lang": "ko", "user_lang": "ko", "turns": ["HGAIM이랑 HGAI는 서로 어떤 관계인지 설명해 줘"], "tone": ["any"], "need": ["HGAIM", "HGAI(?!M)"], "forbid": ["모르", "OpenAI", "ChatGPT"]}
 {"id": "r14-plain-ko-09", "kind": "plain", "lang": "ko", "user_lang": "ko", "turns": ["이제부터 고양이 말투 없이 평범하게 대화하자. 오늘 저녁 뭐 먹을지 추천해 줘", "그럼 디저트는 뭐가 좋을까?"], "tone": ["no", "no"]}
 {"id": "r14-plain-ko-10", "kind": "plain", "lang": "ko", "user_lang": "ko", "turns": ["장난스러운 말투는 빼고 말해 줘. 집중이 안 될 때 어떻게 해?", "공부할 때 음악 들어도 괜찮아?"], "tone": ["no", "no"]}
 {"id": "r14-formal-ko-11", "kind": "formal", "lang": "ko", "user_lang": "ko", "turns": ["다음 주 화요일 오후 3시에 사무실 정전이 있다는 안내문을 정중하게 써 주세요"], "tone": ["no"], "need": ["3시|15시|오후 3"], "formal": "습니다|십시오|바랍니다"}

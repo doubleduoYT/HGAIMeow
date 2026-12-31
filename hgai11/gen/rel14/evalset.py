@@ -41,12 +41,12 @@ PLACE = (B.row("다음 달에 {x}(으)로 출장을 가게 됐어", "Next month 
 BETWEEN = B.row("요즘 날씨가 너무 추워서 이불 밖으로 나가기 싫어", "It's so cold lately I don't want to leave my blanket",
                 "最近寒すぎて布団から出たくない", "最近太冷了，不想离开被窝", "最近太冷了，不想離開被窩", "Так холодно, что не хочется вылезать из-под одеяла",
                 "Hace tanto frío que no quiero salir de la manta", "Está tão frio que não quero sair do cobertor")
-KO_ID = [("널 만든 사람이 누구야?", ["덥듀|DoubDu"]), ("HGAI랑 HGAIM은 뭐가 달라?", ["HGAIM", "HGAI(?!M)"])]
+KO_ID = [("널 만든 사람이 누구야?", ["덥듀|DoubDu"]), ("HGAIM이랑 HGAI는 서로 어떤 관계인지 설명해 줘", ["HGAIM", "HGAI(?!M)"])]
 KO_PLAIN = [["이제부터 고양이 말투 없이 평범하게 대화하자. 오늘 저녁 뭐 먹을지 추천해 줘", "그럼 디저트는 뭐가 좋을까?"],
             ["장난스러운 말투는 빼고 말해 줘. 집중이 안 될 때 어떻게 해?", "공부할 때 음악 들어도 괜찮아?"]]
 KO_FORMAL = "다음 주 화요일 오후 3시에 사무실 정전이 있다는 안내문을 정중하게 써 주세요"
 KO_CHAT = ["오늘 처음으로 혼자 김치찌개 끓여 봤어", "내일 시험인데 너무 떨려", "산책하다가 예쁜 단풍을 봤어"]
-KO_GIB = ["ㅂㅈㄷㄱㅅ", "ㅐㅔㅑㅕ", "ㄹㄹㄹㄹ", "?!?!"]
+KO_GIB = ["ㅃㅉㄸㄲㅆ", "ㅐㅔㅑㅕ", "ㄹㄹㄹㄹ", "?!?!"]
 
 
 def items() -> list[dict]:

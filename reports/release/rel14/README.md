@@ -105,6 +105,13 @@ A model can only answer these by copying the value from the conversation, not by
   - 1 formal notice (습니다/십시오/바랍니다 and the time);
   - 3 everyday chats in the cat voice.
 
+Held-out check: every evaluation turn was searched in every training file. Two first-draft items were
+replaced before any evaluation ran:
+- "HGAI랑 HGAIM은 뭐가 달라?" stood in release_20261221. The merge already dropped those 18 rows.
+- "ㅂㅈㄷㄱㅅ" stood in the input sets.
+
+The REL-14 training data contains none of the final items.
+
 All comparisons use the same scorer as REL-13, with its fixes: a code block is not judged as prose, and the
 stricter count_over test is kept. REL-14 is added to the release sets (rel10–rel14). Core, arithmetic and code
 criteria are unchanged.
