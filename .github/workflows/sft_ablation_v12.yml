@@ -92,7 +92,8 @@ jobs:
           python -m hgai11.gen.rel12 --write | tee work/reports/rel12_stats.json
           python -m hgai11.gen.rel13 --write | tee work/reports/rel13_stats.json
           python -m hgai11.gen.rel13 --write --tool | tee work/reports/rel13t_stats.json
-          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/rel13_*.jsonl data/sft_v12/rel13t_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
+          python -m hgai11.gen.rel14 --write | tee work/reports/rel14_stats.json
+          sha256sum data/sft_v12/rel10_*.jsonl data/sft_v12/rel11_*.jsonl data/sft_v12/rel12_*.jsonl data/sft_v12/rel13_*.jsonl data/sft_v12/rel13t_*.jsonl data/sft_v12/rel14_*.jsonl data/sft_v12/inputs_*.jsonl data/sft_v12/halluc_*.jsonl data/sft_v12/state_*.jsonl data/sft_v12/persona_*.jsonl | tee work/reports/sha256.txt
           wc -l data/sft_v12/*.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -375,7 +376,7 @@ jobs:
           python run_hgai11.py build-kernel || true
           mkdir -p out
           L="${{ matrix.variant }}@${{ matrix.step }}"
-          python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel10,rel11,rel12,rel13 --seeds 1 --label "$L" --out out/replies.json
+          python scripts/eval_rel10.py generate --checkpoint "$N" --mode raw --sets rel10,rel11,rel12,rel13,rel14 --seeds 1 --label "$L" --out out/replies.json
           python scripts/eval_rel10.py judge out/replies.json --out out/rel10.json
           python scripts/eval_v12.py --checkpoint "$N" --modes raw --sets answers,web,skills,persona,inputs --label "$L" --out out/eval.json
       - uses: actions/upload-artifact@v4

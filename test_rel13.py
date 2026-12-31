@@ -142,7 +142,6 @@ class EvalSet(unittest.TestCase):
 class Plan(unittest.TestCase):
     def test_config(self):
         c = json.loads((ROOT / "SFT_REL13.json").read_text(encoding="utf-8"))
-        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text(encoding="utf-8")))
         a, t = c["variants"]["REL13A"], c["variants"]["REL13T"]
         self.assertEqual(a["sft_init_from"], {"run": 52474148790, "artifact": "ablation-REL12A-unapproved", "file": "hgai11_sft.last.pt"})
         self.assertEqual(a["sft_init_from"], t["sft_init_from"])

@@ -111,6 +111,26 @@ def fact(x: int, op: str, y: int) -> bool:
     return False
 
 
+def ko_unnatural(r) -> str | None:
+    """Why a Korean dialogue's replies are not natural 냥체 (eval_rel9's form checks), or None."""
+    if (r.get("lang") or "ko") != "ko":
+        return None
+    from hgai11.gen.nyang_ko import polite_nyang
+    from hgai11.persona import excessive, profile
+    from scripts.eval_rel9 import _BROKEN
+    for m in r["messages"]:
+        if m["role"] != "assistant" or "```" in m["content"]:
+            continue
+        t = m["content"]
+        if _BROKEN.search(t):
+            return "broken_ending"
+        if polite_nyang(t):
+            return "yonyang"
+        if excessive(profile(t, "ko"), t):
+            return "excessive"
+    return None
+
+
 def hard_arith(a: str, op: str, b: str) -> bool:
     """Needs a carry, a borrow or a multi-digit product: what one-step answers get wrong."""
     try:
@@ -135,7 +155,7 @@ def hard_arith(a: str, op: str, b: str) -> bool:
 # that boundary is what they teach.
 VOICE_CATEGORIES = frozenset({"daily", "conversation", "multiturn", "knowledge", "identity",
                               "uncertainty", "emotion", "instruction", "context"})
-HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "rel12-", "rel13-", "v12-persona")
+HAND_WRITTEN = ("rel-", "rel10-", "rel11-", "rel12-", "rel13-", "rel14-", "v12-persona")
 # Answers scored on their form: an exact value, a list, a translation, code output, a
 # calculation. "수박, 키위, 복숭아냥." is a wrong list, so these are never restyled.
 FORMAT_CHECKED = frozenset({"exact", "list", "code_exec", "translation", "arith", "arith_first"})
@@ -224,11 +244,13 @@ def main(argv=None):
                     help="냥체 on every eligible Korean reply of every set")
     ap.add_argument("--tone-policy", action="store_true",
                     help="REL-10: the tone of every reply follows its situation (hgai11/gen/tone_policy.py); replaces --cat-voice and --ko-nyang")
-    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12", "rel13"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
+    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12", "rel13", "rel14"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
     ap.add_argument("--legacy-mix", action="store_true",
                     help="reproduce runs before 2026-12-26: added sets share the legacy weight")
     ap.add_argument("--drop-source", action="append", default=[],
                     help="leave out the added rows of this source (REL13T: rel13-arith, answered by rel13-tool instead)")
+    ap.add_argument("--ko-quality", action="store_true", help="drop Korean dialogues with broken endings, 요냥 or too much character")
+    ap.add_argument("--reply-cap", type=int, default=0, help="keep each final reply at most N times (identity exempt)")
     ap.add_argument("--val-frac", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--out", required=True)
@@ -333,6 +355,40 @@ def main(argv=None):
         for rows in sets.values():
             changed.update(tone_policy.apply(rows, trng, blocked=g.answer_reason))
         rep["tone_policy"] = {"replies_changed": dict(changed), "before": before, "after": tone_policy.share(sets["train"])}
+    if a.ko_quality:
+        # REL-14: Korean replies with a broken ending (을냥, 습니냥), 요냥, or too much character (excessive) teach
+        # those forms; measured in data/sft_v12/inputs (323 broken of 6,970), state, halluc, release, persona.
+        q = Counter()
+        for split, rows in sets.items():
+            keep = []
+            for r in rows:
+                why = ko_unnatural(r)
+                if why:
+                    q[f"{split}:{why}:{r.get('source')}"] += 1
+                else:
+                    keep.append(r)
+            sets[split] = keep
+        rep["ko_quality"] = dict(q.most_common())
+    if a.reply_cap:
+        # REL-14: one reply said in many situations is learned as a template and comes back where it does not fit
+        # (REL13T answered Korean keyboard mash with "좋아! 더 이야기하고 싶은 게 있으면 말해 줘."). Each final
+        # reply is kept at most N times across the mix; identity answers are the same by design and are exempt.
+        seen, dropped = Counter(), Counter()
+        for split in ("train", "val"):
+            keep = []
+            for r in sets[split]:
+                last = next((m["content"] for m in reversed(r["messages"]) if m["role"] == "assistant"), "")
+                key = re.sub(r"[\W_]+", "", last).lower()   # digits stay: "계산하면 42다냥" and "...56다냥" differ
+                if "identity" in (r.get("source") or "") or len(key) < 6:
+                    keep.append(r)
+                    continue
+                seen[key] += 1
+                if seen[key] > a.reply_cap:
+                    dropped[r.get("source")] += 1
+                else:
+                    keep.append(r)
+            sets[split] = keep
+        rep["reply_cap"] = {"cap": a.reply_cap, "dropped_by_source": dict(dropped.most_common())}
     mix_path = d / "mix.json"
     if a.legacy_mix:
         from hgai11.sft_data import ADDED_MIX

@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
         "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl",
-        "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl"}
-TONE_SETS = ("rel10", "rel11", "rel12", "rel13")   # judged by judge10
+        "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl", "rel14": ROOT / "data" / "eval_release" / "rel14_v1.jsonl"}
+TONE_SETS = ("rel10", "rel11", "rel12", "rel13", "rel14")   # judged by judge10
 NO_LANG = ("translate", "code", "code_exec", "format", "fact")   # the reply's language is not the user's, or there is no prose
 CLEAN = ("code", "translate", "formal", "rewrite")
 
@@ -248,7 +248,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13"):
+        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13", "rel14"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue

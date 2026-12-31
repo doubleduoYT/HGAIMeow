@@ -56,7 +56,7 @@ jobs:
           R='${{ matrix.r.model }}-${{ matrix.r.mode }}-${{ matrix.r.calc }}-tools${{ matrix.r.tools }}'
           echo "R=$R" >> "$GITHUB_ENV"
           mkdir -p out
-          python scripts/eval_rel10.py generate --checkpoint ck/model.npz --mode ${{ matrix.r.mode }} --sets rel10,rel11,rel12,rel13 --seeds 1 \
+          python scripts/eval_rel10.py generate --checkpoint ck/model.npz --mode ${{ matrix.r.mode }} --sets rel10,rel11,rel12,rel13,rel14 --seeds 1 \
             --label "$R" --runtime rt2.1 --calc-rules ${{ matrix.r.calc }} --tool-calls ${{ matrix.r.tools }} --out out/replies.json
           python scripts/eval_rel10.py judge out/replies.json --show --out out/rel10.json | grep -E "^##|^\{|r1[23]-(arith|fact|format)-" || true
       - name: Core (regression of the runtime)

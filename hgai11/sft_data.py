@@ -399,8 +399,18 @@ REL13_MIX = REL12_MIX | {"rel10-tone": 0.08, "rel10-task": 0.05, "rel10-identity
                          "rel12-tone": 0.03, "rel12-task": 0.015, "rel12-identity": 0.02, "rel12-code": 0.015, "rel12-arith": 0.015,
                          "rel13-input": 0.03, "rel13-context": 0.035, "rel13-tone": 0.035, "rel13-arith": 0.04, "rel13-code": 0.03,
                          "rel13-keep": 0.015, "rel13-tool": 0.04}
-MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX}
-for _k in ADDED_MIX | REL13_MIX:
+# REL-14 (reports/release/rel14): the REL-14 sets get 0.165 of the batches. Sets built from few templates get less
+# (v12-inputs: 73.5% of its Korean replies stand more than 5 times; v12-state: 64.7%), the REL-13 context set of fixed
+# values gives way to rel14-context (random values), and the one-digit fact drill, which did not take at 26M, stays only
+# as replay. The base families keep 0.255 (REL-13: 0.27) against forgetting. No tool rows: REL-14 is scored in Raw first and the tool experiment is reported apart.
+REL14_MIX = REL13_MIX | {"v12-inputs": 0.02, "v12-state": 0.015, "rel10-identity": 0.03, "rel10-tone": 0.07, "rel12-tone": 0.025,
+                         "rel10-task": 0.04, "rel11-tone": 0.025, "rel12-task": 0.01, "rel-release": 0.025, "v12-persona": 0.035,
+                         "rel13-input": 0.025, "rel13-context": 0.02, "rel13-tone": 0.02, "rel13-arith": 0.015, "rel13-code": 0.02,
+                         "rel13-keep": 0.015, "rel13-tool": 0.0,
+                         "rel14-context": 0.045, "rel14-input": 0.025, "rel14-identity": 0.02, "rel14-tone": 0.04,
+                         "rel14-code": 0.015, "rel14-arith": 0.005, "rel14-keep": 0.015}
+MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX, "rel14": REL14_MIX}
+for _k in ADDED_MIX | REL14_MIX:
     FAMILY[_k] = _k
 
 
@@ -410,7 +420,7 @@ def added_mix(train, base: dict, max_oversample: float = 8.0, preset: str = "rel
     present = {family_of(e["source"]) for e in train}
     shares = MIX_PRESETS[preset]
     extra = {k: v for k, v in shares.items() if k in present}
-    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL13_MIX}
+    old = {k: v for k, v in base.items() if k not in ADDED_MIX | REL14_MIX}
     rest = (1 - sum(extra.values())) / (sum(old.values()) or 1.0)
     mix = {k: v * rest for k, v in old.items()} | extra
     lost = present - set(mix)
