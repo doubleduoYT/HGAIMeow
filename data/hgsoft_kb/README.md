@@ -113,7 +113,20 @@ In both cases the existing sets (rel10–rel15) and the core evaluation are chec
 
 REL15 and the 105M pretraining are not changed.
 
-## Baseline: REL12A, before any HGSoft knowledge SFT (2026-12-31)
+## Baseline v2: REL12A on the website-expanded evaluation (456 items, 2026-12-31)
+
+**Setup:** the same settings as below (320-token window, user turns kept, 1 seed). This is the baseline that a
+later SFT with these candidates is compared against.
+
+| mode | ok | model's own (`ok_neural`) | share answered by the model | direct questions | comparisons | premises | unverified or invented: "I don't know" | self-introduction |
+|---|---|---|---|---|---|---|---|---|
+| Raw | 0.042 | 0.042 | 1.00 | 0.033 | 0.000 | 0.25 | 0.143 | 0.044 |
+| Guarded | 0.081 | 0.033 | 0.66 | 0.037 | 0.000 | 0.25 | 0.446 | 0.026 |
+| Hybrid | 0.101 | 0.015 | 0.27 | 0.051 | 0.000 | 0.25 | 0.536 | 0.033 |
+
+Summaries and two-question conversations score 0 in every mode.
+
+## Baseline v1: REL12A, before any HGSoft knowledge SFT (2026-12-31; 320 items, before the website)
 
 **Setup:** RT2.2 settings (320-token window, user turns kept), 1 seed, all 320 items, local x86.
 
