@@ -1,7 +1,6 @@
 # HGSoft knowledge SFT: a separate experiment (plan)
 
-**Status:** started 2026-12-31 after REL-15 finished (run 52921565582). `SFT_REL_NEXT.json` is a copy of
-`SFT_KB.json`. Nothing is released, approved or deployed by this experiment.
+**Status:** finished 2026-12-31 (run 52964378145). Results and decision: `RESULTS.md`. Nothing released or deployed.
 
 ## Question
 
