@@ -83,7 +83,7 @@ jobs:
           git archive HEAD run_hgai11.py hgai11 hgai_core.py hgaim_v14_client.py hgaim_v15_client.py hgaim_v16_client.py \
             hgaim_v16_grounded.py nyang_style_v14.py build_dataset.py train.txt train_en.txt train_v10_extra.txt \
             knowledge.json game_facts_v13.json personality.json data/identity data/knowledge data/ml \
-            scripts/hgaim_socket_probe.py scripts/hgaim_stream_check.py | tar -x -C bundle
+            scripts/hgaim_socket_probe.py scripts/hgaim_stream_check.py scripts/bench_context.py | tar -x -C bundle
           rm -f bundle/hgai11/native/*.so
           cp candidate/checkpoints/hgai11_int8.npz bundle/
           cp deploy/pi/install_experimental.sh bundle/install.sh
@@ -127,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           HGAI_REAL_NPZ="$PWD/bundle/hgai11_int8.npz" HGAI_KERNEL_DIR="$RUNNER_TEMP/kernel-tests" \
-            python -m unittest -v test_calc_words test_v11_stop 2>&1 | tee tests_runtime_x86.txt
+            python -m unittest -v test_calc_words test_v11_stop test_rt22 2>&1 | tee tests_runtime_x86.txt
           rm -rf __pycache__ hgai11/__pycache__
       - name: Serve the bundle with the Pi command line and measure (x86 numbers, not a Pi)
         working-directory: bundle
@@ -139,7 +139,8 @@ jobs:
           sock="$RUNNER_TEMP/hgaim.sock"
           python -u run_hgai11.py serve --checkpoint hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on \
             --threads 1 --socket "$sock" --socket-mode 600 --soft-memory-mb 220 --min-free-mb 100 --max-seconds 60 \
-            --max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 192 > ../serve_x86.log 2>&1 &
+            --max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 320 --min-reply-tokens 128 --prefill-seconds 12 \
+            --keep-user-turns > ../serve_x86.log 2>&1 &
           pid=$!
           trap 'kill $pid 2>/dev/null || true; cat ../serve_x86.log' EXIT
           for _ in $(seq 1 60); do [ -S "$sock" ] && break; sleep 1; done
@@ -150,7 +151,8 @@ jobs:
             --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" \
             --open-question "プログラミングの勉強はどう始めればいい？" --open-question "Что за игра ArenaSaw?" \
             --question "너는 누구야?" --question "Who are you?" --question "HGSoft" --question "aaaa" \
-            --question "안녕!" --question "Gunsaw 개발자는 누구야?" --question "12*12는?" | tee ../health_x86.json
+            --question "안녕!" --question "Gunsaw 개발자는 누구야?" --question "12*12는?" \
+            --context-probe-seconds 30 | tee ../health_x86.json
           python ../scripts/hgaim_stream_check.py --socket "$sock" --deadline 90 > ../stream_x86.json
           python - "$sock" <<'PY'
           import json, platform, subprocess, sys
@@ -162,13 +164,16 @@ jobs:
                  "machine": platform.machine(), "health": json.load(open("../health_x86.json")),
                  "stream_summary": st["summary"], "stream_rows": st["rows"],
                  "server": {k: info.get(k) for k in ("rss_mb", "peak_rss_mb", "prefill", "kernel", "runtime_bytes",
-                                                     "sessions", "max_new_tokens", "max_prompt_tokens", "torch_loaded")}
+                                                     "sessions", "max_new_tokens", "max_prompt_tokens", "torch_loaded", "context_budget")}
                            | {"startup_s": info["stats"].get("startup_s"), "max_seconds": info["stats"].get("max_seconds"),
                               "overruns": info["stats"].get("overruns", 0), "errors": info["stats"]["errors"]},
                  "bench": [json.loads(l) for l in open("../bench_x86.jsonl") if l.strip()],
                  "arm_kernel_check": open("../arm_kernel_check.txt").read()}
           json.dump(out, open("../ci_x86_report.json", "w"), ensure_ascii=False, indent=1)
           PY
+          # prompt window cost on this runner: 192-384 tokens, cold / system cached / earlier turns cached
+          OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/bench_context.py --checkpoint hgai11_int8.npz \
+            --out ../bench_context_x86.json | tail -n 30 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish the new experimental prerelease (never overwrites)
         run: |
           set -euo pipefail
@@ -182,6 +187,7 @@ jobs:
           tar -czf rel/eval_reports_and_training_logs.tar.gz -C bundle reports logs
           cp deploy/pi/install_experimental.sh deploy/pi/hgaim-experimental-update.sh deploy/pi/enable_experimental_autoupdate_v2.sh rel/
           cp ci_x86_report.json tests_x86.txt tests_runtime_x86.txt rel/
+          if [ -f bench_context_x86.json ]; then cp bench_context_x86.json rel/; fi
           (cd rel && sha256sum -- * > ../rel.sums && mv ../rel.sums SHA256SUMS && cat SHA256SUMS)
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" >/dev/null 2>&1; then echo "exists: refusing"; exit 1; fi
           NOTE="$(python -c 'import json;print(json.load(open("deploy/pi/EXPERIMENTAL_RELEASE.json"))["note"])')"

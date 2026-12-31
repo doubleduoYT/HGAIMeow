@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt3",
-  "previous_release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2",
+  "tag": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt4",
+  "previous_release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt3",
   "channel": "experimental",
   "model": {
     "run_id": 52474148790,
@@ -15,6 +15,6 @@
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/52474148790-REL12A-RT21-owner-authorization.json",
-  "note": "REL12A (the same INT8 weights as the rt2 release, sha256 unchanged) on the RT2.1 runtime. The tag's rt3 counts the third runtime revision of the tag rule (rt1, rt2, rt3); the runtime is RT2.1. Changes: the Hybrid calculator reads everyday wording in 8 languages ('7하고 6 합치면', '8개씩 7줄', '6かける7', '7 rows of 8', '8 рядов по 7', '每排8个…共7排', '12 por 12') and asks back when the operation is not stated; cat voice by default, plain voice after a plain-tone request, the bare number when only the number is asked; never in code requests; Raw is unchanged (no calculator, no tool). Model-written <calc> calls are executed only in Hybrid by a parser of integers and + - * / (no code). The server exits within seconds of SIGTERM (bounded at 8 s) instead of running into systemd's SIGKILL. Measured on the same weights: core Hybrid strict 0.414 -> 0.419 (arithmetic 0.563 -> 0.676; no language or item kind lower); rel13 calculation items 0.15 -> 0.60. Rollback: the rt2 release. Web chat stays Raw. Not production-approved; see reports/release/rel12/RELEASE_REL12A_RT21.md."
+  "authorization_file": "reports/v11/experimental/52474148790-REL12A-RT22-owner-authorization.json",
+  "note": "REL12A (the same INT8 weights as rt2 and rt3, sha256 unchanged) on the RT2.2 runtime. Prompt window 320 tokens (was 192; before RT2.2, --max-new-tokens 256 capped any window at 256): the prompt may use the 512-token context up to a 128-token reply reserve and the reply gets the rest, up to 256. A reply kept out of the context keeps the user's turn, so names and numbers the user gave stay in the window. The prompt is shortened when its uncached part would take more than 12 s to process at the speed the server measures on the Pi. System prompts unchanged (the compact ones scored lower on these weights). Raw unchanged otherwise: no rules, no calculator, no tool. Measured on the same weights (Raw, local x86): rel15 value in the prompt 0.293 -> 1.000, exact copy 0.039 -> 0.137; rel10 0.229 -> 0.243, rel12 0.222 -> 0.246, rel14 0.111 -> 0.167. The installer's health check adds a 4-turn conversation that fills the window; a first token later than 30 s rolls the Pi back to rt3. Rollback: the rt3 release. Web chat stays Raw. Not production-approved; see reports/release/rt22/README.md."
 }

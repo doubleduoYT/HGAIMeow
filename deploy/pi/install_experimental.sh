@@ -47,7 +47,16 @@ START_WAIT="${HGAIM_START_WAIT:-240}"
 MAX_SECONDS="${HGAIM_MAX_SECONDS:-60}"
 MAX_NEW_TOKENS="${HGAIM_MAX_NEW_TOKENS:-256}"
 REQUEST_TIMEOUT="${HGAIM_REQUEST_TIMEOUT:-90}"
-MAX_PROMPT_TOKENS="${HGAIM_MAX_PROMPT_TOKENS:-192}"
+MAX_PROMPT_TOKENS="${HGAIM_MAX_PROMPT_TOKENS:-320}"
+# Context budget (RT2.2, reports/release/rt22): the 512-token window is shared by prompt and reply; the prompt may
+# use it up to a reply reserve, the reply gets the rest (up to MAX_NEW_TOKENS). The prompt is shortened further
+# when its uncached part would take longer than PREFILL_SECONDS on this Pi (speed measured by the server itself).
+# A reply kept out of the context keeps the user's turn (names, numbers and requests stay in the window).
+MIN_REPLY_TOKENS="${HGAIM_MIN_REPLY_TOKENS:-128}"
+PREFILL_SECONDS="${HGAIM_PREFILL_SECONDS:-12}"
+CONTEXT_FLAGS="${HGAIM_CONTEXT_FLAGS:---keep-user-turns}"
+# Health: a 4-turn conversation that fills the window must give its first token within this many seconds.
+CONTEXT_PROBE_SECONDS="${HGAIM_CONTEXT_PROBE_SECONDS:-30}"
 DROP_NAME=99-hgaim-experimental.conf
 # Earlier experimental drop-ins (installer rt2 and before, the v1 25k installer). Removed at
 # the switch; the backup keeps them and a rollback restores them.
@@ -219,7 +228,7 @@ cat > "$tmp" <<EOF
 WorkingDirectory=$DEST
 Environment=HGAI_NO_TORCH=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HGAI_KERNEL_DIR=$DEST/kernel PYTHONDONTWRITEBYTECODE=1
 ExecStart=
-ExecStart=$PY -u $DEST/run_hgai11.py serve --checkpoint $DEST/hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on --threads 1 --socket $SOCKET --socket-mode $MODE --soft-memory-mb 220 --min-free-mb 100 --max-seconds $MAX_SECONDS --max-new-tokens $MAX_NEW_TOKENS --request-timeout $REQUEST_TIMEOUT --max-prompt-tokens $MAX_PROMPT_TOKENS
+ExecStart=$PY -u $DEST/run_hgai11.py serve --checkpoint $DEST/hgai11_int8.npz --backend numpy --int8 --kernel auto --neural on --threads 1 --socket $SOCKET --socket-mode $MODE --soft-memory-mb 220 --min-free-mb 100 --max-seconds $MAX_SECONDS --max-new-tokens $MAX_NEW_TOKENS --request-timeout $REQUEST_TIMEOUT --max-prompt-tokens $MAX_PROMPT_TOKENS --min-reply-tokens $MIN_REPLY_TOKENS --prefill-seconds $PREFILL_SECONDS $CONTEXT_FLAGS
 EOF
 old_pid="$($SYSTEMCTL show -p MainPID --value "$SERVICE" 2>/dev/null || echo 0)"
 echo "$TAG $BK" > "$PENDING"
@@ -253,7 +262,8 @@ HC_TIMEOUT=$((REQUEST_TIMEOUT + 15))
 if ! as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format json --timeout "$HC_TIMEOUT" \
       --fast-seconds "${HGAIM_FAST_SECONDS:-5}" --max-rss-mb "$MAX_RSS_MB" --forbid-torch \
       --expect "12*12는?=144" --expect "Gunsaw 개발자는 누구야?=Orsoniks" --expect "8개씩 7줄이면 모두 몇 개야?=56" \
-      --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" > "$HEALTH"; then
+      --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" \
+      --context-probe-seconds "$CONTEXT_PROBE_SECONDS" > "$HEALTH"; then
   cat "$HEALTH" >&2
   die "health check failed"
 fi

@@ -215,7 +215,10 @@ class Installer(unittest.TestCase):
         self.assertIn("HGAI_NO_TORCH=1", conf)
         self.assertFalse((self.drop / "99-experimental-25k.conf").exists())       # legacy drop-in replaced
         self.assertFalse((self.drop / "90-hgaim-experimental.conf").exists())     # rt2 drop-in replaced
-        self.assertIn("--max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 192", conf)
+        self.assertIn("--max-new-tokens 256 --request-timeout 90 --max-prompt-tokens 320 --min-reply-tokens 128 "
+                      "--prefill-seconds 12 --keep-user-turns", conf)     # RT2.2 context budget
+        health = json.loads((self.t / "state/health-v11-pi-ml-25k-experimental-49477336808-rt2.json").read_text())
+        self.assertEqual(len(health["context_probe"]["turns"]), 4)          # the long-conversation probe ran
         self.assertFalse((self.t / "state/pending-switch").exists())
         info = json.loads((self.t / "state/info-v11-pi-ml-25k-experimental-49477336808-rt2.json").read_text())
         self.assertEqual(info["stream_check"]["finish_reason"], "stop")
