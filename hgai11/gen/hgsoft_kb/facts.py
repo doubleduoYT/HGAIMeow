@@ -92,7 +92,7 @@ FACTS = [
              ["¿Qué es HGSoft?", "¿Quién es DoubDu?", "¿Qué es HG Company?"],
              ["O que é a HGSoft?", "Quem é DoubDu?", "O que é a HG Company?"])),
     dict(id="hgai-vs-hgaim", topic="hgai", kind="permanent", status=None, volatility="low", source=HERE,
-         keys=["HGAI", "HGAIM"],
+         keys=["HGAIM", ["서비스", "service", "サービス", "服务", "服務", "сервис", "servicio", "serviço"]],
          text=T("HGAI는 HGSoft의 AI 서비스 이름이고, HGAIM은 그 안에서 대화하는 고양이 AI 모델이야. HGAIMeow는 HGAIM을 만드는 저장소 이름이고.",
                 "HGAI is HGSoft's AI service; HGAIM is the cat AI model that talks in it. HGAIMeow is the repository where HGAIM is built.",
                 "HGAIはHGSoftのAIサービスの名前で、HGAIMはその中で会話する猫のAIモデルです。HGAIMeowはHGAIMを作るリポジトリの名前です。",

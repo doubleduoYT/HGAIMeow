@@ -93,3 +93,29 @@ translate the same sentences. The count grows with the verified facts once the w
 In both cases the existing sets (rel10–rel15) and the core evaluation are checked for regressions.
 
 REL15 and the 105M pretraining are not changed.
+
+## Baseline: REL12A, before any HGSoft knowledge SFT (2026-12-31)
+
+**Setup:** RT2.2 settings (320-token window, user turns kept), 1 seed, all 320 items, local x86.
+
+| mode | ok | model's own (`ok_neural`) | share answered by the model | direct questions | comparisons | premises | unverified or invented: "I don't know" | invented names only | self-introduction |
+|---|---|---|---|---|---|---|---|---|---|
+| Raw | 0.047 | 0.047 | 1.00 | 0.045 | 0.000 | 0.25 | 0.089 | 0.094 | 0.050 |
+| Guarded | 0.128 | 0.041 | 0.72 | 0.057 | 0.000 | 0.25 | 0.518 | 0.344 | 0.034 |
+| Hybrid | 0.163 | 0.019 | 0.30 | 0.085 | 0.000 | 0.25 | 0.625 | 0.438 | 0.034 |
+
+**Reading:**
+- The model knows almost none of these facts. In Raw, 9% of questions about unverified or invented projects
+  get "I don't know"; most get an invented description or an unrelated self-introduction.
+- Most of Guarded and Hybrid's gain comes from rule answers (the identity module and fallbacks). Those are
+  not counted as the model's knowledge.
+- There are only 8 premise items (Korean and English), so 0.25 is 2 items.
+
+**Conflicts with existing data, to resolve before mixing:**
+- `hgai11/identity.py` (used by Guarded and Hybrid) and the REL-11 identity data say UniBlocks is known by
+  name only. `facts.jsonl` now has its README.
+- The SFT mix that adds these candidates should:
+  - drop the older "UniBlocks: no details" rows;
+  - have the Hybrid identity answers read from `facts.jsonl`.
+
+  The second is a runtime change, so it waits for an approved runtime update.
