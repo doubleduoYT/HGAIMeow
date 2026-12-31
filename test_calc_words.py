@@ -174,5 +174,61 @@ class CalcLang(unittest.TestCase):
         self.assertIsNone(calc_lang("12 menos 3"))       # both languages
 
 
+class ReleaseMatrix(unittest.TestCase):
+    """RT2.1 release check through the engine (stub model: its reply is "MODEL"), Hybrid and Raw."""
+    def ask(self, q, mode="hybrid", turns=()):
+        from hgai11.engine import HGAIEngineV11
+        e = HGAIEngineV11(None, seed=0)
+        e.backend, e.neural_enabled = object(), True
+        e._prompt = lambda *a, **k: [0] * 8
+        e._generate = lambda *a, **k: ("MODEL", -0.4)
+        for t in turns:
+            e.reply(t, mode=mode)
+        tr = {}
+        return e.reply(q, mode=mode, trace=tr), tr
+
+    CALC = [("8개씩 7줄이면 모두 몇 개야?", "56"), ("7하고 6 합치면 몇이야?", "13"), ("20에서 8 빼면 얼마야?", "12"),
+            ("12개를 4명이 나누면 몇 개씩이야?", "3"), ("What is 7 rows of 8?", "56"), ("6かける7は？", "42"),
+            ("每排8个，共7排，一共多少个？", "56"), ("每排8個，共7排，一共多少個？", "56"), ("Сколько будет 8 рядов по 7?", "56"),
+            ("12 por 12", "144"), ("Quanto é 12 vezes 12?", "144")]
+
+    def test_eight_languages_hybrid(self):
+        for q, v in self.CALC:
+            r, tr = self.ask(q)
+            self.assertIn(v, r, q)
+            self.assertEqual(tr.get("route"), "rule", q)
+
+    def test_cat_voice_by_default(self):
+        self.assertEqual(self.ask("8개씩 7줄이면 모두 몇 개야?")[0], "계산하면 56다냥 :3")
+        self.assertIn("にゃ", self.ask("6かける7は？")[0])
+        self.assertIn("miau", self.ask("12 por 12")[0])
+
+    def test_exact_number_in_eight_languages(self):
+        for q in ["숫자만 말해: 7 곱하기 8", "Just the number: 7 times 8", "数字だけ答えて：7かける8", "只给数字：7乘8", "只給數字：7乘8",
+                  "Только число: 7 умножить на 8", "Solo el número: 7 por 8", "Só o número: 7 vezes 8"]:
+            self.assertEqual(self.ask(q)[0], "56", q)
+
+    def test_plain_tone(self):
+        self.assertEqual(self.ask("이제부터 고양이 말투 없이 말해 줘. 8개씩 7줄이면 몇 개야?")[0], "답은 56이야.")
+        r = self.ask("5 더하기 5는?", turns=["이제부터 고양이 말투 없이 평범하게 말해 줘"])[0]
+        self.assertEqual(r, "답은 10이야.")
+
+    def test_ask_back_when_ambiguous(self):
+        r, tr = self.ask("7이랑 6 계산해 줘")
+        self.assertIn("?", r)
+        self.assertNotRegex(r, r"\b13\b|\b42\b|\b1\b")
+
+    def test_never_in_code_chat_or_statements(self):
+        for q in ["파이썬으로 3 곱하기 4를 출력하는 코드 써 줘", "Write a Python function that returns 3 times 4",
+                  "3시간씩 2번 운동했어", "오늘 저녁 뭐 먹을까?", "\"3 곱하기 4\"를 영어로 번역해 줘"]:
+            r, tr = self.ask(q)
+            self.assertFalse(str(tr.get("detail", "")).startswith("calculator"), (q, r, tr.get("detail")))
+
+    def test_raw_has_no_calculator(self):
+        for q, _ in self.CALC + [("12*12는?", "144")]:
+            r, tr = self.ask(q, mode="raw")
+            self.assertEqual(r, "MODEL", q)
+
+
 if __name__ == "__main__":
     unittest.main()

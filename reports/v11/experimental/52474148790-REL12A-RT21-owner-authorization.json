@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "authorization": "owner_explicit_experimental_exception",
+  "scope": "one_candidate_only",
+  "source_commit": "2c8ef35eed26d0f0da1513dae5af1d5f48042287",
+  "run_id": 52474148790,
+  "artifact_id": 18144937032,
+  "artifact_archive_sha256": "ebba01a9ec6f0eafb7c1312fae9b0b427beb0d511b3b9f9e8a39ebbab7802f88",
+  "int8_npz_sha256": "efaccdb034ce46054e1d08aa6025745422dbd191db1fbc1f0d6d21ff076fcff3",
+  "file": "hgai11_int8.last.npz",
+  "file_choice": "last, as the owner asked; best and last are the same step (6,000 of 6,000; lowest validation loss 1.6208 at the last evaluation) and scored the same on every metric of the run's Raw, Guarded and Hybrid evaluation",
+  "profile": "pi-ml",
+  "parameters": 26450304,
+  "vocab_size": 32000,
+  "pretrain_steps": 100000,
+  "sft_steps": 32000,
+  "automatic_quality_passed": false,
+  "experimental_approved": true,
+  "production_approved": false,
+  "deploy_allowed": false,
+  "reason": "Owner approved on 2026-12-31 a runtime-only update of the REL12A experimental release: the same REL12A INT8 weights (sha256 efaccdb0...ff076fcff3, unchanged) on the RT2.1 runtime (everyday-word calculator in 8 languages, ask back when the operation is not stated, tool-call fixes, a bounded stop on SIGTERM). REL14A and REL14K are not deployed. This is the owner's approval of the experimental deployment only, not a production quality approval. Integrity checks, ARM64/ARMv7 kernel tests, memory checks, health checks, regression tests and rollback remain mandatory.",
+  "requirements_before_experimental_install": [
+    "Verify artifact and model SHA256",
+    "Pass runtime regression and ARM kernel tests",
+    "Pass Pi health checks with rollback"
+  ],
+  "failed_checks": [
+    "compare_deployed vs REL11B (run 52474148790): not worse = False (raw: calc_no_cat, cat_voice_kept, code_correct, code_no_cat, context_correct, greetings_strict, persona_daily_strict, strict_ja, strict_ru; hybrid: code_correct, context_correct, persona_daily_strict, strict_ja, strict_pt, strict_ru)",
+    "Raw core strict ja 0.293 -> 0.251; Raw rel10 formal tone 0.792 -> 0.646; Raw rel9 context 0.192 -> 0.115",
+    "Raw rel12 arithmetic with new numbers 0.0; Raw rel12 code run against tests 0.0"
+  ],
+  "runtime": "RT2.1",
+  "runtime_validation": "reports/release/rel14/TOOL_EXPERIMENT.md (runs 52866356282, 52871748478: core Hybrid 0.414 -> 0.419, no language or kind lower) and reports/release/rel12/RELEASE_REL12A_RT21.md",
+  "checkpoint_step": 6000,
+  "steps_note": "The checkpoint's own step counter is 6,000 (this round). Cumulative SFT steps: REL10B 20,000 + REL11B 6,000 + REL12A 6,000 = 32,000.",
+  "known_limits": "reports/release/rel12/RELEASE_REL12A.md",
+  "previous_authorization": "reports/v11/experimental/52474148790-REL12A-owner-authorization.json"
+}

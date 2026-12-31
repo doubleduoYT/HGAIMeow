@@ -1,6 +1,6 @@
 {
-  "tag": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2",
-  "previous_release": "v11-pi-ml-100k-rel11b-experimental-52250445708-rt2",
+  "tag": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt3",
+  "previous_release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2",
   "channel": "experimental",
   "model": {
     "run_id": 52474148790,
@@ -15,6 +15,6 @@
     "mode": "sft",
     "profile": "pi-ml"
   },
-  "authorization_file": "reports/v11/experimental/52474148790-REL12A-owner-authorization.json",
-  "note": "REL-12 REL12A (last checkpoint) on the RT2 runtime. Steps: the checkpoint counts 6,000 (this round); cumulative SFT 32,000 (REL10B 20,000 + REL11B 6,000 + REL12A 6,000). Better than REL11B in Raw on the release sets (rel11 0.404 -> 0.534, new rel12 set 0.140 -> 0.225, core 0.248 -> 0.264): plain and formal tone that lasts, exact formats, ability answers, projects, language requests, zh-Hans, Korean cat voice partly back. Known limits: Japanese is weaker (Raw core ja 0.293 -> 0.251); the formal tone of the older REL-10 set is weaker (0.792 -> 0.646); multi-turn context is weaker (0.192 -> 0.115); the model alone does not calculate new numbers (0.0) or write code that passes tests (0.0) - Hybrid's calculator answers arithmetic, Raw does not. Rollback: the previous release (REL11B RT2). Web chat stays Raw. Same 26.45M params, 32K tokenizer, 8 languages. Not production-approved; see reports/release/rel12/RELEASE_REL12A.md."
+  "authorization_file": "reports/v11/experimental/52474148790-REL12A-RT21-owner-authorization.json",
+  "note": "REL12A (the same INT8 weights as the rt2 release, sha256 unchanged) on the RT2.1 runtime. The tag's rt3 counts the third runtime revision of the tag rule (rt1, rt2, rt3); the runtime is RT2.1. Changes: the Hybrid calculator reads everyday wording in 8 languages ('7하고 6 합치면', '8개씩 7줄', '6かける7', '7 rows of 8', '8 рядов по 7', '每排8个…共7排', '12 por 12') and asks back when the operation is not stated; cat voice by default, plain voice after a plain-tone request, the bare number when only the number is asked; never in code requests; Raw is unchanged (no calculator, no tool). Model-written <calc> calls are executed only in Hybrid by a parser of integers and + - * / (no code). The server exits within seconds of SIGTERM (bounded at 8 s) instead of running into systemd's SIGKILL. Measured on the same weights: core Hybrid strict 0.414 -> 0.419 (arithmetic 0.563 -> 0.676; no language or item kind lower); rel13 calculation items 0.15 -> 0.60. Rollback: the rt2 release. Web chat stays Raw. Not production-approved; see reports/release/rel12/RELEASE_REL12A_RT21.md."
 }

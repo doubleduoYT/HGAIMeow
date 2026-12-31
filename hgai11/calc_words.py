@@ -89,7 +89,7 @@ _RULES: list[tuple[str, str, str]] = [
     (r"\b" + N + r"\s+(?:filas|cajas|grupos|bolsas|paquetes|equipos|platos|cestas)\s+de\s+" + N, "*", "ab"),
     (r"\bmultiplica\S*\s+" + N + r"\s+(?:por|y)\s+" + N, "*", "ab"),
     (r"\bel producto de\s+" + N + r"\s+y\s+" + N, "*", "ab"),
-    (r"^\s*¿?\s*" + N + r"\s+por\s+" + N + r"\s*[?=]?\s*$", "*", "ab"),   # the whole message "12 por 12" (alone "por" is too common)
+    (r"(?:^|[:：¿]\s*)" + N + r"\s+por\s+" + N + r"\s*[?=]?\s*$", "*", "ab"),   # "12 por 12" as the whole request (alone "por" is too common)
     (r"\b(?:divide|dividir|reparte|repartir)\s+" + N + U + r"\s*(?:entre|por|en)\s+" + N, "/", "ab"),
     # ---- pt
     (r"\b(?:some|somar|soma)\s+" + N + r"\s+e\s+" + N, "+", "ab"),
@@ -134,7 +134,8 @@ _BARE = re.compile(r"^\s*¿?\s*\d+\s+por\s+\d+\s*[?=]?\s*$", re.I)   # "12 por 1
 
 def parse(q: str):
     """(expression, value) of a calculation asked for in everyday words, or None."""
-    if not q or CODE.search(q) or not (QUESTION.search(q) or _BARE.match(q)):
+    from .outputmode import exact_kind
+    if not q or CODE.search(q) or not (QUESTION.search(q) or _BARE.match(q) or exact_kind(q) in ("number", "only")):
         return None
     nums = _numbers(q)
     if len(nums) != 2:
@@ -174,7 +175,7 @@ ASK = {
 }
 
 
-PLAIN = {"ko": "답은 {v}야.", "en": "The answer is {v}.", "ja": "答えは{v}です。", "zh-Hans": "答案是{v}。", "zh-Hant": "答案是{v}。",
+PLAIN = {"ko": "답은 {v}{ya}.", "en": "The answer is {v}.", "ja": "答えは{v}です。", "zh-Hans": "答案是{v}。", "zh-Hant": "答案是{v}。",
          "ru": "Ответ: {v}.", "es": "La respuesta es {v}.", "pt": "A resposta é {v}."}
 # Words that name an operation in one Latin-script language only: a short calculation such as "12 por 12" or
 # "12 vezes 12" has too few words for language detection, which then answers in English.
@@ -195,6 +196,14 @@ def calc_lang(q: str):
 LEVELS = ("basic", "words", "off")   # basic: symbols and "a <word> b" (the RT2 calculator); words: + everyday words, + ask back (RT2.1)
 
 
+def _batchim(v: str) -> bool:
+    """Whether the Korean reading of the number ends in a consonant: 56 (오십육) -> 이야, 42 (사십이) -> 야."""
+    d = re.sub(r"\D", "", v.split(".")[-1]) or "0"
+    if d.strip("0") == "" or d.endswith("0"):
+        return True            # 영, 십, 백, 천, 만
+    return d[-1] not in "2459"   # 이, 사, 오, 구 end in a vowel
+
+
 def voice(v, lang: str, q: str = "", plain: bool = False) -> str:
     """The calculator's sentence: "계산하면 42다냥 :3" by default; the bare number when only the number is
     asked for; a plain sentence when a plain tone is asked for."""
@@ -205,7 +214,7 @@ def voice(v, lang: str, q: str = "", plain: bool = False) -> str:
     if exact_kind(q) in ("number", "only"):
         return v
     if plain:
-        return PLAIN.get(lang, PLAIN["en"]).format(v=v)
+        return PLAIN.get(lang, PLAIN["en"]).format(v=v, ya="이야" if _batchim(v) else "야")
     return calc_text(v) if lang == "ko" else (EN_CALC if lang == "en" else ML_CALC.get(lang, EN_CALC)).format(v=v)
 
 
@@ -215,6 +224,10 @@ def calc_reply(q: str, lang: str, plain: bool = False, level: str = "words"):
     when the operation is not stated."""
     if level == "off" or not q:
         return None
+    if level == "words":
+        from .outputmode import exact_kind
+        if CODE.search(q) or exact_kind(q) in ("code", "json", "translate"):
+            return None   # "파이썬으로 3 곱하기 4를 출력하는 코드": a program or a translation, not a calculation (RT2 answered it)
     from hgai_core import calculator_reply
     from .arith import word_arithmetic
     c = calculator_reply(q)

@@ -11,7 +11,7 @@ import re
 
 _EXACT = {
     "number": r"숫자(?:로|만)\s*(?:만\s*)?(?:답|대답|출력|말해)|숫자만|숫자\s*하나만|결과\s*(?:값|숫자)?\s*만\s*(?:줘|알려|말해|써|출력)|답만\s*숫자|\bonly the number\b|\bjust the number\b|"
-              r"\bnumber only\b|\banswer with (?:a|the|only the) number\b|数字だけ|数字のみ|只(?:回答|输出|輸出|写|寫)?数字|"
+              r"\bnumber only\b|\banswer with (?:a|the|only the) number\b|数字だけ|数字のみ|只(?:回答|输出|輸出|写|寫|给|給|要)?数字|只(?:给|給|要)數字|"
               r"只(?:回答|输出|輸出)?數字|только числ|s[oó]lo (?:con )?el número|apenas (?:com )?o número|só (?:com )?o número",
     "json": r"JSON\s*(?:만|으로만|형식으로만|only)|\bonly (?:output |return )?(?:valid )?JSON\b|JSONだけ|只(?:输出|輸出)\s*JSON|"
             r"только JSON|solo JSON|apenas JSON",

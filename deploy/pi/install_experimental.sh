@@ -252,7 +252,7 @@ HEALTH="$STATE/health-$TAG.json"
 HC_TIMEOUT=$((REQUEST_TIMEOUT + 15))
 if ! as_user "$PY" "$DEST/run_hgai11.py" healthcheck --socket "$SOCKET" --format json --timeout "$HC_TIMEOUT" \
       --fast-seconds "${HGAIM_FAST_SECONDS:-5}" --max-rss-mb "$MAX_RSS_MB" --forbid-torch \
-      --expect "12*12는?=144" --expect "Gunsaw 개발자는 누구야?=Orsoniks" \
+      --expect "12*12는?=144" --expect "Gunsaw 개발자는 누구야?=Orsoniks" --expect "8개씩 7줄이면 모두 몇 개야?=56" \
       --open-question "오늘 저녁 뭐 먹을까?" --open-question "该怎么开始学编程？" > "$HEALTH"; then
   cat "$HEALTH" >&2
   die "health check failed"

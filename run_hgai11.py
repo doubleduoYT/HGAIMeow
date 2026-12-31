@@ -249,7 +249,22 @@ def cmd_serve(a):
                      log=lambda m: print(m, file=sys.stderr, flush=True), request_timeout=a.request_timeout,
                      session_ttl=a.session_ttl, max_sessions=a.max_sessions,
                      shared_default_session=a.shared_default_session)
-    signal.signal(signal.SIGTERM, lambda *_: srv.stop())
+    stopping = {}
+
+    def on_term(signum, _frame):
+        # systemd stops the service with SIGTERM and sends SIGKILL after TimeoutStopSec. Stop accepting at once,
+        # log when the stop began, and make sure the process is gone within STOP_GRACE seconds even if the main
+        # thread is held up (a Pi log showed a stop that ran into SIGKILL).
+        if stopping:
+            return
+        stopping["t"] = time.monotonic()
+        print(f"signal {signum}: stopping (requests in flight are cut)", file=sys.stderr, flush=True)
+        srv.stop()
+        import threading
+        t = threading.Timer(STOP_GRACE, lambda: _hard_exit(f"still running {STOP_GRACE} s after signal {signum}", 1))
+        t.daemon = True
+        t.start()
+    signal.signal(signal.SIGTERM, on_term)
     srv.stats["startup_s"] = round(time.monotonic() - t0, 2)
     print(f"loaded, rss {rss_mb():.0f} MB (peak {peak_rss_mb() or 0:.0f} MB) in {srv.stats['startup_s']} s; "
           f"kernel={eng.info().get('kernel')} torch_loaded={'torch' in sys.modules}", file=sys.stderr, flush=True)
@@ -257,6 +272,22 @@ def cmd_serve(a):
         srv.serve_forever()
     except KeyboardInterrupt:
         srv.stop()
+    # The socket is closed and unlinked (serve_forever's finally). Skip interpreter finalization: freeing every
+    # object of a model that the Pi may have partly swapped out, and waiting on connection threads, is what can
+    # outlast systemd's stop timeout. Nothing is left to write.
+    if stopping:
+        _hard_exit(f"stopped in {time.monotonic() - stopping['t']:.2f} s", 0)
+
+
+STOP_GRACE = 8.0
+
+
+def _hard_exit(msg: str, code: int):
+    print(msg, file=sys.stderr, flush=True)
+    try:
+        sys.stdout.flush()
+    finally:
+        os._exit(code)
 
 
 def _mem_available_mb():
