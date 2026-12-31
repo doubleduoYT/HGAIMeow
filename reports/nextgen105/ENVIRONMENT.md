@@ -124,7 +124,9 @@ This needs the owner's go-ahead because it stops the current run between session
 - The corpus is already deduplicated and clean. More passes over it, not its quality, are the limit.
 - 2B tokens would be about 9 passes, so the 4-pass guard stops at about 883M.
 - The quality sample showed no replacement characters and almost no repeated lines.
-- Its "other script" column counted kanji as foreign in Japanese. It is being re-run with the fix (CORPUS_AUDIT.json, run 2).
+- Documents with more than 30% letters of another script: ja 5.5%, zh-Hant 8.5%, zh-Hans 3.6%, ko 2.9%, ru 1.9%,
+  0 in en, es and pt (run 52921565617). These are mostly Latin names and terms inside CJK text. Run 1 counted kanji
+  as foreign in Japanese (77%); that was a bug in the audit script, fixed in run 2.
 
 **Licensed expansion.** Every current source is in `data/sources/registry.json` with its checked license.
 
