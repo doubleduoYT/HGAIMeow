@@ -26,11 +26,25 @@ def main(root):
             vals = [cols[k]["sets"][st]["summary"].get(key) for k in ks]
             if any(v is not None for v in vals):
                 print(f"| {name} | " + " | ".join("" if v is None else str(v) for v in vals) + " |")
+        # an unneeded call that the runtime executed (Hybrid with tool calls on) changed the reply; one it did not is only text
+        vals = []
+        for k in ks:
+            rows = [r for r in cols[k]["sets"][st].get("rows", []) if r.get("tool_unneeded")]
+            ran = [r for r in rows if any(c.get("ran") for t in (r.get("tools") or []) for c in t)]
+            vals.append(f"{len(ran)} / {len(rows)}")
+        print("| unneeded calls executed / made | " + " | ".join(vals) + " |")
         for b in ("rule", "tool", "model", "other"):
             vals = [(cols[k]["sets"][st]["summary"].get("answered_by") or {}).get(b) for k in ks]
             oks = [(cols[k]["sets"][st]["summary"].get("answer_ok_by") or {}).get(b) for k in ks]
             if any(vals):
                 print(f"| answered by {b} (share / right) | " + " | ".join(f"{v} / {o}" for v, o in zip(vals, oks)) + " |")
+    print("\n### every call where no calculation was asked\n")
+    for k, c in cols.items():
+        for st, v in c["sets"].items():
+            for r in v.get("rows", []):
+                if r.get("tool_unneeded") and r.get("seed", 0) == 0:
+                    ran = [x for t in (r.get("tools") or []) for x in t]
+                    print(f"- {k} / {st} / {r['id']} ({r['kind']}): {r['turns'][-1][:80]!r} -> {r['replies'][-1][:160]!r}; calls {ran}")
     core = {}
     for d in sorted(Path(root).glob("tool-*")):
         f = d / "eval.json"

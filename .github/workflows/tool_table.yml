@@ -1,0 +1,24 @@
+# Re-tabulate a finished tool experiment (tool_experiment.yml) from its artifacts, with the current
+# scripts/tool_table.py: nothing is generated again. TOOL_TABLE.json: {"run": <tool_experiment run id>}.
+name: HGAIM tool experiment table (re-read)
+on:
+  push:
+    paths: [TOOL_TABLE.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  table:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: echo "run=$(python3 -c 'import json;print(json.load(open("TOOL_TABLE.json"))["run"])')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tool-*
+          path: res
+          run-id: ${{ steps.c.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: python scripts/tool_table.py res | tee -a "$GITHUB_STEP_SUMMARY"
