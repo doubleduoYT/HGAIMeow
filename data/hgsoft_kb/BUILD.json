@@ -1,0 +1,40 @@
+{
+ "train_rows": 1726,
+ "by_kind": {
+  "qa": 968,
+  "short": 176,
+  "compare": 128,
+  "premise": 50,
+  "unknown": 320,
+  "multi": 60,
+  "summary": 24
+ },
+ "by_lang": {
+  "ko": 387,
+  "en": 289,
+  "ja": 175,
+  "zh-Hans": 175,
+  "zh-Hant": 175,
+  "ru": 175,
+  "es": 175,
+  "pt": 175
+ },
+ "by_tone": {
+  "cat": 844,
+  "plain": 784,
+  "formal": 98
+ },
+ "eval_items": 320,
+ "eval_by_kind": {
+  "qa": 176,
+  "compare": 64,
+  "premise": 8,
+  "unknown": 56,
+  "summary": 8,
+  "multi": 8
+ },
+ "facts": 22,
+ "pending": 19,
+ "sha256": "1a9409fd09dd825779ceeec76080aae3ee4d29e8669ad85a66c3d2d7d296bf37",
+ "eval_sha256": "60e28e90c4fb85f9cecf3ccce8d763da13505c4052665bd93ecaa1e0d5a838e0"
+}

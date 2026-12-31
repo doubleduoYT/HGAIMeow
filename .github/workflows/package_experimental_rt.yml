@@ -71,9 +71,9 @@ jobs:
         run: |
           set -euo pipefail
           K=hgai11/native
-          aarch64-linux-gnu-gcc -O3 -ffast-math -mcpu=cortex-a53 -static $K/q8kern_test.c $K/q8kern.c -o kt64 -lm
+          aarch64-linux-gnu-gcc -O3 -ffast-math -mcpu=cortex-a53 -static -pthread $K/q8kern_test.c $K/q8kern.c -o kt64 -lm
           qemu-aarch64 ./kt64 | tee arm_kernel_check.txt
-          arm-linux-gnueabihf-gcc -O3 -ffast-math -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -static $K/q8kern_test.c $K/q8kern.c -o kt32 -lm
+          arm-linux-gnueabihf-gcc -O3 -ffast-math -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -static -pthread $K/q8kern_test.c $K/q8kern.c -o kt32 -lm
           qemu-arm ./kt32 | tee -a arm_kernel_check.txt
       - name: Build bundle
         run: |

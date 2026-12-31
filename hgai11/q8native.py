@@ -74,6 +74,12 @@ class Q8Kernel:
                                          ctypes.c_int, ctypes.c_int, ctypes.c_int]
             lib.q4_matmul_mt.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                                          ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+        self.has_mt_prefill = self.has_mt and hasattr(lib, "q8_matmul_rows4_mt")
+        if self.has_mt_prefill:
+            lib.q8_matmul_rows4_mt.argtypes = [ctypes.c_void_p] * 4 + [ctypes.c_int] * 3
+            lib.q4_matmul_rows4_mt.argtypes = [ctypes.c_void_p] * 4 + [ctypes.c_int] * 4
+        # Prompt processing on the decode pool too (HGAI_PREFILL_THREADS=1 keeps it on one thread).
+        self.prefill_mt = os.environ.get("HGAI_PREFILL_THREADS", "") != "1"
         self.act_q8 = False
         self.has_act = hasattr(lib, "act_quant")
         if self.has_act:
@@ -121,7 +127,9 @@ class Q8Kernel:
         O = q4.shape[0]
         gs = I // g.shape[1]
         out = np.empty((T, O), dtype=np.float32)
-        if rows4:
+        if rows4 and self.threads > 1 and self.has_mt_prefill and self.prefill_mt:
+            self.lib.q4_matmul_rows4_mt(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs)
+        elif rows4:
             if 4 * I > self._rowbuf.size:
                 self._rowbuf = np.empty(4 * I, dtype=np.float32)
             self.lib.q4_matmul_rows4(q4.ctypes.data, g.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I, gs,
@@ -160,6 +168,9 @@ class Q8Kernel:
         O = q.shape[0]
         if out is None:
             out = np.empty((T, O), dtype=np.float32)
+        if self.threads > 1 and self.has_mt_prefill and self.prefill_mt:
+            self.lib.q8_matmul_rows4_mt(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I)
+            return out
         if 4 * I > self._rowbuf.size:
             self._rowbuf = np.empty(4 * I, dtype=np.float32)
         self.lib.q8_matmul_rows4(q.ctypes.data, s.ctypes.data, x.ctypes.data, out.ctypes.data, T, O, I,
@@ -193,6 +204,11 @@ def _self_check(k: Q8Kernel) -> bool:
         ok = bool(np.allclose(k.q4_matmul(q4, g, x2), ref4, rtol=1e-4, atol=1e-4)
                   and np.allclose(k.q4_matmul(q4, g, x2, rows4=True), ref4, rtol=1e-4, atol=1e-4)
                   and np.allclose(k.q4_dequant(q4, g, np.empty((37, 96), dtype=np.float32)), dequant_q4(q4, g)))
+    if ok and k.has_mt_prefill:   # the prefill job path (runs inline while no pool exists)
+        x5 = rng.standard_normal((5, 53)).astype(np.float32)
+        out5 = np.empty((5, 37), dtype=np.float32)
+        k.lib.q8_matmul_rows4_mt(q.ctypes.data, s.ctypes.data, x5.ctypes.data, out5.ctypes.data, 5, 37, 53)
+        ok = bool(np.allclose(out5, x5 @ (q.astype(np.float32) * s[:, None]).T, rtol=1e-4, atol=1e-4))
     if ok and k.has_act:
         x3 = rng.standard_normal((2, 64)).astype(np.float32)
         q3 = rng.integers(-127, 128, size=(9, 64), dtype=np.int8)

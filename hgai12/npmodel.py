@@ -7,6 +7,7 @@ n_kv_head heads, which is where GQA saves memory on the Pi.
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 
@@ -14,14 +15,27 @@ from hgai11.npmodel import NpKVCache, NumpyLM
 
 
 class NumpyLM12(NumpyLM):
+    default_decode_threads = 3
+
     def __init__(self, path, **kw):
         with np.load(path, allow_pickle=False) as z:
             raw = json.loads(bytes(z["config.json"]).decode())
         self.n_kv_head = int(raw.get("n_kv_head") or raw["n_head"])
         if not raw.get("tie_embeddings", True):
             raise NotImplementedError("untied output head: not supported by the numpy runtime yet")
-        super().__init__(path, **kw)
-        self.prefix_cache_tokens = 0   # prefix KV reuse is measured separately; keep RSS comparable
+        # Pi defaults for this model, chosen on the Raspberry Pi 3B (reports/nextgen105/PI_BENCH.md): INT8 weights,
+        # decode on 3 threads, float activations (int8 activations were slower here). The environment still wins.
+        unset = "HGAI_DECODE_THREADS" not in os.environ
+        if unset:
+            os.environ["HGAI_DECODE_THREADS"] = str(self.default_decode_threads)
+        try:
+            super().__init__(path, **kw)
+        finally:
+            if unset:   # only for this model: a 26M model loaded later keeps its own default
+                os.environ.pop("HGAI_DECODE_THREADS", None)
+        # Prompt KV prefixes of earlier requests: with 2 KV heads a token costs 10 KB here (E-gqa7: 10 layers x
+        # 2 heads x 64 x K,V x 4 B), so 384 tokens are about 4 MB. HGAI_PREFIX_CACHE=0 turns it off.
+        self.prefix_cache_tokens = 0 if os.environ.get("HGAI_PREFIX_CACHE", "") == "0" else 384
 
     def new_cache(self) -> NpKVCache:
         if self._cache is None:
@@ -35,12 +49,6 @@ class NumpyLM12(NumpyLM):
         attn = c.n_embd * (c.n_head + 2 * self.n_kv_head) * hd + c.n_head * hd * c.n_embd
         per = attn + 3 * c.n_embd * c.ffn_hidden + 2 * c.n_embd
         return c.vocab_size * c.n_embd + c.n_layer * per + c.n_embd
-
-    def _prefix_lookup(self, prompt, cache) -> int:
-        return 0
-
-    def _prefix_store(self, prompt, cache):
-        return None
 
     def forward(self, ids, cache: NpKVCache, all_positions: bool = False):
         c = self.cfg

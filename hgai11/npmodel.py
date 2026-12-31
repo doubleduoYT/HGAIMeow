@@ -356,7 +356,11 @@ class NumpyLM:
         if self.kernel is not None and os.environ.get("HGAI_ACT_Q8", "") == "1":
             self.kernel.set_act_q8(True)
         self.scratch = _Scratch()
-        with np.load(path, allow_pickle=False) as z:
+        # HGAI_WEIGHTS_MMAP=1: weights are mapped from the npz (stored, uncompressed members) instead of
+        # read into anonymous memory. Load is then a few page faults instead of a copy, and under memory
+        # pressure the kernel drops clean file pages instead of writing them to swap.
+        self.weights_mmap = os.environ.get("HGAI_WEIGHTS_MMAP", "") == "1"
+        with (NpzMap(path) if self.weights_mmap else np.load(path, allow_pickle=False)) as z:
             self.cfg = NpConfig(**{k: v for k, v in json.loads(bytes(z["config.json"]).decode()).items()
                                    if k in NpConfig.__dataclass_fields__})
             self.meta = json.loads(bytes(z["meta.json"]).decode())
@@ -789,6 +793,52 @@ class RepeatGuard:
                     if seq[k] in ban and len(out) >= k and tuple(out[-k:]) == seq[:k]:
                         ban.discard(seq[k])
         return ban
+
+
+class NpzMap:
+    """Read-only view of an .npz whose members are numpy arrays: stored (uncompressed) members
+    are returned as np.memmap views of the file itself (no copy, no extra disk); compressed
+    members are read normally. Same `files` / `z[name]` interface as np.load for an npz."""
+
+    def __init__(self, path):
+        import zipfile
+        self.path = str(path)
+        self._zip = zipfile.ZipFile(self.path)
+        self._info = {i.filename[:-4] if i.filename.endswith(".npy") else i.filename: i for i in self._zip.infolist()}
+        self.files = list(self._info)
+        self._f = open(self.path, "rb")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        self._zip.close()
+        self._f.close()
+
+    def __getitem__(self, name):
+        import struct
+        import zipfile
+        info = self._info[name]
+        if info.compress_type != zipfile.ZIP_STORED:
+            with self._zip.open(info) as fh:
+                return np.lib.format.read_array(fh, allow_pickle=False)
+        self._f.seek(info.header_offset)
+        local = self._f.read(30)
+        n_name, n_extra = struct.unpack("<HH", local[26:30])
+        start = info.header_offset + 30 + n_name + n_extra
+        self._f.seek(start)
+        version = np.lib.format.read_magic(self._f)
+        shape, fortran, dtype = (np.lib.format.read_array_header_1_0 if version == (1, 0)
+                                 else np.lib.format.read_array_header_2_0)(self._f)
+        if dtype.hasobject:
+            raise ValueError(f"{name}: object arrays are not supported")
+        offset = self._f.tell()
+        if int(np.prod(shape)) == 0 or dtype.itemsize == 0:
+            return np.zeros(shape, dtype=dtype)
+        return np.memmap(self.path, dtype=dtype, mode="r", offset=offset, shape=shape, order="F" if fortran else "C")
 
 
 def _limit_threads(n: int):

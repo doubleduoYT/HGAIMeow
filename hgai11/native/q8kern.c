@@ -102,21 +102,68 @@ static void dot4(const float *r0, const float *r1, const float *r2, const float 
 }
 #endif
 
-void q8_matmul_rows4(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in, float *buf) {
-    int o = 0;
-    for (; o + 4 <= out; o += 4) {
-        float *r0 = buf, *r1 = buf + in, *r2 = buf + 2 * in, *r3 = buf + 3 * in;
-        widen(W + (long)o * in, r0, in); widen(W + (long)(o + 1) * in, r1, in);
-        widen(W + (long)(o + 2) * in, r2, in); widen(W + (long)(o + 3) * in, r3, in);
-        for (int t = 0; t < T; t++) {
-            float d[4];
-            dot4(r0, r1, r2, r3, x + (long)t * in, in, d);
-            float *yt = y + (long)t * out + o;
-            yt[0] = s[o] * d[0]; yt[1] = s[o + 1] * d[1]; yt[2] = s[o + 2] * d[2]; yt[3] = s[o + 3] * d[3];
-        }
+/* 4 widened rows x 2 tokens: every row value loaded is used twice and every activation
+ * value four times (8 accumulators), which halves the loads per multiply-add of dot4. */
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+static void dot4x2(const float *r0, const float *r1, const float *r2, const float *r3,
+                   const float *x0, const float *x1, int n, float *o0, float *o1) {
+    float32x4_t a0 = vdupq_n_f32(0.f), a1 = a0, a2 = a0, a3 = a0, b0 = a0, b1 = a0, b2 = a0, b3 = a0;
+    int i = 0;
+    for (; i + 4 <= n; i += 4) {
+        float32x4_t u = vld1q_f32(x0 + i), v = vld1q_f32(x1 + i);
+        float32x4_t w0 = vld1q_f32(r0 + i), w1 = vld1q_f32(r1 + i), w2 = vld1q_f32(r2 + i), w3 = vld1q_f32(r3 + i);
+        a0 = vmlaq_f32(a0, w0, u); a1 = vmlaq_f32(a1, w1, u); a2 = vmlaq_f32(a2, w2, u); a3 = vmlaq_f32(a3, w3, u);
+        b0 = vmlaq_f32(b0, w0, v); b1 = vmlaq_f32(b1, w1, v); b2 = vmlaq_f32(b2, w2, v); b3 = vmlaq_f32(b3, w3, v);
     }
-    for (; o < out; o++)
+    float32x4_t va[4] = {a0, a1, a2, a3}, vb[4] = {b0, b1, b2, b3};
+    for (int k = 0; k < 4; k++) {
+        o0[k] = vgetq_lane_f32(va[k], 0) + vgetq_lane_f32(va[k], 1) + vgetq_lane_f32(va[k], 2) + vgetq_lane_f32(va[k], 3);
+        o1[k] = vgetq_lane_f32(vb[k], 0) + vgetq_lane_f32(vb[k], 1) + vgetq_lane_f32(vb[k], 2) + vgetq_lane_f32(vb[k], 3);
+    }
+    const float *r[4] = {r0, r1, r2, r3};
+    for (; i < n; i++)
+        for (int k = 0; k < 4; k++) { o0[k] += r[k][i] * x0[i]; o1[k] += r[k][i] * x1[i]; }
+}
+#else
+static void dot4x2(const float *r0, const float *r1, const float *r2, const float *r3,
+                   const float *x0, const float *x1, int n, float *o0, float *o1) {
+    dot4(r0, r1, r2, r3, x0, n, o0);
+    dot4(r0, r1, r2, r3, x1, n, o1);
+}
+#endif
+
+/* The 4 widened rows at buf against all T tokens; sc: 4 row scales, or NULL (already applied). */
+static void rows4_apply(const float *buf, const float *sc, const float *x, float *y, int T, int out, int in, int o) {
+    const float *r0 = buf, *r1 = buf + in, *r2 = buf + 2 * in, *r3 = buf + 3 * in;
+    int t = 0;
+    for (; t + 2 <= T; t += 2) {
+        float d0[4], d1[4];
+        dot4x2(r0, r1, r2, r3, x + (long)t * in, x + (long)(t + 1) * in, in, d0, d1);
+        float *y0 = y + (long)t * out + o, *y1 = y0 + out;
+        for (int k = 0; k < 4; k++) { y0[k] = sc ? sc[k] * d0[k] : d0[k]; y1[k] = sc ? sc[k] * d1[k] : d1[k]; }
+    }
+    for (; t < T; t++) {
+        float d[4];
+        dot4(r0, r1, r2, r3, x + (long)t * in, in, d);
+        float *yt = y + (long)t * out + o;
+        for (int k = 0; k < 4; k++) yt[k] = sc ? sc[k] * d[k] : d[k];
+    }
+}
+
+/* Output rows o0..o1 (o0 a multiple of 4): the unit of work of one prefill thread. */
+static void q8_rows4_range(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in,
+                           float *buf, int o0, int o1) {
+    int o = o0;
+    for (; o + 4 <= o1; o += 4) {
+        for (int k = 0; k < 4; k++) widen(W + (long)(o + k) * in, buf + (long)k * in, in);
+        rows4_apply(buf, s + o, x, y, T, out, in, o);
+    }
+    for (; o < o1; o++)
         for (int t = 0; t < T; t++) y[(long)t * out + o] = s[o] * dot_q8(W + (long)o * in, x + (long)t * in, in);
+}
+
+void q8_matmul_rows4(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in, float *buf) {
+    q8_rows4_range(W, s, x, y, T, out, in, buf, 0, out);
 }
 
 int q8_version2(void) { return 2; }
@@ -194,19 +241,20 @@ static void widen_q4(const uint8_t *w, const float *g, float *f, int in, int gs)
     }
 }
 
-void q4_matmul_rows4(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs, float *buf) {
-    int ng = in / gs, o = 0;
+static void q4_rows4_range(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs,
+                           float *buf, int o0, int o1) {
+    int ng = in / gs, o = o0;
     long rb = in / 2;
-    for (; o + 4 <= out; o += 4) {
-        float *r0 = buf, *r1 = buf + in, *r2 = buf + 2 * in, *r3 = buf + 3 * in;
-        widen_q4(W + o * rb, g + (long)o * ng, r0, in, gs);
-        widen_q4(W + (o + 1) * rb, g + (long)(o + 1) * ng, r1, in, gs);
-        widen_q4(W + (o + 2) * rb, g + (long)(o + 2) * ng, r2, in, gs);
-        widen_q4(W + (o + 3) * rb, g + (long)(o + 3) * ng, r3, in, gs);
-        for (int t = 0; t < T; t++) dot4(r0, r1, r2, r3, x + (long)t * in, in, y + (long)t * out + o);
+    for (; o + 4 <= o1; o += 4) {
+        for (int k = 0; k < 4; k++) widen_q4(W + (long)(o + k) * rb, g + (long)(o + k) * ng, buf + (long)k * in, in, gs);
+        rows4_apply(buf, 0, x, y, T, out, in, o);
     }
-    for (; o < out; o++)
+    for (; o < o1; o++)
         for (int t = 0; t < T; t++) y[(long)t * out + o] = dot_q4(W + o * rb, g + (long)o * ng, x + (long)t * in, in, gs);
+}
+
+void q4_matmul_rows4(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs, float *buf) {
+    q4_rows4_range(W, g, x, y, T, out, in, gs, buf, 0, out);
 }
 
 /* Whole matrix to float32 (scales applied) into a caller buffer: prompt processing then
@@ -394,7 +442,32 @@ static struct {
     int quit;
 } pool = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER};
 
+/* Prefill (kinds 28: int8 rows4, 24: int4 rows4): each thread widens its own rows into its
+ * own buffer (4 * in floats, kept per thread across calls). */
+#include <stdlib.h>
+static __thread float *tl_buf;
+static __thread long tl_cap;
+static float *thread_buf(long n) {
+    if (n > tl_cap) {
+        float *b = (float *)realloc(tl_buf, (size_t)n * sizeof(float));
+        if (!b) return 0;
+        tl_buf = b; tl_cap = n;
+    }
+    return tl_buf;
+}
+
 static void mm_rows(const mm_job *j, int o0, int o1) {
+    if (j->kind == 28 || j->kind == 24) {
+        float *buf = thread_buf(4L * j->in);
+        if (!buf) {   /* no memory for the row buffer: the row-at-a-time kernels need none */
+            mm_job k = *j; k.kind = j->kind == 28 ? 8 : 4;
+            mm_rows(&k, o0, o1);
+            return;
+        }
+        if (j->kind == 28) q8_rows4_range((const int8_t *)j->W, j->s, j->x, j->y, j->T, j->out, j->in, buf, o0, o1);
+        else q4_rows4_range((const uint8_t *)j->W, j->s, j->x, j->y, j->T, j->out, j->in, j->gs, buf, o0, o1);
+        return;
+    }
     if ((j->kind == 18 || j->kind == 14) && j->T == 1) {
         if (j->kind == 18) q8a_rows((const int8_t *)j->W, j->s, j->xq, j->xd, j->y, o0, o1, j->in);
         else q4a_rows((const uint8_t *)j->W, j->s, j->xq, j->xd, j->y, o0, o1, j->in);
@@ -517,4 +590,15 @@ void q4a_matmul_mt(const uint8_t *W, const float *g, const int8_t *xq, const flo
     mt_run(&j);
 }
 
-int mt_version(void) { return 1; }
+/* Prompt processing on the pool: rows widened once per thread and reused for all T tokens. */
+void q8_matmul_rows4_mt(const int8_t *W, const float *s, const float *x, float *y, int T, int out, int in) {
+    mm_job j = {28, W, s, x, y, T, out, in, 0};
+    mt_run(&j);
+}
+
+void q4_matmul_rows4_mt(const uint8_t *W, const float *g, const float *x, float *y, int T, int out, int in, int gs) {
+    mm_job j = {24, W, g, x, y, T, out, in, gs};
+    mt_run(&j);
+}
+
+int mt_version(void) { return 2; }

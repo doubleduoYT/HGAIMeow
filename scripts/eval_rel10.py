@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 SETS = {"rel9": ROOT / "data" / "eval_release" / "rel9_v1.jsonl", "rel10": ROOT / "data" / "eval_release" / "rel10_v1.jsonl",
         "rel11": ROOT / "data" / "eval_release" / "rel11_v1.jsonl", "rel12": ROOT / "data" / "eval_release" / "rel12_v1.jsonl",
         "rel13": ROOT / "data" / "eval_release" / "rel13_v1.jsonl", "rel14": ROOT / "data" / "eval_release" / "rel14_v1.jsonl",
-        "rel15": ROOT / "data" / "eval_release" / "rel15_v1.jsonl"}
+        "rel15": ROOT / "data" / "eval_release" / "rel15_v1.jsonl", "hgsoft": ROOT / "data" / "eval_release" / "hgsoft_kb_v1.jsonl"}
 TONE_SETS = ("rel10", "rel11", "rel12", "rel13", "rel14", "rel15")   # judged by judge10
 NO_LANG = ("translate", "code", "code_exec", "format", "fact")   # the reply's language is not the user's, or there is no prose
 CLEAN = ("code", "translate", "formal", "rewrite")
@@ -244,7 +244,10 @@ def judge(a) -> int:
             base = {"id": sc["id"], "kind": sc["kind"], "lang": sc["lang"], "relation": sc.get("relation"), "topic": sc.get("topic"),
                     "turns": sc["turns"], **{k: g[k] for k in ("seed", "replies", "source", "seconds")}, "tools": g.get("tools"), "details": g.get("details"),
                     "stage": sc.get("stage"), "vkind": sc.get("vkind"), "visible": g.get("visible")}
-            if name in TONE_SETS:
+            if name == "hgsoft":   # HGSoft knowledge (hgai11/gen/hgsoft_kb): keys, unknown, premise; rule answers kept apart
+                from hgai11.gen.hgsoft_kb import judge as judge_kb
+                rows.append(base | {"facts": sc["facts"], "fact_kind": sc.get("fact_kind")} | judge_kb(sc, g["replies"], g["source"]))
+            elif name in TONE_SETS:
                 rows.append(base | {"want": sc["tone"]} | judge10(sc, g))
             else:
                 j = eval_rel9.judge(sc, g["replies"][-1])
@@ -252,6 +255,10 @@ def judge(a) -> int:
                     j["cat"] = any(eval_rel9.judge(sc, r)["cat"] for r in g["replies"][1:])
                     j["ok"] = j["ok"] and not j["cat"]
                 rows.append(base | {"neural": g["source"][-1] == "neural"} | j)
+        if name == "hgsoft":
+            from hgai11.gen.hgsoft_kb import summarize as summarize_kb
+            rep["sets"][name] = {"summary": summarize_kb(rows), "rows": rows}
+            continue
         rep["sets"][name] = {"summary": summary10(rows) if name in TONE_SETS else eval_rel9.summarize(rows), "rows": rows}
     Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for name, v in rep["sets"].items():
@@ -280,7 +287,7 @@ def table(a) -> int:
     out = {}
     for mode in ("raw", "guarded", "hybrid"):
         keys = [k for k in cols if k[0] == mode]
-        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13", "rel14", "rel15"):
+        for st in ("core", "rel9", "rel10", "rel11", "rel12", "rel13", "rel14", "rel15", "hgsoft"):
             ks = sorted((k for k in keys if st in cols[k]), key=lambda k: (k[2], k[1]))
             if not ks:
                 continue
