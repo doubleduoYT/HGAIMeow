@@ -1,0 +1,4 @@
+# HGSoft official website, Archive page (text pasted by the owner on 2026-12-31)
+ARCHIVE — 종료된 프로젝트. HGSoft가 걸어온 개발의 역사입니다.
+개발 종료 | Casualties: Unknown 3D | 중단된 3D 팬 리메이크 연구 | (the page shows "undefined" for its dates, version and downloads)
+개발 종료 | C:U Mobile | 2026.07.31 — 2026.12.03 | Casualties: Unknown의 비공식 Android 포팅 프로젝트 | 버전 v13.2.2 · 누적 다운로드 10,000+

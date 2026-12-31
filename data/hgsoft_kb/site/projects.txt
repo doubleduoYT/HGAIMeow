@@ -1,0 +1,17 @@
+# HGSoft official website, Projects page (text pasted by the owner on 2026-12-31)
+PROJECTS — 개발 프로젝트. HGSoft는 다양한 플랫폼과 기술을 기반으로 여러 프로젝트를 진행하고 있습니다.
+HigraOS | Beta v0.4.3e | 독자적인 운영체제 개발 프로젝트
+HG OS 2 | Beta v2.0.6 | 엔트리로 제작된 운영체제 시뮬레이터입니다.
+UniBlocks | v0.9.0 | 모바일과 PC를 연결하는 개발 도구
+ArenaSaw | v0.1.0-alpha | 3D 액션 샌드박스 팬게임
+HGAI | 연구 중 | 자체 인공지능 모델 개발 프로젝트
+HG BOT 2 | 개발 중 | Discord 서비스 및 관리 봇
+HGAI Grow | v1.0.2 | 자발적 AI 학습 기여 플랫폼
+ChangedSE Mobile | 개발 중 | Changed Special Edition 모바일 포팅 프로젝트
+Gunsaw Mobile | v3.2.0 | Gunsaw의 비공식 모바일 포팅 프로젝트
+Overuse Controller | v0.6.0 | 스마트 기기 과다 사용 방지 소프트웨어
+KartSim Mobile | v0.1.0-alpha | KartSim의 비공식 모바일 포팅 프로젝트
+CUNeural | 연구 중 | 강화학습으로 게임 이동·탐색·채굴·생존을 연구하는 프로젝트입니다.
+HG Plaza | 개발 중 | 게임 간 광장 채팅과 Discord 연동을 연구·운영하는 네트워크 프로젝트입니다.
+Casualties: Discord | 연구 중 | Discord 기반 캐릭터 및 관절 시뮬레이션 연구 프로젝트입니다.
+그리고 더 많은 실험들 — GitHub에서 다른 프로젝트도 확인해 보세요. 종료된 프로젝트: Archive.

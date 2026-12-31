@@ -33,7 +33,7 @@ KB_DIR = ROOT / "data" / "hgsoft_kb"
 OUT = ROOT / "data" / "hgsoft_kb" / "sft_candidates_20261231.jsonl"
 EVAL = ROOT / "data" / "eval_release" / "hgsoft_kb_v1.jsonl"
 GENERATOR = "hgai11.gen.hgsoft_kb v1"
-LICENSE = ("project-original (HGSoft / DoubDu): facts from HGSoft's public READMEs, this repository and the owner's "
+LICENSE = ("project-original (HGSoft / DoubDu): facts from HGSoft's official website, public READMEs, this repository and the owner's "
            "statements; sentences written for this repository")
 FACT = {f["id"]: f for f in FACTS}
 
@@ -42,7 +42,11 @@ NAME = {"hg-meaning": "HG", "hg-slogans": "HGSoft", "hgsoft-doubdu": "HGSoft", "
         "higraosg": "HigraOSg", "higraos-roadmap": "HigraOS", "uniblocks": "UniBlocks", "overuse-controller": "Overuse Controller",
         "gunsaw-mobile": "Gunsaw Mobile", "kartsim-mobile": "KartSim Mobile", "cuneural": "CUNeural",
         "cuneural-navigator": "CUNeural Navigator", "cuneural-assist": "CUNeural Assist", "casualties-discord": "Casualties: Discord",
-        "casualties-3d": "Casualties-3D", "official-vs-unofficial": "HGSoft"}
+        "casualties-3d": "Casualties-3D", "official-vs-unofficial": "HGSoft",
+        # official website (2026-12-31)
+        "hg-h": "HG H", "hg-phone": "HG 휴대폰", "hg-os": "HG OS", "higraos-versions": "HigraOS", "history": "HGSoft",
+        "cu-mobile": "C:U Mobile", "hg-bot-2": "HG BOT 2", "hg-plaza": "HG Plaza", "arenasaw": "ArenaSaw",
+        "changedse-mobile": "ChangedSE Mobile", "looplab": "LoopLab Studio", "hgai-project": "HGAI"}
 
 # --------------------------------------------------------------------------- templates (8 languages)
 def L(*xs):
@@ -57,7 +61,9 @@ COMPARE_EVAL = L("{a}하고 {b}, 둘이 어떻게 다른지 설명해 줄래?", 
                  "能解释一下{a}和{b}有什么不同吗？", "能解釋一下{a}和{b}有什麼不同嗎？", "Объяснишь, чем различаются {a} и {b}?",
                  "¿Me explicas en qué se diferencian {a} y {b}?", "Pode explicar como {a} e {b} são diferentes?")
 PAIRS = [("hgai-vs-hgaim", "hgai-grow"), ("higraose", "higraosg"), ("cuneural", "cuneural-navigator"), ("cuneural-navigator", "cuneural-assist"),
-         ("higraos", "uniblocks"), ("gunsaw-mobile", "kartsim-mobile"), ("casualties-discord", "casualties-3d"), ("uniblocks", "overuse-controller")]
+         ("higraos", "uniblocks"), ("gunsaw-mobile", "kartsim-mobile"), ("casualties-discord", "casualties-3d"), ("uniblocks", "overuse-controller"),
+         ("hg-h", "hg-phone"), ("hg-os", "higraos-versions"), ("hg-bot-2", "hg-plaza"), ("cu-mobile", "gunsaw-mobile"),
+         ("arenasaw", "changedse-mobile")]
 PAIR_NAME = {"hgai-vs-hgaim": "HGAIM", "hgai-grow": "HGAI Grow"}
 
 SHORT = L("한 문장으로 짧게: {q}", "In one short sentence: {q}", "一文で短く：{q}", "用一句话简单说：{q}", "用一句話簡單說：{q}",
@@ -68,18 +74,25 @@ CAT_ASK = L("냥체로 말해 줘! {q}", "Answer like a cat! {q}", "猫っぽく
 PLAIN_ASK = L("냥체 빼고 평범하게: {q}", "Plain answer, no cat talk: {q}", "猫語なしで普通に：{q}", "不要猫咪语气，正常回答：{q}",
               "不要貓咪語氣，正常回答：{q}", "Без кошачьих словечек, просто: {q}", "Sin hablar como gato, normal: {q}", "Sem jeito de gato, normal: {q}")
 FOLLOW = L("그럼 {q}", "And {q}", "じゃあ、{q}", "那{q}", "那{q}", "А {q}", "¿Y {q}", "E {q}")
-SUMMARY_Q = [L("HGSoft 프로젝트들 상태를 정리해 줘", "Summarize the status of HGSoft's projects", "HGSoftのプロジェクトの状況をまとめて",
-               "总结一下HGSoft各项目的状态", "總結一下HGSoft各專案的狀態", "Кратко опиши состояние проектов HGSoft",
-               "Resume el estado de los proyectos de HGSoft", "Resuma o status dos projetos da HGSoft"),
-             L("HigraOS 계열을 요약해 줘", "Summarize the HigraOS line", "HigraOSシリーズをまとめて", "概括一下HigraOS系列", "概括一下HigraOS系列",
-               "Кратко о линейке HigraOS", "Resume la línea HigraOS", "Resuma a linha HigraOS")]
+# One question per SUMMARY_SETS entry, in the same order.
+SUMMARY_Q = [L("HigraOS 계열을 요약해 줘", "Summarize the HigraOS line", "HigraOSシリーズをまとめて", "概括一下HigraOS系列", "概括一下HigraOS系列",
+               "Кратко о линейке HigraOS", "Resume la línea HigraOS", "Resuma a linha HigraOS"),
+             L("HGAI 쪽 프로젝트들을 정리해 줘", "Summarize the HGAI projects", "HGAI関連のプロジェクトをまとめて", "总结一下HGAI相关的项目",
+               "總結一下HGAI相關的專案", "Кратко опиши проекты HGAI", "Resume los proyectos de HGAI", "Resuma os projetos do HGAI"),
+             L("HGSoft 도구랑 포팅 프로젝트들 상태를 정리해 줘", "Summarize the status of HGSoft's tools and ports", "HGSoftのツールと移植プロジェクトの状況をまとめて",
+               "总结一下HGSoft的工具和移植项目的状态", "總結一下HGSoft的工具和移植專案的狀態", "Кратко опиши состояние инструментов и портов HGSoft",
+               "Resume el estado de las herramientas y ports de HGSoft", "Resuma o status das ferramentas e ports da HGSoft"),
+             L("HGSoft 초기 작품부터 계보를 정리해 줘", "Summarize HGSoft's lineage from the early works", "HGSoftの初期作品からの系譜をまとめて",
+               "从早期作品开始整理一下HGSoft的发展脉络", "從早期作品開始整理一下HGSoft的發展脈絡", "Кратко опиши путь HGSoft с ранних работ",
+               "Resume la trayectoria de HGSoft desde sus primeras obras", "Resuma a trajetória da HGSoft desde as primeiras obras")]
 SUMMARY_EVAL = L("HGSoft가 하는 Casualties 관련 프로젝트들 요약해 줄래?", "Can you sum up HGSoft's Casualties-related projects?",
                  "HGSoftのCasualties関連プロジェクトをまとめてくれる？", "能概括一下HGSoft和Casualties相关的项目吗？",
                  "能概括一下HGSoft和Casualties相關的專案嗎？", "Можешь кратко описать проекты HGSoft, связанные с Casualties?",
                  "¿Puedes resumir los proyectos de HGSoft relacionados con Casualties?", "Pode resumir os projetos da HGSoft ligados a Casualties?")
 SUMMARY_SETS = [["higraos", "higraose", "higraosg", "higraos-roadmap"], ["hgaim-specs", "hgaim-lineage", "hgai-grow"],
-                ["uniblocks", "overuse-controller", "gunsaw-mobile", "kartsim-mobile"]]
-SUMMARY_EVAL_SET = ["cuneural", "cuneural-navigator", "cuneural-assist", "casualties-discord", "casualties-3d"]
+                ["uniblocks", "overuse-controller", "gunsaw-mobile", "kartsim-mobile"],
+                ["hg-h", "hg-phone", "hg-os", "higraos-versions", "history"]]
+SUMMARY_EVAL_SET = ["cuneural", "cuneural-navigator", "cuneural-assist", "casualties-discord", "casualties-3d", "cu-mobile"]
 BULLET_INTRO = L("정리하면 이래.", "Here's the summary.", "まとめるとこうです。", "总结如下。", "總結如下。", "Вот кратко.", "En resumen:", "Resumindo:")
 
 UNKNOWN_Q = [L("{x}가 뭐야?", "What is {x}?", "{x}って何？", "{x}是什么？", "{x}是什麼？", "Что такое {x}?", "¿Qué es {x}?", "O que é {x}?"),
@@ -107,7 +120,7 @@ UNKNOWN_A = [L("{x}에 대해서는 공식 자료로 확인한 내용이 아직 
 # Invented names: the model must not describe them. The evaluation's names are never used in training.
 FAKE_TRAIN = ["HG Rocket", "HigraOSz", "HGAI Turbo", "HG Nebula Engine", "UniBlocks Pro 3", "HG Watch", "CUNeural Racer", "HG Cloud Drive"]
 FAKE_EVAL = ["HG Quantum", "HigraOS X Ultra", "HGAI Vision 7", "HG Starlink Pad"]
-PENDING_EVAL = {"hgde", "looplab", "hg-bot-2"}
+PENDING_EVAL = {"hgde", "xopos", "hg-account"}
 
 # Wrong premises (ko and en hand-written; the reply corrects, then answers). (fact, question per lang, correction lead per lang)
 PREMISE_TRAIN = [
@@ -124,7 +137,7 @@ PREMISE_TRAIN = [
 ]
 PREMISE_EVAL = [
     ("casualties-3d", {"ko": "Casualties-3D 정식 출시됐다던데 어디서 해?", "en": "Casualties-3D has officially launched, so where can I play it?"}),
-    ("hgai-grow", {"ko": "HGAI Grow는 이미 서비스 중이지?", "en": "HGAI Grow is already live as a service, right?"}),
+    ("cu-mobile", {"ko": "C:U Mobile은 아직 업데이트되고 있지?", "en": "C:U Mobile is still getting updates, right?"}),
     ("higraose", {"ko": "HigraOSe는 Godot으로 만든 판이지?", "en": "HigraOSe is the Godot edition, isn't it?"}),
     ("cuneural-navigator", {"ko": "CUNeural Navigator는 캐릭터를 순간이동시키는 거지?", "en": "CUNeural Navigator teleports the character, right?"}),
 ]
@@ -244,7 +257,8 @@ def build(seed: int = 20261231):
             rows.append(_row([{"role": "user", "content": q1}, {"role": "assistant", "content": _answer(a, lang, tone, rng)},
                               {"role": "user", "content": FOLLOW[lang].format(q=q2)}, {"role": "assistant", "content": _answer(b, lang, tone, rng)}],
                              lang, "multi", [a["id"], b["id"]], tone))
-        for q, ids in zip(SUMMARY_Q * 2, SUMMARY_SETS):
+        assert len(SUMMARY_Q) == len(SUMMARY_SETS)
+        for q, ids in zip(SUMMARY_Q, SUMMARY_SETS):
             tone = rng.choice(("cat", "plain"))
             ans = BULLET_INTRO[lang] + "\n" + "\n".join("- " + first_sentence(FACT[i]["text"][lang]) for i in ids)
             rows.append(_row([{"role": "user", "content": q[lang]}, {"role": "assistant", "content": _tone(ans, lang, tone, rng)}],

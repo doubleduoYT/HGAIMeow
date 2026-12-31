@@ -15,6 +15,32 @@ Built by `python -m hgai11.gen.hgsoft_kb --write` from `hgai11/gen/hgsoft_kb/fac
 
 ## Sources used (2026-12-31)
 
+**The official website** (`data/hgsoft_kb/site/`). The owner supplied the text of the About, Projects, Archive and
+Devlog pages on 2026-12-31. This is the newest source, so where it differs from an older README it wins and the
+README stays listed as a second source.
+
+Facts added from it:
+- HG H;
+- the HG phone;
+- the HG OS line (v1.5.7 → HG OS+ → Advanced → HG OS 2 Beta → Console Edition);
+- the HigraOS versions;
+- the 2021–2026 timeline;
+- C:U Mobile (ended);
+- HG BOT 2, HG Plaza, ArenaSaw, ChangedSE Mobile;
+- LoopLab Studio (version and date only);
+- the HGAI project's web chat.
+
+Facts updated from it:
+- HG meaning and the slogans;
+- HGSoft and DoubDu;
+- HGAI Grow (now public, v1.0.2);
+- KartSim Mobile;
+- Gunsaw Mobile v3.2.0;
+- Casualties-3D (ended);
+- Casualties: Discord;
+- HigraOS (main OS project; the released editions are simulations, a real OS is the goal);
+- official versus unofficial.
+
 **Public READMEs and changelogs**, each at the commit named in `facts.jsonl`:
 - HigraOSg, HigraOSe, UniBlocks, customrom (Overuse Controller), Gunsaw_Mobile, KartSim_Mobile;
 - CUNeural, CUNeural_Assist, CUNeural_Navigator, Casualties-Discord, Casualties-3D.
@@ -22,64 +48,57 @@ Built by `python -m hgai11.gen.hgsoft_kb --write` from `hgai11/gen/hgsoft_kb/fac
 **This repository:**
 - the README's model and modes;
 - `hgai11/profiles.py` and `hgai11/model.py` for the model lineage;
-- `reports/v12/HGAI_GROW.md`;
 - `reports/nextgen105/`.
 
-**The owner's request of 2026-12-31:**
-- HG = High Grade, Horizon Gateway;
-- the mottos "Beyond the Horizon" and "Explore. Create. Innovate.".
+**The owner's request of 2026-12-31:** "Beyond the Horizon". This phrase is not on the pages supplied.
 
 **Not used:**
-- **The official website.** Its address in this repository (`hgsoft.tailfbbc9a.ts.net`) answers 404 on the
-  standard port. The pages on port 8443 cannot be reached from the build environment. About, Projects,
-  Archive and Devlog are therefore not read yet.
 - **Private repositories** (HGAI, Casualties_Mobile, ChangedSE_Mobile and others).
 - **Model outputs.**
 - **E-mail, accounts, server details and private conversations.**
+- **The website's own address**, which does not appear in the data.
 
-## What is still missing (`pending.jsonl`)
+## What is still missing (`pending.jsonl`, 6 items)
 
-- HG H and the HG phone;
-- HG OS, HG OS+, HG OS Advanced, HG OS 2 and Console Edition: order, years and differences;
-- HGDE;
-- XOPos HGSoft Edition;
-- C:U Mobile, C:U 3D, ChangedSE Mobile, ArenaSaw, LoopLab Studio;
-- HG BOT 2, HG Plaza (beyond its mention in Gunsaw Mobile), HG Account, HGAI API;
-- the Status and Stats pages;
-- the 2021–2023 history.
+- **HGDE**;
+- **XOPos HGSoft Edition**;
+- **C:U 3D**: the timeline mentions a "C:U 3D mode switch" under review on 2026-12-19, and the Archive lists
+  "Casualties: Unknown 3D" as ended. Whether these are the same project is not stated.
+- **HG Account** and **HGAI API**;
+- **the Status and Stats pages.**
 
-To add them, either:
-- save the website's About, Projects, Archive and Devlog pages under `data/hgsoft_kb/site/` (HTML or text); or
-- make the pages reachable.
-
-Then each item moves to `facts.py` with its page as the source.
+Questions for the owner:
+- **The Archive page shows "undefined"** for Casualties: Unknown 3D's dates, version and downloads. That looks
+  like a website bug.
+- **The HigraOS Beta v0.4.3e date.** The timeline lists it three times: 2026.07.31 (Entry release), 2026.08.10
+  and 2026.10.20. The facts use no date for v0.4.3e.
 
 ## SFT candidates and evaluation
 
-**Candidates:** 1,726 dialogues.
+**Candidates:** 2,230 dialogues from 34 facts.
 
 | kind | count |
 |---|---|
-| direct questions | 968 |
-| one-sentence answers | 176 |
-| comparisons | 128 |
+| direct questions | 1,496 |
+| one-sentence answers | 272 |
+| comparisons | 208 |
 | wrong premise corrected | 50, Korean and English only |
-| "not verified, I don't know" | 320 |
+| "not verified, I don't know" | 112 |
 | two-question conversations | 60 |
-| summaries | 24 |
+| summaries | 32 |
 
 - Tones: cat voice, plain, and Korean formal (존댓말) when asked.
 - Answers never open with a self-introduction.
 
-**The 20,000 target is not met, on purpose.** There are 22 verified facts, and more rows would only repeat or
-translate the same sentences. The count grows with the verified facts once the website pages are read.
+**The 20,000 target is not met, on purpose.** There are 34 verified facts, and more rows would only repeat or
+translate the same sentences.
 
-**Evaluation:** `data/eval_release/hgsoft_kb_v1.jsonl`, 320 items, never trained on.
+**Evaluation:** `data/eval_release/hgsoft_kb_v1.jsonl`, 456 items, never trained on.
 - Held out:
   - the last question phrasing of every fact and language;
   - a comparison template of its own;
   - four premises;
-  - three of the unverified topics (HGDE, LoopLab Studio, HG BOT 2);
+  - three of the unverified topics (HGDE, XOPos HGSoft Edition, HG Account);
   - four invented project names.
 - The builder refuses to write the data if any evaluation question is in a training dialogue.
 - Scoring: `scripts/eval_rel10.py generate --sets hgsoft --mode raw|guarded|hybrid`, then `judge`.

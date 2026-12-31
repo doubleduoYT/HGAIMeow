@@ -485,3 +485,17 @@ PENDING = [
                                                        "ru": "HGSoft в 2021 году", "es": "HGSoft en 2021", "pt": "a HGSoft em 2021"},
          need="2021-2023 history (official website About/Archive/Devlog)"),
 ]
+
+# The official website (About, Projects, Archive, Devlog; supplied by the owner on 2026-12-31) updates and adds
+# facts. Pending items it answers leave PENDING.
+from .facts_site import NEW as _SITE_NEW, UPDATES as _SITE_UPDATES  # noqa: E402
+
+_ids = {f["id"]: f for f in FACTS}
+assert set(_SITE_UPDATES) <= set(_ids), set(_SITE_UPDATES) - set(_ids)
+for _k, _v in _SITE_UPDATES.items():
+    _ids[_k].update(_v)
+assert not {f["id"] for f in _SITE_NEW} & set(_ids)
+FACTS += _SITE_NEW
+RESOLVED_BY_SITE = {"hg-h", "hg-phone", "hg-os-versions", "hg-os-advanced", "hg-os-2", "hg-os-console", "cu-mobile",
+                    "changedse-mobile", "arenasaw", "looplab", "hg-bot-2", "hg-plaza", "history-2021"}
+PENDING = [p for p in PENDING if p["id"] not in RESOLVED_BY_SITE]
