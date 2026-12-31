@@ -448,6 +448,18 @@ class NumpyLM:
         self.prefix_cache.append(best)  # most recently used last
         return n_best
 
+    def cached_prefix(self, prompt) -> int:
+        """Tokens of `prompt` the prefix cache would skip (read-only: no LRU update)."""
+        n_best = 0
+        for entry in self.prefix_cache:
+            n = 0
+            for a, b in zip(entry[0], prompt):
+                if a != b:
+                    break
+                n += 1
+            n_best = max(n_best, n)
+        return max(0, min(n_best, len(prompt) - 1))
+
     def _prefix_store(self, prompt, cache):
         if not cache.capacity or not self.prefix_cache_tokens:
             return

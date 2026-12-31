@@ -264,7 +264,15 @@ class NumpyBackend:
 
     def __init__(self, path, weights="fp32", threads=0, kernel="auto"):
         from .npmodel import NumpyLM
-        self.model = NumpyLM(path, weights=weights, threads=threads, kernel=kernel)
+        cls = NumpyLM
+        import json as _json
+        import numpy as _np
+        with _np.load(path, allow_pickle=False) as z:
+            raw = _json.loads(bytes(z["config.json"]).decode())
+        if raw.get("n_kv_head") and int(raw["n_kv_head"]) != int(raw["n_head"]):
+            from hgai12.npmodel import NumpyLM12   # 105M track (grouped-query attention): evaluation only
+            cls = NumpyLM12
+        self.model = cls(path, weights=weights, threads=threads, kernel=kernel)
         self.kernel = self.model.kernel_name
         self.tok = Tokenizer(model_proto=self.model.tokenizer_proto)
         self.meta = {k: self.model.meta.get(k) for k in ("step", "mode", "best_val", "tokens_seen", "approved", "profile")}
@@ -314,7 +322,9 @@ class HGAIEngineV11:
                  neural: str = "auto", backend: str = "auto", v10_model: str | Path | None = None,
                  v10_load_model: bool | None = None, max_seconds: float = 0.0, max_new_tokens: int = 120,
                  stats_path: str | Path | None = None, kernel: str = "auto", card_direct: bool = True,
-                 fallback_reserve: float = 1.5, max_prompt_tokens: int = 0, continue_tokens: int = 48):
+                 fallback_reserve: float = 1.5, max_prompt_tokens: int = 0, continue_tokens: int = 48,
+                 min_reply_tokens: int = 0, prefill_seconds: float = 0.0, trim_replies: int = 0,
+                 system_style: str = "full", keep_user_turns: bool = False):
         """neural: "auto" uses generated replies only if the checkpoint was
         approved (`run_hgai11.py approve`); "on" always (evaluation/diagnosis);
         "off" never (the v10 engine answers everything except rules).
@@ -342,10 +352,26 @@ class HGAIEngineV11:
         # A reply cut by the token limit mid-sentence may continue this many tokens to
         # finish the sentence (bounded; within the context window and the deadline).
         self.continue_tokens = int(continue_tokens or 0)
+        # Context budget (RT2.2). The window is 512 tokens for prompt and reply together.
+        # min_reply_tokens > 0: the prompt may take up to max(512 - min_reply_tokens) tokens (and at most
+        #   max_prompt_tokens); the reply then gets what is left, up to max_new_tokens. 0: the old rule
+        #   (prompt <= 512 - max_new_tokens), kept for comparisons.
+        # prefill_seconds > 0: the prompt is shortened further (oldest turns first) when its uncached part
+        #   would take longer than this to process at the speed measured on this device.
+        # trim_replies > 0: earlier assistant replies are cut to this many tokens before turns are dropped.
+        # system_style "compact": the standard system prompts are replaced by langs.SYSTEM_COMPACT.
+        self.min_reply_tokens = int(min_reply_tokens or 0)
+        self.prefill_seconds = float(prefill_seconds or 0)
+        self.trim_replies = int(trim_replies or 0)
+        self.system_style = system_style or "full"
+        # keep_user_turns: a reply kept out of the context (context hygiene) no longer takes the user's turn
+        #   with it; the user's words are joined to their next message (names and numbers they gave stay).
+        self.keep_user_turns = bool(keep_user_turns)
         self._cancel = None
         # Measured generation speed (seconds per prompt token / per new token), used
         # to skip an attempt that cannot finish before the deadline.
-        self.speed = {"prefill_s_per_tok": None, "decode_s_per_tok": None}
+        self.speed = {"prefill_s_per_tok": None, "decode_s_per_tok": None, "prefill_s_per_uncached_tok": None}
+        self.last_budget = None
         self.last_perf = None
         self._deadline = None
         self.history: list[tuple[str, str]] = []
@@ -466,16 +492,83 @@ class HGAIEngineV11:
         return not card_coverage_reasons(text, cards, q, min_ko_overlap) and not claim_reasons(text, q, cards, history_text)
 
     # ------------------------------------------------------------ main
-    def _prompt(self, q, cards, max_new_tokens, system=None):
-        msgs = []
-        for u, a in ([] if self._no_history else self.prompt_history()):
-            msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
-        msgs.append({"role": "user", "content": q})
-        ctx = "\n".join(cards) if cards else None
-        limit = self.backend.block_size - max_new_tokens
+    def _system_text(self, system):
+        if self.system_style != "compact":
+            return system
+        from .chat_format import SYSTEM_EN, SYSTEM_KO
+        from .langs import SYSTEM_COMPACT, SYSTEM_ML
+        full = {v: k for k, v in SYSTEM_ML.items()}
+        full.update({SYSTEM_KO: "ko", SYSTEM_EN: "en"})
+        if system is None:   # chat_format's own choice (Korean, or English for an English question)
+            return None
+        return SYSTEM_COMPACT.get(full.get(system), system)
+
+    def _prompt_limit(self, max_new_tokens):
+        block = self.backend.block_size
+        if self.min_reply_tokens:
+            limit = block - min(self.min_reply_tokens, max_new_tokens)
+        else:
+            limit = block - max_new_tokens
         if self.max_prompt_tokens:
             limit = min(limit, self.max_prompt_tokens)
-        toks, _ = encode_dialogue(self.tok, msgs, ctx, system=system, block_size=limit, add_generation_prompt=True)
+        return limit
+
+    def _prompt_messages(self, q):
+        if self._no_history:
+            return [{"role": "user", "content": q}]
+        if not self.keep_user_turns:
+            msgs = []
+            for u, a in self.prompt_history():
+                msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
+            return msgs + [{"role": "user", "content": q}]
+        bad = set(self.context_excluded)
+        items = [(u, a, a not in bad) for u, a in self.history]
+        good = [i for i, it in enumerate(items) if it[2]]
+        start = good[-4] if len(good) >= 4 else 0
+        msgs, pending = [], []
+        for u, a, ok in items[start:]:
+            if ok:
+                msgs += [{"role": "user", "content": "\n".join(pending + [u])}, {"role": "assistant", "content": a}]
+                pending = []
+            else:
+                pending.append(u)
+        return msgs + [{"role": "user", "content": "\n".join(pending + [q])}]
+
+    def _prompt(self, q, cards, max_new_tokens, system=None):
+        msgs = self._prompt_messages(q)
+        ctx = "\n".join(cards) if cards else None
+        system = self._system_text(system)
+        if system is None and self.system_style == "compact":
+            from .chat_format import is_english
+            from .langs import SYSTEM_COMPACT
+            system = SYSTEM_COMPACT["en" if is_english(msgs[0]["content"]) else "ko"]
+
+        def build(limit):
+            return encode_dialogue(self.tok, msgs, ctx, system=system, block_size=limit, add_generation_prompt=True,
+                                   trim_replies=self.trim_replies)[0]
+
+        limit = self._prompt_limit(max_new_tokens)
+        toks = build(limit)
+        budget = {"limit": limit, "prompt_tokens": len(toks), "shortened_for_speed": False}
+        rate = self.speed.get("prefill_s_per_uncached_tok")
+        model = getattr(self.backend, "model", None)
+        cached_of = getattr(model, "cached_prefix", None)
+        cal = getattr(model, "prefill_calibration", None)
+        if rate is None and cal and cal.get("seconds", {}).get(cal.get("chosen")):
+            rate = cal["seconds"][cal["chosen"]] / cal["T"]   # measured at load on this device
+        if self.prefill_seconds and rate and cached_of is not None:
+            # Keep the expected prefill of the uncached part inside the time budget, on this device's speed.
+            floor = min(len(toks), 96)
+            while (len(toks) - cached_of(toks)) * rate > self.prefill_seconds and limit > floor:
+                limit = max(floor, limit - 16)
+                shorter = build(limit)
+                if len(shorter) >= len(toks) and limit > floor:
+                    continue
+                toks = shorter
+                budget.update(limit=limit, prompt_tokens=len(toks), shortened_for_speed=True)
+            budget["expected_prefill_s"] = round((len(toks) - cached_of(toks)) * rate, 2)
+        budget["reply_tokens"] = self._budget(max_new_tokens, len(toks))
+        self.last_budget = budget
         return toks
 
     def prompt_history(self) -> list[tuple[str, str]]:
@@ -579,6 +672,9 @@ class HGAIEngineV11:
             self.speed[key] = value if old is None else 0.7 * old + 0.3 * value
         if perf.get("prompt_tokens"):
             ema("prefill_s_per_tok", perf["prefill_s"] / perf["prompt_tokens"])
+            fresh = perf["prompt_tokens"] - (perf.get("cached_tokens") or 0)
+            if fresh >= 16:
+                ema("prefill_s_per_uncached_tok", perf["prefill_s"] / fresh)
         if perf.get("new_tokens", 0) >= 2:
             ema("decode_s_per_tok", perf["decode_s"] / max(1, perf["new_tokens"] - 1))
 
@@ -1212,5 +1308,10 @@ class HGAIEngineV11:
                 "context_diagnostics": {"events": len(self.diagnostics), "recent": self.diagnostics[-5:],
                                         "raw_context_hygiene": self.raw_context_hygiene, "history_copy_block": self.history_copy_block},
                 "continue_tokens": self.continue_tokens,
+                "context_budget": {"window": getattr(self.backend, "block_size", None), "max_prompt_tokens": self.max_prompt_tokens,
+                                   "min_reply_tokens": self.min_reply_tokens, "prefill_seconds": self.prefill_seconds,
+                                   "trim_replies": self.trim_replies, "system_style": self.system_style,
+                                   "keep_user_turns": self.keep_user_turns,
+                                   "last": self.last_budget},
                 "prefill": getattr(self.model, "prefill_calibration", None),
                 "modes": ["hybrid", "raw", "guarded"], "streaming": True}

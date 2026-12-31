@@ -60,6 +60,12 @@
       "run_id": 52694260415,
       "artifact": "ablation-REL13T-unapproved",
       "note": "REL13T (not released; tool-intent variant): 6,000 SFT steps from REL12A (38,000 cumulative), snapshots 1500/3000/4500/6000 with int8 exports, logs. Base of REL14K."
+    },
+    {
+      "tag": "ckpt-archive-nextgen105-session-1-52868673463",
+      "run_id": 52868673463,
+      "artifact": "nextgen105-session-1",
+      "note": "105M (E-gqa7-896x10) pretraining, session 1 of run 52868673463: step 949, 3.89M tokens. hgai12_pretrain.last.pt with AdamW, plan, data position and RNG state, plus the session log. Public copy for the free-GPU resume check (notebooks/nextgen105_gpu_resume.ipynb) without a token. Research checkpoint only; not a model release."
     }
   ]
 }

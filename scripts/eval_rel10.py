@@ -38,9 +38,16 @@ def generate(a) -> int:
     from hgai11.engine import HGAIEngineV11
     eng = HGAIEngineV11(a.checkpoint, int8=True, neural="on", backend="numpy", threads=1, seed=0,
                         max_seconds=60, max_new_tokens=160,
-                        max_prompt_tokens=int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")))   # the Pi serves with 192
+                        max_prompt_tokens=int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")),   # the Pi served with 192 up to RT2.1
+                        min_reply_tokens=int(os.environ.get("HGAI_EVAL_MIN_REPLY", "0")),
+                        trim_replies=int(os.environ.get("HGAI_EVAL_TRIM_REPLIES", "0")),
+                        system_style=os.environ.get("HGAI_EVAL_SYSTEM", "full"),
+                        keep_user_turns=os.environ.get("HGAI_EVAL_KEEP_USER", "0") == "1")
     eng.calc_rules, eng.tool_calls = a.calc_rules, a.tool_calls == "on"   # separate the rule calculator from tool use
-    out = {"max_prompt_tokens": int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")), "calc_rules": a.calc_rules, "tool_calls": a.tool_calls, "mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
+    out = {"max_prompt_tokens": int(os.environ.get("HGAI_EVAL_MAX_PROMPT", "192")),
+           "context_budget": {"min_reply_tokens": eng.min_reply_tokens, "trim_replies": eng.trim_replies, "system_style": eng.system_style,
+                              "keep_user_turns": eng.keep_user_turns},
+           "calc_rules": a.calc_rules, "tool_calls": a.tool_calls, "mode": a.mode, "seeds": a.seeds, "meta": eng.meta, "label": a.label, "runtime": a.runtime, "sets": {}}
     for name in a.sets.split(","):
         rows = out["sets"][name] = []
         for seed in range(a.seeds):
@@ -62,7 +69,9 @@ def generate(a) -> int:
                     # was the asked value still in the prompt of the last turn? (None: no model prompt, e.g. a rule)
                     seen = eng.tok.decode([int(i) for i in eng.last_prompt])
                     visible = all(re.search(x, seen) for x in sc["need"])
+                lb = getattr(eng, "last_budget", None) or {}
                 rows.append({"id": sc["id"], "seed": seed, "replies": replies, "source": src, "seconds": round(sec, 2), "tools": tools,
+                             "prompt_tokens": lb.get("prompt_tokens"),
                              "details": details, "visible": visible, "max_prompt_tokens": eng.max_prompt_tokens})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,0 +1,102 @@
+name: 105M corpus expansion, fetch and measure (licensed sources; nothing packed or trained)
+# Started by committing CORPUS_EXPANSION.json (or by hand). One job per language fetches more of the
+# registry's licensed web sources (scripts/fetch_open_datasets.py: Hub license check, protected evaluation
+# texts, filters), then scripts/expansion_overlap.py measures how much of it is new against the packed corpus
+# the 105M run reads. Artifacts: the fetched text per language and the measurements. The running pretraining
+# is not touched; building and packing a new corpus is a later, separate step.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['CORPUS_EXPANSION.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hgaim-corpus-expansion
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 -c "import json; print('shards=' + json.dumps(json.load(open('CORPUS_EXPANSION.json'))['shards']))" >> "$GITHUB_OUTPUT"
+  fetch:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy datasets huggingface_hub
+      - name: Corpus in use (tokenizer and packed tokens; read-only)
+        run: |
+          set -euo pipefail
+          T=$(python -c "import json; print(json.load(open('CORPUS_EXPANSION.json'))['corpus_release'])")
+          gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
+          (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
+          mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
+          ls -la work/build
+      - name: Fetch (${{ matrix.shard.name }})
+        run: |
+          set -euo pipefail
+          SCALE=$(python -c "import json; print(json.load(open('CORPUS_EXPANSION.json'))['scale'])")
+          SCALE_FOR=$(python -c "import json; print(' '.join(f'--scale-for {k}={v}' for k, v in json.load(open('CORPUS_EXPANSION.json')).get('scale_for', {}).items()))")
+          ZH=$(python -c "import json; print(json.load(open('CORPUS_EXPANSION.json')).get('zh_hant_ratio', 0.5))")
+          # shellcheck disable=SC2086
+          python scripts/fetch_open_datasets.py --profile pi-ml --only ${{ matrix.shard.only }} \
+            --configs ${{ matrix.shard.configs }} --scale "$SCALE" $SCALE_FOR --zh-hant-ratio "$ZH" \
+            --report out/fetch_report.json 2>&1 | tail -n 40
+          mkdir -p out && cp data/external_pretrain/*.jsonl out/ && ls -la out
+      - name: New text against the corpus in use
+        run: |
+          set -euo pipefail
+          python scripts/expansion_overlap.py --new out/*.jsonl --old work/build/pretrain \
+            --tokenizer work/build/hgai11_spm.model --out out/overlap.json | tail -c 2000
+          xz -T0 -6 out/*.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-expansion-${{ matrix.shard.name }}
+          path: out/
+          retention-days: 90
+  summary:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corpus-expansion-*
+          path: all
+      - name: Table
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          rows, tot = [], 0
+          for f in sorted(glob.glob("all/*/overlap.json")):
+              r = json.load(open(f))
+              for lang, v in r["by_lang"].items():
+                  rows.append((lang, v)); tot += v["new_tokens"]
+          print("| lang | docs | tokens fetched | fingerprints already in the corpus | mostly-old docs | dup docs | new tokens |")
+          print("|---|---|---|---|---|---|---|")
+          for lang, v in rows:
+              print(f"| {lang} | {v['docs']:,} | {v['tokens']:,} | {v['fingerprints_in_old_share']} | {v['mostly_old_docs']:,} | "
+                    f"{v['dup_docs_in_new']:,} | {v['new_tokens']:,} |")
+          print(f"\nnew tokens in total: {tot:,}")
+          json.dump({"by_lang": dict(rows), "new_tokens_total": tot}, open("expansion_summary.json", "w"), indent=1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-expansion-summary
+          path: expansion_summary.json
+          retention-days: 90

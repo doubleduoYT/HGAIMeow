@@ -1,6 +1,8 @@
 """REL-15 data and evaluation: the copy curriculum (stages, new values, the serving budget), honest replies for
 values never said, tone change with a task, the mix, the plan, the copy-pipeline audit and the scorer."""
 import json
+import os
+import random
 import sys
 import unittest
 from collections import Counter
@@ -156,3 +158,30 @@ class CopyPipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExpansionOverlap(unittest.TestCase):
+    """scripts/expansion_overlap.py: text already in the packed corpus counts as old, new text as new."""
+
+    @unittest.skipUnless(os.environ.get("HGAI_TOKENIZER"), "needs the 32K tokenizer (HGAI_TOKENIZER)")
+    def test_old_and_new(self):
+        import tempfile
+        from hgai11.corpus import pack_tokens
+        from hgai11.tokenizer import Tokenizer
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import expansion_overlap
+        tok = Tokenizer(os.environ["HGAI_TOKENIZER"])
+        rnd = random.Random(0)
+        words = "고양이 창가 햇볕 낮잠 장난감 간식 산책 비 우산 공원 책 기차 바다 민박 친구 저녁 아침 커피".split()
+        old_docs = [" ".join(rnd.choice(words) + str(rnd.randrange(1000)) for _ in range(80)) for _ in range(30)]
+        new_docs = [" ".join(rnd.choice(words) + str(rnd.randrange(1000, 2000)) for _ in range(80)) for _ in range(10)]
+        with tempfile.TemporaryDirectory() as t:
+            pack_tokens(tok, [(d, "ko") for d in old_docs], f"{t}/old", val_every=0)
+            with open(f"{t}/new.jsonl", "w", encoding="utf-8") as f:
+                for d in old_docs[:10] + new_docs + new_docs[:2]:
+                    f.write(json.dumps({"text": d, "lang": "ko"}, ensure_ascii=False) + "\n")
+            expansion_overlap.main(["--new", f"{t}/new.jsonl", "--old", f"{t}/old", "--tokenizer",
+                                    os.environ["HGAI_TOKENIZER"], "--out", f"{t}/o.json"])
+            r = json.loads(open(f"{t}/o.json").read())["by_lang"]["ko"]
+        self.assertEqual((r["docs"], r["mostly_old_docs"], r["dup_docs_in_new"]), (22, 10, 2))
+        self.assertEqual(r["new_tokens"], sum(len(tok.encode(d)) for d in new_docs))

@@ -386,10 +386,13 @@ def web_rows(repo, config):
                     yield from batch.to_pylist()
 
 
-def fetch_web(entry, filters, rng, scale, present=None):
+def fetch_web(entry, filters, rng, scale, present=None, selected=None):
     cap = scaled(entry["max_docs_per_lang"], scale)
     tally, kept, extra = Tally(), [], {"configs": {}}
     for config, lang in entry["configs"].items():
+        if selected is not None and config not in selected:
+            extra["configs"][config] = "not selected (--configs)"
+            continue
         if present is not None and config not in present:
             extra["configs"][config] = "missing"
             continue
@@ -472,6 +475,8 @@ def main(argv=None):
     ap.add_argument("--zh-hant-ratio", type=float, default=None,
                     help="Traditional Chinese quota as a fraction of the Simplified one (registry default 0.5)")
     ap.add_argument("--no-pretrain", action="store_true")
+    ap.add_argument("--configs", nargs="*", default=None,
+                    help="web datasets: only these configs (e.g. kor_Hang), so one language can be fetched per job")
     ap.add_argument("--report", default=None, help="also write the combined report here")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
@@ -529,7 +534,8 @@ def main(argv=None):
                 if e["kind"] in URL_KINDS:
                     rows, tally, extra = fetch_url(e, filters, rng, sc)
                 elif e.get("use") == "pretrain":
-                    rows, tally, extra = fetch_web(e, filters, rng, sc, set(pr.get("configs_present") or e["configs"]))
+                    rows, tally, extra = fetch_web(e, filters, rng, sc, set(pr.get("configs_present") or e["configs"]),
+                                                   set(a.configs) if a.configs else None)
                 else:
                     rows, tally, extra = fetch_sft(e, filters, rng, sc)
                 if not rows:

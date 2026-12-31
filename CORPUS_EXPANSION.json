@@ -1,0 +1,16 @@
+{
+  "note": "Fetch-only preparation of a larger multilingual pretraining corpus from the licensed sources already in data/sources/registry.json (FineWeb-2, FineWeb2-HQ, FineWeb English: ODC-By 1.0; the Hub license is checked again by fetch_open_datasets.py). One job per language. Each job measures how much of the fetched text is new against the packed corpus the 105M run reads. Nothing is packed, trained or released here; the running pretraining is not touched.",
+  "corpus_release": "ckpt-archive-pi-ml-data-v12-49777148926",
+  "scale": 2.0,
+  "scale_for": {"fineweb_en": 4.0},
+  "zh_hant_ratio": 1.0,
+  "shards": [
+    {"name": "ko", "only": "fineweb2 fineweb2_hq", "configs": "kor_Hang"},
+    {"name": "ja", "only": "fineweb2 fineweb2_hq", "configs": "jpn_Jpan"},
+    {"name": "zh", "only": "fineweb2 fineweb2_hq", "configs": "cmn_Hani"},
+    {"name": "ru", "only": "fineweb2 fineweb2_hq", "configs": "rus_Cyrl"},
+    {"name": "es", "only": "fineweb2 fineweb2_hq", "configs": "spa_Latn"},
+    {"name": "pt", "only": "fineweb2 fineweb2_hq", "configs": "por_Latn"},
+    {"name": "en", "only": "fineweb_en", "configs": "sample-10BT"}
+  ]
+}

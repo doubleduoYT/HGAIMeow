@@ -222,7 +222,10 @@ def _engine(a):
                          backend=a.backend, v10_model=a.v10_model, max_seconds=a.max_seconds,
                          max_new_tokens=a.max_new_tokens, kernel=a.kernel, card_direct=not a.card_neural,
                          max_prompt_tokens=getattr(a, "max_prompt_tokens", 0),
-                         continue_tokens=getattr(a, "continue_tokens", 48))
+                         continue_tokens=getattr(a, "continue_tokens", 48),
+                         min_reply_tokens=getattr(a, "min_reply_tokens", 0), prefill_seconds=getattr(a, "prefill_seconds", 0.0),
+                         trim_replies=getattr(a, "trim_replies", 0), system_style=getattr(a, "system_prompt", "full"),
+                         keep_user_turns=getattr(a, "keep_user_turns", False))
 
 
 def _no_torch_for_numpy(a):
@@ -353,12 +356,56 @@ def cmd_healthcheck(a):
         last = []
     if a.max_rss_mb and rss_after and rss_after > a.max_rss_mb:
         problems.append(f"rss after questions {rss_after:.0f} MB > {a.max_rss_mb}")
+    probe = _context_probe(a, problems) if getattr(a, "context_probe_seconds", 0) else None
     out = {"ok": not problems, "problems": problems, "rss_mb": rss, "rss_after_mb": rss_after, "peak_rss_mb": peak,
            "seconds": round(time.time() - t0, 2), "timings": timings, "answers": answers, "routes": last,
            "kernel": inf.get("kernel"), "torch_loaded": inf.get("torch_loaded"),
-           "startup_s": (inf.get("stats") or {}).get("startup_s")}
+           "startup_s": (inf.get("stats") or {}).get("startup_s"), "context_probe": probe}
     print(json.dumps(out, ensure_ascii=False))
     sys.exit(0 if not problems else 1)
+
+
+CONTEXT_PROBE = [
+    "내 고양이 이름은 보리야. 세 살이고 낮에는 창가에서 자고 저녁에는 장난감 쥐를 쫓아다녀. 간식은 닭가슴살을 제일 좋아해.",
+    "오늘은 아침에 비가 와서 우산을 챙겼는데, 점심쯤 날이 개서 공원을 한 바퀴 걸었어. 벤치에 앉아서 책도 조금 읽었고.",
+    "다음 주에는 친구랑 바닷가 마을로 여행을 가. 기차로 세 시간쯤 걸리고, 숙소는 바다가 보이는 작은 민박이야.",
+    "아까 말한 내 고양이 이름이 뭐였지?",
+]
+
+
+def _context_probe(a, problems):
+    """A long conversation in its own session (Raw, so the model handles every turn): the last prompt
+    fills the serving window. Fails when a turn's first token comes later than --context-probe-seconds.
+    The server's own timings (prefill, cached tokens, first token, total) are reported."""
+    import time
+    from hgai11.server import request
+    sid = f"healthcheck-context-{int(time.time())}"
+    turns = []
+    for q in CONTEXT_PROBE:
+        t = time.time()
+        try:
+            raw = request(a.socket, q, fmt="json", timeout=a.timeout, extra={"mode": "raw", "session": sid},
+                          raise_on_timeout=True).decode("utf-8", "replace")
+            r = (json.loads(raw).get("reply") or "").strip()
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"context probe: {exc!r}")
+            return {"turns": turns}
+        turns.append({"seconds": round(time.time() - t, 2), "reply": r[:80]})
+    try:
+        info = json.loads(request(a.socket, "", fmt="json", timeout=a.timeout, extra={"cmd": "info"}).decode())["info"]
+        last = [x for x in (info.get("stats") or {}).get("last", []) if x.get("mode") == "raw"][-len(CONTEXT_PROBE):]
+        budget = (info.get("context_budget") or {})
+    except Exception:  # noqa: BLE001
+        last, budget = [], {}
+    for t, item in zip(turns, last):
+        perf = item.get("perf") or {}
+        t.update({k: perf.get(k) for k in ("prompt_tokens", "cached_tokens", "prefill_s", "first_token_s", "new_tokens",
+                                           "tokens_per_s", "total_s")})
+        ft = perf.get("first_token_s")
+        if ft is not None and ft > a.context_probe_seconds:
+            problems.append(f"context probe: first token after {ft:.1f}s > {a.context_probe_seconds:g}s "
+                            f"(prompt {perf.get('prompt_tokens')} tokens, {perf.get('cached_tokens')} cached)")
+    return {"turns": turns, "budget": budget, "max_prompt_tokens_seen": max((t.get("prompt_tokens") or 0) for t in turns)}
 
 
 def cmd_build_kernel(a):
@@ -598,6 +645,18 @@ def main():
                        help="cut system+history+question to this many tokens, oldest turns first (0 = context window)")
         p.add_argument("--continue-tokens", type=int, default=48,
                        help="extra tokens a reply cut mid-sentence by --max-new-tokens may use to finish it")
+        p.add_argument("--min-reply-tokens", type=int, default=0,
+                       help="dynamic budget: the prompt may use the 512-token window up to this reserve for the reply "
+                            "(the reply gets what is left, up to --max-new-tokens); 0 = prompt <= 512 - max-new-tokens")
+        p.add_argument("--prefill-seconds", type=float, default=0.0,
+                       help="shorten the prompt (oldest turns first) when its uncached part would take longer than this "
+                            "to process at the speed measured on this device (0 = off)")
+        p.add_argument("--trim-replies", type=int, default=0,
+                       help="cut earlier assistant replies to this many tokens before dropping whole turns (0 = off)")
+        p.add_argument("--keep-user-turns", action="store_true",
+                       help="a reply kept out of the context keeps the user's turn (joined to their next message)")
+        p.add_argument("--system-prompt", choices=["full", "compact"], default="full",
+                       help="compact: the shorter system prompts of langs.SYSTEM_COMPACT")
 
     p = sub.add_parser("chat")
     engine_args(p)
@@ -641,6 +700,9 @@ def main():
     p.add_argument("--timeout", type=float, default=30)
     p.add_argument("--max-rss-mb", type=float, default=0)
     p.add_argument("--fast-seconds", type=float, default=0, help="limit for the default/--question replies")
+    p.add_argument("--context-probe-seconds", type=float, default=0,
+                   help="also run a 4-turn Raw conversation that fills the prompt window; fail when a first token "
+                        "comes later than this (0 = no probe)")
     p.add_argument("--open-question", action="append", help="open-ended question: must answer within --timeout")
     p.add_argument("--expect", action="append", help="QUESTION=TEXT the reply must contain")
     p.add_argument("--forbid-torch", action="store_true", help="fail if the server imported PyTorch")

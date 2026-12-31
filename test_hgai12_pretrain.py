@@ -84,3 +84,71 @@ class Resume(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(torch is None, "torch not installed")
+class VerifyResume(unittest.TestCase):
+    def test_checkpoint_passes_the_move_check(self):
+        """hgai12.verify_resume (run before moving training to a GPU) passes on a real session checkpoint;
+        on the CPU it compares the CPU with itself, so the loss difference is 0."""
+        from hgai12.pretrain import main
+        from hgai12.verify_resume import main as verify
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            data = corpus(t)
+            main(["--data", data, "--out", str(t / "a"), "--max-steps-this-session", "2", "--amp", "fp32", *Resume.ARGS])
+            rc = verify(["--resume", str(t / "a/hgai12_pretrain.last.pt"), "--data", data, "--device", "cpu",
+                         "--batches", "1", "--out", str(t / "v.json")])
+            r = json.loads((t / "v.json").read_text())
+            self.assertEqual(rc, 0, r)
+            self.assertTrue(r["checks"]["optimizer"]["ok"])
+            self.assertEqual(r["checks"]["optimizer"]["adam_steps"], [2])
+            self.assertEqual(r["checks"]["same_loss"]["abs_diff"], 0.0)
+            self.assertTrue(r["checks"]["step"]["same_next_batch"])
+
+
+@unittest.skipIf(torch is None, "torch not installed")
+class Sft105(unittest.TestCase):
+    """hgai12.sft: SFT of an hgai12 checkpoint on the 26M line's SFT format, resumable, exported to the numpy
+    runtime, whose logits match PyTorch's (the comparison with the 26M models runs on that runtime)."""
+
+    @unittest.skipUnless(__import__("os").environ.get("HGAI_TOKENIZER"), "needs the 32K tokenizer (HGAI_TOKENIZER)")
+    def test_sft_resume_export_parity(self):
+        import os
+        from hgai12.model import Config12, HGAI12LM
+        from hgai12.sft import main as sft
+        cfg = Config12(vocab_size=32000, block_size=128, n_embd=64, n_head=4, n_kv_head=2, n_layer=2, ffn_hidden=128)
+        rows = [{"messages": [{"role": "user", "content": f"고양이 이름은 모카{i}야. 기억해 줘."},
+                              {"role": "assistant", "content": f"모카{i}, 기억했다냥!"}], "lang": "ko",
+                 "system": "너는 HGAIM이야."} for i in range(20)]
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            torch.manual_seed(0)
+            torch.save({"model": HGAI12LM(cfg).state_dict(), "config": cfg.to_dict(), "step": 7, "tokens": 1000,
+                        "version": "hgai12-pretrain"}, t / "init.pt")
+            (t / "sft").mkdir()
+            for split, rr in (("train", rows[:16]), ("val", rows[16:])):
+                (t / "sft" / f"{split}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rr))
+            args = ["--init", str(t / "init.pt"), "--tokenizer", os.environ["HGAI_TOKENIZER"], "--data", str(t / "sft"),
+                    "--out", str(t / "o"), "--batch", "2", "--block", "128", "--eval-every", "2", "--eval-batches", "1",
+                    "--keep-every", "0", "--amp", "fp32"]
+            sft(args + ["--steps", "4"])
+            one = torch.load(t / "o/hgai12_sft.last.pt", weights_only=False)
+            self.assertEqual((one["step"], one["init"]["step"]), (4, 7))
+            sft(args + ["--steps", "6"])      # resumes at step 4
+            two = torch.load(t / "o/hgai12_sft.last.pt", weights_only=False)
+            self.assertEqual(two["step"], 6)
+            sft(["--export", str(t / "o/hgai12_sft.last.pt"), "--npz", str(t / "m.npz"), "--quant", "fp16"])
+            from hgai11.engine import NumpyBackend
+            be = NumpyBackend(str(t / "m.npz"), weights="fp32", kernel="off")
+            self.assertEqual(type(be.model).__name__, "NumpyLM12")
+            ids = be.tok.encode("고양이 이름은 모카3야.")
+            m = HGAI12LM(Config12(**two["config"]))
+            m.load_state_dict(two["model"])
+            m.eval()
+            with torch.no_grad():
+                ref = m(torch.tensor([ids]))[0][0, -1].numpy()
+            cache = be.model.new_cache()
+            got = be.model.forward(ids, cache)
+            got = got[-1] if got.ndim == 2 else got
+            self.assertLess(float(abs(ref - got).max()), 2e-2)

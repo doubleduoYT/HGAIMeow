@@ -32,7 +32,7 @@ def _seg(tok, text: str) -> list[int]:
 
 
 def encode_dialogue(tok, messages: list[dict], context: str | None = None, system: str | None = None,
-                    block_size: int | None = None, add_generation_prompt: bool = False):
+                    block_size: int | None = None, add_generation_prompt: bool = False, trim_replies: int = 0):
     """Return (tokens, train_mask). messages alternate user/assistant.
 
     When add_generation_prompt is set, the sequence ends with <|assistant|>
@@ -66,8 +66,17 @@ def encode_dialogue(tok, messages: list[dict], context: str | None = None, syste
     toks, mask = assemble(turns, ctx)
     if block_size is None or len(toks) <= block_size:
         return toks, mask
-    # Drop the oldest whole turns first (keep at least the final exchange).
     keep = list(turns)
+    if trim_replies > 0:
+        # Serving only (training never passes it): earlier assistant replies are shortened to their
+        # first `trim_replies` tokens, oldest first, before any turn is dropped. The user's turns,
+        # where names, numbers and requests are stated, are kept longer; the question is never cut.
+        for i, (ids, mk) in enumerate(keep[:-1]):
+            if len(assemble(keep, ctx)[0]) <= block_size:
+                break
+            if ids[0] == A and len(ids) > trim_replies + 2:
+                keep[i] = (ids[:trim_replies + 1] + [E], mk[:trim_replies + 1] + [True])
+    # Drop the oldest whole turns first (keep at least the final exchange).
     while len(keep) > 2 and len(assemble(keep, ctx)[0]) > block_size:
         keep = keep[2:] if keep[0][0][0] == U else keep[1:]
     toks, mask = assemble(keep, ctx)
