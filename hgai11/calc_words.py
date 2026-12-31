@@ -89,6 +89,7 @@ _RULES: list[tuple[str, str, str]] = [
     (r"\b" + N + r"\s+(?:filas|cajas|grupos|bolsas|paquetes|equipos|platos|cestas)\s+de\s+" + N, "*", "ab"),
     (r"\bmultiplica\S*\s+" + N + r"\s+(?:por|y)\s+" + N, "*", "ab"),
     (r"\bel producto de\s+" + N + r"\s+y\s+" + N, "*", "ab"),
+    (r"^\s*¿?\s*" + N + r"\s+por\s+" + N + r"\s*[?=]?\s*$", "*", "ab"),   # the whole message "12 por 12" (alone "por" is too common)
     (r"\b(?:divide|dividir|reparte|repartir)\s+" + N + U + r"\s*(?:entre|por|en)\s+" + N, "/", "ab"),
     # ---- pt
     (r"\b(?:some|somar|soma)\s+" + N + r"\s+e\s+" + N, "+", "ab"),
@@ -128,9 +129,12 @@ def _numbers(q: str) -> list[str]:
     return re.findall(r"\d+(?:\.\d+)?", q)
 
 
+_BARE = re.compile(r"^\s*¿?\s*\d+\s+por\s+\d+\s*[?=]?\s*$", re.I)   # "12 por 12": the whole message is the calculation
+
+
 def parse(q: str):
     """(expression, value) of a calculation asked for in everyday words, or None."""
-    if not q or CODE.search(q) or not QUESTION.search(q):
+    if not q or CODE.search(q) or not (QUESTION.search(q) or _BARE.match(q)):
         return None
     nums = _numbers(q)
     if len(nums) != 2:
@@ -172,6 +176,22 @@ ASK = {
 
 PLAIN = {"ko": "답은 {v}야.", "en": "The answer is {v}.", "ja": "答えは{v}です。", "zh-Hans": "答案是{v}。", "zh-Hant": "答案是{v}。",
          "ru": "Ответ: {v}.", "es": "La respuesta es {v}.", "pt": "A resposta é {v}."}
+# Words that name an operation in one Latin-script language only: a short calculation such as "12 por 12" or
+# "12 vezes 12" has too few words for language detection, which then answers in English.
+_LATIN_OPS = {"es": {"por", "más", "mas", "suma", "sumar", "resta", "restar", "multiplica", "divide", "entre", "cuánto", "cuanto",
+                     "cuántos", "cuantos", "filas", "cajas"},
+              "pt": {"vezes", "mais", "some", "somar", "subtraia", "subtrair", "multiplique", "divida", "quanto", "quantos",
+                     "fileiras", "caixas"},
+              "en": {"plus", "minus", "times", "divided", "multiplied", "how", "what"}}
+
+
+def calc_lang(q: str):
+    """es / pt / en when the operation words of the request belong to that language alone; None otherwise."""
+    words = set(re.findall(r"[a-záéíóúâêôãõç]+", (q or "").lower()))
+    hit = [lg for lg, ws in _LATIN_OPS.items() if words & ws]
+    return hit[0] if len(hit) == 1 else None
+
+
 LEVELS = ("basic", "words", "off")   # basic: symbols and "a <word> b" (the RT2 calculator); words: + everyday words, + ask back (RT2.1)
 
 

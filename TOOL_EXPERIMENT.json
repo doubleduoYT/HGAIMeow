@@ -1,14 +1,10 @@
-{"models": {
+{"purpose": "RT2.1 after the REL13T tool experiment (run 52866356282): a reply that is the verified calculator's own sentence is sent without a second, unchecked try; calls of attempts that were not sent are recorded apart (tool_calls_discarded); a short Spanish/Portuguese calculation is answered in its language; '12 por 12' alone is read as a calculation; REL-11 arithmetic items no longer count as unneeded calls. Only the configurations these change are run again.",
+ "models": {
    "REL12A": {"release": "v11-pi-ml-100k-rel12a-experimental-52474148790-rt2"},
    "REL13T": {"run": 52694260415, "artifact": "ablation-REL13T-unapproved", "file": "checkpoints/hgai11_int8.step6000.npz"}},
  "runs": [
-   {"model": "REL12A", "mode": "hybrid", "calc": "basic", "tools": "on", "core": true},
    {"model": "REL12A", "mode": "hybrid", "calc": "words", "tools": "on", "core": true},
-   {"model": "REL12A", "mode": "guarded", "calc": "words", "tools": "on", "core": true},
-   {"model": "REL12A", "mode": "raw", "calc": "words", "tools": "on", "core": false},
-   {"model": "REL13T", "mode": "raw", "calc": "words", "tools": "on", "core": false},
    {"model": "REL13T", "mode": "hybrid", "calc": "off", "tools": "off", "core": false},
    {"model": "REL13T", "mode": "hybrid", "calc": "off", "tools": "on", "core": false},
-   {"model": "REL13T", "mode": "hybrid", "calc": "basic", "tools": "on", "core": true},
    {"model": "REL13T", "mode": "hybrid", "calc": "words", "tools": "off", "core": false},
    {"model": "REL13T", "mode": "hybrid", "calc": "words", "tools": "on", "core": true}]}

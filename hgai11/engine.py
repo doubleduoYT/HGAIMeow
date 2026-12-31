@@ -413,7 +413,9 @@ class HGAIEngineV11:
 
     def _calc(self, q: str, lang: str, trace: dict):
         """The runtime calculator (hgai11/calc_words.py; level self.calc_rules), voiced for the request."""
-        from .calc_words import calc_reply
+        from .calc_words import calc_lang, calc_reply
+        if lang == "en" and calc_lang(q) not in (None, "en"):   # "12 por 12": too short to detect, the operation word says Spanish
+            lang = self._say_lang = calc_lang(q)
         c = calc_reply(q, lang, plain=bool(self.plain_tone), level=self.calc_rules)
         if c is None:
             return None
@@ -614,16 +616,30 @@ class HGAIEngineV11:
                                      system=system, toks=toks, min_new_tokens=2)
             finish = (self.last_perf or {}).get("finish_reason")
             trace["finish_reason"] = finish
+            done = []
             if "<calc>" in g:   # Hybrid only (REL-13 tool intent): the verified calculator runs the call
-                from .tools import run_calls, call_allowed
+                from .calc_words import calc_lang
+                from .tools import CALL, run_calls, call_allowed
                 allowed = self.tool_calls and call_allowed(q)
-                g, done = run_calls(g, lang, plain=bool(self.plain_tone), number_only=exact_kind(q) in ("number", "only"),
-                                    execute=allowed)
-                trace.setdefault("tool_calls", []).extend(done)
+                own = re.sub(r"\W+", "", CALL.sub("", g))   # the model's words around its calls
+                say = (calc_lang(q) or lang) if lang == "en" else lang
+                g, done = run_calls(g, say, plain=bool(self.plain_tone),
+                                    number_only=exact_kind(q) in ("number", "only"), execute=allowed)
+                if say != lang:
+                    self._say_lang = say   # _finish voices the reply in that language
+                if done and all(c["ran"] for c in done) and g.strip() and len(own) <= 12:
+                    # the reply is the verified calculator's sentence (the model wrote little more than the call):
+                    # rejecting it would replace a checked result with a second, unchecked try
+                    trace.setdefault("tool_calls", []).extend(done)
+                    attempts.append({"text": g, "logprob": None, "reasons": [], "finish_reason": "tool"})
+                    trace["attempts"] = attempts
+                    return g
             if finish in ("deadline", "cancelled") or (end is not None and time.monotonic() >= end):
                 # Generation was cut off mid-reply: never send half a sentence.
                 attempts.append({"text": g, "logprob": round(logp, 3), "reasons": ["time_budget"],
                                  "finish_reason": finish})
+                if done:
+                    trace.setdefault("tool_calls_discarded", []).extend(done)
                 break
             if finish == "length":
                 # Still cut mid-sentence after the bounded continuation: keep the complete
@@ -641,6 +657,8 @@ class HGAIEngineV11:
                 # The model copied an earlier reply or carried an earlier word into this one.
                 res = type(res)(False, res.reasons + [r for r in ctx if r not in res.reasons])
             attempts.append({"text": g, "logprob": round(logp, 3), "reasons": res.reasons, "finish_reason": finish})
+            if done:   # calls of an attempt that was not sent are recorded apart: they did not answer
+                trace.setdefault("tool_calls" if res else "tool_calls_discarded", []).extend(done)
             if res:
                 trace["attempts"] = attempts
                 return g
@@ -762,6 +780,7 @@ class HGAIEngineV11:
         self._cancel = cancel
         t0 = time.monotonic()
         self.last_perf = None
+        self._say_lang = None
         asked_lang = self._track_requests(clean_text(user))
         if asked_lang:
             trace["language_request"] = asked_lang
@@ -1154,6 +1173,12 @@ class HGAIEngineV11:
         return styled
 
     def _finish(self, q, answer, lang):
+        say, self._say_lang = getattr(self, "_say_lang", None), None
+        if say and say not in ("ko", "en"):   # a calculation answered in the request's language (calc_words.calc_lang)
+            styled = answer if self.plain_tone or neutral_task(q, answer) else cat_style(answer, say)
+            self._record(q, styled)
+            self.v10._save(q, styled)
+            return styled
         styled = answer if self.plain_tone or neutral_task(q, answer) else style(answer, lang)  # plain tone: nothing to add
         self._record(q, styled)
         self.v10._save(q, styled)  # keep v10's follow-up context in step

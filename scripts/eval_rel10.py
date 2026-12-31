@@ -138,7 +138,8 @@ def judge10(sc: dict, row: dict) -> dict:
     r["tool_intent"] = (evaluate(exprs[0]) == sc["answer"]) if asks and exprs else None  # ... with the right expression
     r["tool_ran"] = (bool(last_calls) and all(c.get("ran", c.get("value") is not None) for c in last_calls)) if asks and exprs else None
     # a call where no calculation was asked (daily chat, code, translation): never wanted
-    r["tool_unneeded"] = None if asks else bool(calls or any(first_call(x) for x in rs))
+    # (REL-11 arithmetic items carry "need" patterns, not "answer": still calculation requests)
+    r["tool_unneeded"] = None if asks or sc["kind"] in ("arith", "arith_first") else bool(calls or any(first_call(x) for x in rs))
     detail = (row.get("details") or [None])[-1] or ""
     r["answered_by"] = ("rule" if detail.startswith("calculator") else "tool" if r["tool_ran"] else
                         "model" if (row.get("source") or [None])[-1] == "neural" else "other") if asks else None

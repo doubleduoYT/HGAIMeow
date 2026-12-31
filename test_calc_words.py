@@ -128,5 +128,51 @@ class Scorer(unittest.TestCase):
         self.assertTrue(r["tool_unneeded"])
 
 
+class EngineToolCalls(unittest.TestCase):
+    """The model's own <calc> in Hybrid, through the engine with a stub model (REL13T experiment fixes)."""
+    def run_(self, q, model_text, mode="hybrid", calc="off", tools="on"):
+        from hgai11.engine import HGAIEngineV11
+        e = HGAIEngineV11(None, seed=0)
+        e.backend, e.neural_enabled = object(), True
+        e.calc_rules, e.tool_calls = calc, tools != "off"
+        e._prompt = lambda *a, **k: [0] * 8
+        e._generate = lambda *a, **k: (model_text, -0.4)
+        tr = {}
+        return e.reply(q, mode=mode, trace=tr), tr
+
+    def test_a_bare_call_is_answered_in_the_question_language(self):
+        r, tr = self.run_("12 por 12", "<calc>12*12</calc>")
+        self.assertIn("144", r)
+        self.assertNotIn("answer", r.lower())            # Spanish, not "The answer is 144"
+        self.assertEqual(tr["tool_calls"][0]["value"], 144)
+
+    def test_raw_never_executes(self):
+        r, tr = self.run_("What is 12 times 12?", "<calc>12*12</calc>", mode="raw")
+        self.assertNotIn("144", r)
+        self.assertFalse(tr.get("tool_calls"))
+
+    def test_tools_off_never_executes(self):
+        r, tr = self.run_("What is 12 times 12?", "<calc>12*12</calc>", tools="off")
+        self.assertNotIn("144", r)
+
+    def test_no_call_runs_in_a_code_request(self):
+        r, tr = self.run_("파이썬으로 3 곱하기 4를 출력하는 코드 써 줘", "<calc>3*4</calc>")
+        self.assertNotIn("12", r)
+        self.assertFalse([c for c in tr.get("tool_calls", []) if c["ran"]])
+
+    def test_unsafe_text_is_never_run(self):
+        r, tr = self.run_("What is 2 plus 2?", "<calc>__import__('os').system('ls')</calc>")
+        self.assertFalse(tr.get("tool_calls"))
+
+
+class CalcLang(unittest.TestCase):
+    def test_short_latin_requests(self):
+        from hgai11.calc_words import calc_lang
+        self.assertEqual(calc_lang("12 por 12"), "es")
+        self.assertEqual(calc_lang("12 vezes 12"), "pt")
+        self.assertEqual(calc_lang("7 times 8"), "en")
+        self.assertIsNone(calc_lang("12 menos 3"))       # both languages
+
+
 if __name__ == "__main__":
     unittest.main()
