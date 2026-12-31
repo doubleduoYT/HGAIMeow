@@ -1,8 +1,7 @@
 # HGSoft knowledge SFT: a separate experiment (plan)
 
-**Status:** prepared, not started. The SFT workflow refuses to run while another SFT run is active, and
-REL-15 (run 52921565582) is still running. Start: copy `SFT_KB.json` to `SFT_REL_NEXT.json` and commit it
-after REL-15 has finished. Nothing is released, approved or deployed by this experiment.
+**Status:** started 2026-12-31 after REL-15 finished (run 52921565582). `SFT_REL_NEXT.json` is a copy of
+`SFT_KB.json`. Nothing is released, approved or deployed by this experiment.
 
 ## Question
 

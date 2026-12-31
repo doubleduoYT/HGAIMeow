@@ -9,11 +9,11 @@
  "require_step": 100000,
  "cpu_amp": "off",
  "baseline": {
-  "name": "rel11b",
-  "label": "REL11B experimental release",
-  "run": 52250445708,
-  "artifact": "ablation-REL11B-unapproved",
-  "sha256": "57cd6074e219bcec3a4591482b48a4e0b96c87c8f2431ddb969e1d41a005c862"
+  "name": "rel12a",
+  "label": "REL12A experimental release",
+  "run": 52474148790,
+  "artifact": "ablation-REL12A-unapproved",
+  "sha256": "efaccdb034ce46054e1d08aa6025745422dbd191db1fbc1f0d6d21ff076fcff3"
  },
  "sft_steps": 1000,
  "sft_lr": 0.0001,

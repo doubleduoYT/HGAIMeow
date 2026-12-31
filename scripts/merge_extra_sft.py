@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from hgai11.evalguard import EvalGuard  # noqa: E402
+from hgai11.sft_data import MIX_PRESETS  # noqa: E402
 
 FOREIGN = re.compile(r"\b(I am|I'm) (ChatGPT|an? (AI )?language model|Open ?Assistant|Claude|Bard|Gemini|LLaMA)|as an AI language model|"
                      r"OpenAI(?:'s)? (assistant|model)|Open Assistant|저는 ChatGPT|저는 (인공지능 )?언어 ?모델", re.I)
@@ -244,7 +245,7 @@ def main(argv=None):
                     help="냥체 on every eligible Korean reply of every set")
     ap.add_argument("--tone-policy", action="store_true",
                     help="REL-10: the tone of every reply follows its situation (hgai11/gen/tone_policy.py); replaces --cat-voice and --ko-nyang")
-    ap.add_argument("--mix-preset", choices=["rel9", "rel10", "rel11", "rel12", "rel13", "rel14", "rel15"], default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
+    ap.add_argument("--mix-preset", choices=sorted(MIX_PRESETS), default="rel9", help="batch shares of the added sets (sft_data.MIX_PRESETS)")
     ap.add_argument("--legacy-mix", action="store_true",
                     help="reproduce runs before 2026-12-26: added sets share the legacy weight")
     ap.add_argument("--drop-source", action="append", default=[],
