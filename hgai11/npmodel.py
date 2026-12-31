@@ -410,6 +410,10 @@ class NumpyLM:
         l0 = self.layers[0]["attn.qkv"]
         if l0.kernel is not None and (l0.q is not None or l0.q4 is not None):
             self.prefill_calibration = self.calibrate_prefill()
+            # HGAI_PREFILL_KERNEL=native|blas fixes the path (the Pi bench's output-equality check runs native).
+            forced = os.environ.get("HGAI_PREFILL_KERNEL", "")
+            if forced in ("native", "blas"):
+                self.prefill_kernel = forced
         self._logits_buf = np.empty(self.cfg.vocab_size, dtype=np.float32)
 
     def calibrate_prefill(self, T: int = 48) -> dict:

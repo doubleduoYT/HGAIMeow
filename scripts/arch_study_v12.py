@@ -14,6 +14,7 @@ Numbers are for the machine this runs on. They are NOT Raspberry Pi measurements
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -50,8 +51,15 @@ def measure_runtime(npz: str, prompt_tokens: int, new_tokens: int, threads: int,
     r_load = rss_mb()
     rng = np.random.default_rng(0)
     prompt = [int(t) for t in rng.integers(5, lm.cfg.vocab_size, prompt_tokens)]
-    lm.generate(prompt, stop_ids=set(), max_new_tokens=new_tokens, seed=0, temperature=0.8)
+    # Greedy, so two kernels that compute the same logits produce the same tokens (the output-equality check).
+    # The log-probabilities of the chosen tokens depend on every logit (softmax), so they fingerprint the logits
+    # even when random weights repeat one token.
+    gen = lm.generate(prompt, stop_ids=set(), max_new_tokens=new_tokens, seed=0, temperature=0, return_logprob=True)
+    gen, logps = (gen if isinstance(gen, tuple) else (gen, None))
+    gen = [int(t) for t in gen]
+    logps = [round(float(x), 5) for x in (logps if isinstance(logps, (list, tuple)) else [logps] if logps is not None else [])]
     perf = dict(lm.last_perf)
+    pss_load = pss_mb()
     # a second request reuses the preallocated cache: steady-state RSS
     lm.generate(prompt[:32], stop_ids=set(), max_new_tokens=16, seed=1)
     peak = rss_mb("VmHWM")
@@ -68,7 +76,23 @@ def measure_runtime(npz: str, prompt_tokens: int, new_tokens: int, threads: int,
             "prompt_tokens": prompt_tokens, "prefill_s": perf["prefill_s"],
             "prefill_tokens_per_s": round(prompt_tokens / perf["prefill_s"], 1) if perf["prefill_s"] else None,
             "first_token_s": perf["first_token_s"], "decode_tokens_per_s": perf["tokens_per_s"],
-            "new_tokens": perf["new_tokens"]}
+            "new_tokens": perf["new_tokens"], "tokens_sha": hashlib.sha256(json.dumps(gen).encode()).hexdigest()[:16],
+            "tokens_head": gen[:12], "logprobs_head": logps[:12], "pss_after_generate": pss_load, "pss_end": pss_mb(),
+            "vm_swap_mb": round(rss_mb("VmSwap") or 0, 1), "kernel_src": os.environ.get("HGAI_KERNEL_SRC") or "current"}
+
+
+def pss_mb():
+    """Proportional set size of this process (shared file pages divided among their users), in MB:
+    {"pss", "pss_anon", "pss_file", "swap_pss"} from /proc/self/smaps_rollup (Linux 4.14+), else None."""
+    try:
+        out = {}
+        for line in open("/proc/self/smaps_rollup"):
+            k, _, v = line.partition(":")
+            if k in ("Pss", "Pss_Anon", "Pss_File", "SwapPss"):
+                out[k.lower().replace("swappss", "swap_pss")] = round(int(v.split()[0]) / 1024, 1)
+        return out or None
+    except OSError:
+        return None
 
 
 def train_throughput(arch, batch: int, seq: int, steps: int, amp: str) -> dict:

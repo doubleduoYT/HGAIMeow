@@ -17,7 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = Path(__file__).resolve().parent / "native" / "q8kern.c"
+# HGAI_KERNEL_SRC: build another kernel source (the Pi bench builds the previous kernel to compare outputs).
+SRC = Path(os.environ.get("HGAI_KERNEL_SRC") or Path(__file__).resolve().parent / "native" / "q8kern.c")
 
 
 def _tag() -> str:

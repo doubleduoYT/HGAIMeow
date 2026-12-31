@@ -4,6 +4,18 @@
 #
 #   bash deploy/pi/pi_bench_100m.sh [TOKENIZER_SOURCE.npz]
 #   ARCHS="C-gqa5-640x16 E-gqa7-896x10" THREADS=1,3 ACT=0,1 MMAP=0,1 bash deploy/pi/pi_bench_100m.sh
+#   # the lead candidate, repeated: 105M INT8, 3 threads, integer activations off, mmap x prefill threads
+#   ARCHS=E-gqa7-896x10 QUANTS=int8 THREADS=3 ACT=0 MMAP=0,1 PREFILL=1,mt REPEAT=3 bash deploy/pi/pi_bench_100m.sh
+#
+# Output equality (KERNEL_CHECK=1, default): before the matrix, the deployed 26M model and each random-weight
+# shape are run greedily with the previous kernel (deploy/pi/ref/q8kern_24e108a.c: before threaded prefill and
+# the 2-row NEON dot) and the current one, single- and multi-threaded prefill; the generated tokens and their
+# log-probability are compared (kernel_check.jsonl, "equal" per model). The check fixes the prompt path to the
+# native kernel (HGAI_PREFILL_KERNEL=native) so the threaded prefill is what is compared. Greedy decoding throughout.
+#
+# Each row also records the CPU governor, the process's PSS (shared pages divided among users,
+# /proc/self/smaps_rollup), VmSwap and the swap pages moved while it ran; REPEAT runs every configuration
+# N times (rows carry "rep") and the table gives the median and range over the repeats.
 #
 # Every row records the real ARM clock (vcgencmd measure_clock arm, else scaling_cur_freq) sampled each
 # second, the core voltage and the decoded throttling flags: an under-voltage run (0x50005: under-voltage
@@ -28,6 +40,9 @@ QUANTS=${QUANTS:-"int8 int4"}
 THREADS=${THREADS:-1,3}
 ACT=${ACT:-0,1}
 MMAP=${MMAP:-0,1}   # 1: weights mapped from the npz file (HGAI_WEIGHTS_MMAP=1), 0: read into memory (the old loader)
+PREFILL=${PREFILL:-mt}   # mt: prompt on the decode threads (current default); 1: prompt on one thread (HGAI_PREFILL_THREADS=1)
+REPEAT=${REPEAT:-1}
+KERNEL_CHECK=${KERNEL_CHECK:-1}
 LIMIT=${LIMIT:-3600}
 SWAP_TEST=${SWAP_TEST:-0}
 MIN_AVAIL=${MIN_AVAIL:-$([ "$SWAP_TEST" = 1 ] && echo 32 || echo 64)}   # MB of MemAvailable kept for the service and the system
@@ -35,6 +50,7 @@ MIN_AVAIL=${MIN_AVAIL:-$([ "$SWAP_TEST" = 1 ] && echo 32 || echo 64)}   # MB of 
 need_mb() { case "$1.$2" in E-gqa7-896x10.int8) echo 160;; E-gqa7-896x10.int4) echo 130;; v11-pi-26M.int8) echo 80;;
             v11-pi-26M.int4) echo 70;; *) echo 200;; esac; }
 skip() { log "skip $1 $2 t$3 act$4: $5"; echo "{\"arch\": \"$1\", \"quant\": \"$2\", \"decode_threads\": $3, \"act_q8\": $4, \"skipped\": \"$5\"}" >> "$WORK/results.jsonl"; }
+governor() { cat /sys/devices/system/cpu/cpu1/cpufreq/scaling_governor 2>/dev/null || echo "?"; }
 PROMPT=${PROMPT:-128}
 NEW=${NEW:-32}
 log() { echo "[pi_bench_100m] $*"; }
@@ -83,6 +99,10 @@ command -v taskset >/dev/null && RUN+=(taskset -c "$CPUS")
 } > "$WORK/device.json"
 cat "$WORK/device.json"
 "${RUN[@]}" python3 "$ROOT/run_hgai11.py" build-kernel | tee "$WORK/kernel.json"
+OLD_SRC="$ROOT/deploy/pi/ref/q8kern_24e108a.c"
+if [ "$KERNEL_CHECK" = 1 ] && [ -f "$OLD_SRC" ]; then
+  HGAI_KERNEL_SRC="$OLD_SRC" HGAI_KERNEL_DIR="$WORK/kernel_old" "${RUN[@]}" python3 "$ROOT/run_hgai11.py" build-kernel | tee "$WORK/kernel_old.json"
+fi
 
 cool() {
   local t
@@ -94,7 +114,37 @@ cool() {
   return 1
 }
 
+# Output equality: the same model and prompt, greedy, through the previous and the current kernel, with the
+# prompt on one thread and on the decode threads. One line per run in kernel_check.jsonl; "equal" when the
+# tokens and their log-probability match the previous kernel's single-threaded run.
+kcheck() {
+  local name=$1 npz=$2 ref="" line kern th pf
+  for cfg in "old 1 1" "old 3 1" "new 1 1" "new 3 1" "new 3 mt"; do
+    set -- $cfg; kern=$1; th=$2; pf=$3
+    line=$( { [ "$kern" = old ] && export HGAI_KERNEL_SRC="$OLD_SRC" HGAI_KERNEL_DIR="$WORK/kernel_old"; true; } && \
+      HGAI_PREFILL_KERNEL=native HGAI_PREFILL_THREADS=$([ "$pf" = 1 ] && echo 1 || echo "") HGAI_DECODE_THREADS=$th "${RUN[@]}" \
+      python3 "$ROOT/scripts/arch_study_v12.py" --_measure "$npz" "$PROMPT" 16 1 auto 2>>"$WORK/err.txt" | tail -1 ) || line=""
+    [ -n "$line" ] || { log "kernel check $name $cfg failed"; continue; }
+    python3 - "$name" "$kern" "$th" "$pf" "$line" "$WORK/kernel_check.jsonl" <<'PY'
+import json, sys
+name, kern, th, pf, line, path = sys.argv[1:7]
+m = json.loads(line)
+rows = [json.loads(l) for l in open(path)] if __import__("os").path.exists(path) else []
+ref = next((r for r in rows if r["model"] == name and r["kernel"] == "old" and r["threads"] == 1), None)
+row = {"model": name, "kernel": kern, "threads": int(th), "prefill": pf, "kernel_used": m["kernel"],
+       "prefill_threads": m["prefill_threads"], "prefill_kernel": m["prefill_kernel"], "tokens_sha": m["tokens_sha"],
+       "logprob": m["logprobs_head"], "tokens_head": m["tokens_head"]}
+if ref is not None:
+    row["equal"] = ref["tokens_sha"] == m["tokens_sha"] and all(abs(a - b) <= 1e-3 * max(1, abs(a)) for a, b in zip(ref["logprob"], row["logprob"]))
+print(json.dumps(row))
+open(path, "a").write(json.dumps(row) + "\n")
+PY
+  done
+}
+
 : > "$WORK/results.jsonl"
+: > "$WORK/kernel_check.jsonl"
+if [ "$KERNEL_CHECK" = 1 ] && [ -f "$WORK/kernel_old.json" ]; then kcheck deployed-26M "$SRC"; fi
 for arch in $ARCHS; do
   for q in $QUANTS; do
     avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
@@ -105,6 +155,9 @@ for arch in $ARCHS; do
     npz="$WORK/$arch.$q.npz"
     "${RUN[@]}" python3 "$ROOT/scripts/make_random_npz.py" --arch "$arch" --quant "$q" --tokenizer-from "$SRC" --out "$npz" | tee -a "$WORK/files.jsonl"
     sync "$npz" 2>/dev/null || sync   # written just now: flush it so writeback does not run during the load
+    if [ "$KERNEL_CHECK" = 1 ] && [ -f "$WORK/kernel_old.json" ]; then kcheck "$arch.$q" "$npz"; fi
+    for rep in $(seq 1 "$REPEAT"); do
+    for pf in ${PREFILL//,/ }; do
     for mm in ${MMAP//,/ }; do
     for th in ${THREADS//,/ }; do
       for act in ${ACT//,/ }; do
@@ -113,11 +166,12 @@ for arch in $ARCHS; do
         avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
         if [ "$avail" -lt "$need" ] && [ "$SWAP_TEST" != 1 ]; then skip "$arch" "$q" "$th" "$act" "MemAvailable $avail MB < $need MB"; continue; fi
         cool || { skip "$arch" "$q" "$th" "$act" "SoC too hot"; continue; }
-        log "$arch $q decode-threads $th act_q8 $act mmap $mm"
+        log "$arch $q decode-threads $th act_q8 $act mmap $mm prefill $pf rep $rep"
+        gov=$(governor)
         # Sampler (1 s): SoC temperature, MemAvailable, swap in use, pages swapped in/out, throttling. It stops the
         # measurement (never anything else) when MemAvailable falls below MIN_AVAIL MB, so the service keeps its memory.
-        S="$WORK/sample.$arch.$q.t$th.a$act.m$mm.tsv"; : > "$S"
-        HGAI_WEIGHTS_MMAP=$([ "$mm" = 1 ] && echo 1 || echo "") \
+        S="$WORK/sample.$arch.$q.t$th.a$act.m$mm.p$pf.r$rep.tsv"; : > "$S"
+        HGAI_WEIGHTS_MMAP=$([ "$mm" = 1 ] && echo 1 || echo "") HGAI_PREFILL_THREADS=$([ "$pf" = 1 ] && echo 1 || echo "") \
         HGAI_DECODE_THREADS=$th HGAI_ACT_Q8=$([ "$act" = 1 ] && echo 1 || echo "") "${RUN[@]}" \
           python3 "$ROOT/scripts/arch_study_v12.py" --_measure "$npz" "$PROMPT" "$NEW" 1 auto >"$WORK/out.txt" 2>"$WORK/err.txt" &
         mp=$!
@@ -155,9 +209,11 @@ print(json.dumps({"temp_start_c": t[0] if t else None, "temp_max_c": max(t) if t
                   "arm_mhz_max": mhz[-1] if mhz else None, "seconds": round(float(rows[-1][0]) - float(rows[0][0]), 1) if rows else None}))
 PY
 )
-        echo "{\"arch\": \"$arch\", \"quant\": \"$q\", \"decode_threads\": $th, \"act_q8\": $act, \"mmap\": $mm, \"env\": $env, \"m\": $out}" \
+        echo "{\"arch\": \"$arch\", \"quant\": \"$q\", \"decode_threads\": $th, \"act_q8\": $act, \"mmap\": $mm, \"prefill\": \"$pf\", \"rep\": $rep, \"governor\": \"$gov\", \"env\": $env, \"m\": $out}" \
           | tee -a "$WORK/results.jsonl"
       done
+    done
+    done
     done
     done
     rm -f "$npz"
@@ -167,9 +223,9 @@ rm -rf "$HGAI_KERNEL_DIR"
 python3 - "$WORK/results.jsonl" <<'PY'
 import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
-print("| arch | quant | threads | int act | mmap | start s | RSS after load MB | peak RSS MB | anon/file MB | prefill tok/s (kernel, threads) |"
+print("| arch | quant | threads | int act | mmap | prefill | rep | governor | PSS MB (anon/file) | VmSwap MB | start s | RSS after load MB | peak RSS MB | anon/file MB | prefill tok/s (kernel, threads) |"
       " first token s | decode tok/s | ARM MHz min/median | temp start/max C | min MemAvailable MB | swap max MB | pages swapped in/out | throttled |")
-print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 low_power = False
 for r in rows:
     if "skipped" in r:
@@ -182,12 +238,41 @@ for r in rows:
     e = r.get("env") or {}
     fl = e.get("throttled_flags") or []
     low_power = low_power or any(f.startswith(("under-voltage", "freq cap", "throttl")) for f in fl)
-    print(f"| {r['arch']} | {r['quant']} | {r['decode_threads']} | {r['act_q8']} | {r.get('mmap', 0)} | {m['load_s']} | {m['rss_after_load_mb']} | "
+    p = m.get("pss_end") or {}
+    print(f"| {r['arch']} | {r['quant']} | {r['decode_threads']} | {r['act_q8']} | {r.get('mmap', 0)} | {r.get('prefill', 'mt')} | "
+          f"{r.get('rep', 1)} | {r.get('governor', '?')} | {p.get('pss')} ({p.get('pss_anon')}/{p.get('pss_file')}) | {m.get('vm_swap_mb')} | {m['load_s']} | {m['rss_after_load_mb']} | "
           f"{m['rss_peak_mb']} | {m.get('rss_anon_mb')}/{m.get('rss_file_mb')} | "
           f"{m['prefill_tokens_per_s']} ({m.get('prefill_kernel')}, {m.get('prefill_threads')}) | {m['first_token_s']} | {m['decode_tokens_per_s']} | "
           f"{e.get('arm_mhz_min')}/{e.get('arm_mhz_median')} | {e.get('temp_start_c')}/{e.get('temp_max_c')} | "
           f"{e.get('mem_available_min_mb')} | {e.get('swap_used_max_mb')} | {e.get('pages_swapped_in')}/{e.get('pages_swapped_out')} | "
           f"{','.join(e.get('throttled') or [])} {'; '.join(fl)} |")
+# Median and range over the repeats of each configuration.
+import statistics
+groups = {}
+for r in rows:
+    if "skipped" not in r:
+        groups.setdefault((r["arch"], r["quant"], r["decode_threads"], r["act_q8"], r.get("mmap", 0), r.get("prefill", "mt")), []).append(r["m"])
+if any(len(v) > 1 for v in groups.values()):
+    print("\n| arch | quant | threads | int act | mmap | prefill | n | load s median (min-max) | first token s median (min-max) | decode tok/s median (min-max) | PSS MB median |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    def mr(v):
+        v = [x for x in v if x is not None]
+        return f"{statistics.median(v):.2f} ({min(v):.2f}-{max(v):.2f})" if v else "-"
+    for k, ms in groups.items():
+        pss = [(m.get("pss_end") or {}).get("pss") for m in ms]
+        pss = [x for x in pss if x is not None]
+        print(f"| {' | '.join(map(str, k))} | {len(ms)} | {mr([m['load_s'] for m in ms])} | {mr([m['first_token_s'] for m in ms])} | "
+              f"{mr([m['decode_tokens_per_s'] for m in ms])} | {statistics.median(pss) if pss else '-'} |")
+import os
+kc = os.path.join(os.path.dirname(sys.argv[1]), "kernel_check.jsonl")
+if os.path.exists(kc):
+    ks = [json.loads(l) for l in open(kc) if l.strip()]
+    print("\n| model | kernel | threads | prefill | prefill path | tokens sha | equal to previous kernel, 1 thread |")
+    print("|---|---|---|---|---|---|---|")
+    for k in ks:
+        print(f"| {k['model']} | {k['kernel']} | {k['threads']} | {k['prefill']} | {k['prefill_kernel']} x{k['prefill_threads']} | {k['tokens_sha']} | {k.get('equal', 'reference')} |")
+    if any(k.get("equal") is False for k in ks):
+        print("\nWARNING: the current kernel's output differs from the previous kernel's (see kernel_check.jsonl).")
 if low_power:
     print("\nWARNING: under-voltage or throttling during the run: these numbers are not the board's normal speed. "
           "Re-run with a 5.1 V / 2.5 A supply (vcgencmd get_throttled should print 0x0).")

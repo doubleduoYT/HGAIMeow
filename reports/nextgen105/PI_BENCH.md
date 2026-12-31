@@ -191,16 +191,61 @@ At the measured rates (600 MHz, prefill on one thread):
 
 Above 60 s, the request is cut by its deadline and the user gets a partial reply. Nothing is deployed for 105M.
 
-### Next measurement (correct power supply)
+### Next measurement: mmap × prompt threads, kernel equality, repeats (correct power supply)
+
+**Lead candidate:** 105M INT8, decode 3 threads, int8 activations off. It is confirmed only by repeated
+measurements at a normal clock (command A).
+
+**Command A (lead candidate, 3 repeats; about 40–60 min):**
 
 ```bash
-ssh -t PI_USER@PI_HOST 'set -e; vcgencmd get_throttled; D=$(mktemp -d /tmp/hgaim-bench-src.XXXXXX); trap "rm -rf \"$D\"" EXIT; git clone -q --depth 1 --filter=blob:none --sparse -b ccr-f27b1a57-lk8ug6 https://github.com/doubleduoYT/HGAIMeow.git "$D" && cd "$D" && git sparse-checkout set deploy/pi scripts hgai11 hgai12 && ARCHS="E-gqa7-896x10 v11-pi-26M" QUANTS="int8 int4" THREADS=1,3 ACT=0,1 MMAP=0,1 bash deploy/pi/pi_bench_100m.sh; ls -1t /tmp/hgaim-bench100m-*.tar.gz | head -1'
+ssh -t PI_USER@PI_HOST 'set -e; vcgencmd get_throttled; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor; D=$(mktemp -d /tmp/hgaim-bench-src.XXXXXX); trap "rm -rf \"$D\"" EXIT; git clone -q --depth 1 --filter=blob:none --sparse -b ccr-f27b1a57-lk8ug6 https://github.com/doubleduoYT/HGAIMeow.git "$D" && cd "$D" && git sparse-checkout set deploy/pi scripts hgai11 hgai12 && ARCHS="E-gqa7-896x10 v11-pi-26M" QUANTS=int8 THREADS=3 ACT=0 MMAP=0,1 PREFILL=1,mt REPEAT=3 bash deploy/pi/pi_bench_100m.sh; ls -1t /tmp/hgaim-bench100m-*.tar.gz | head -1'
 ```
 
-- `get_throttled` should print `throttled=0x0` before the run. If it does not, the table says so in its last
-  column and in a warning line.
-- With `MMAP=0,1`, the number of configurations doubles. Use `MMAP=1 THREADS=3 ACT=0` for a short run of the
-  chosen defaults.
+**Command B (the whole matrix once, for INT4 and 1 thread as well):** the same, with
+`QUANTS="int8 int4" THREADS=1,3 ACT=0,1 MMAP=0,1 PREFILL=1,mt REPEAT=1`.
+
+**Recorded per row** (`results.jsonl`, the table and the sample files):
+
+| what | how |
+|---|---|
+| real CPU clock | `vcgencmd measure_clock arm` sampled every second: min / median / max |
+| governor | `scaling_governor` at the start of each row (and in `device.json`) |
+| throttling | `vcgencmd get_throttled`, decoded flags; a warning line when under-voltage or a cap occurred |
+| swap I/O | `pswpin` / `pswpout` moved during the row, swap in use at start and max, the process's `VmSwap` |
+| memory | RSS after load and peak, anon / file split, **PSS** (anon / file) from `/proc/self/smaps_rollup` |
+| speed | load s, prompt tok/s (path and threads), **first-token latency**, decode tok/s |
+| repeats | `REPEAT=N`: each row carries `rep`; a second table gives the median and range per configuration |
+
+**Output equality (`kernel_check.jsonl`, `KERNEL_CHECK=1` by default).** Before the matrix, the script runs
+greedy decoding on the same models and prompt with:
+- the previous kernel (`deploy/pi/ref/q8kern_24e108a.c`, before threaded prefill and the 2-row NEON dot);
+- the current kernel, with the prompt on 1 thread and on 3 threads (forced through the native path).
+
+It compares the generated tokens and their log-probability with the previous kernel's single-thread run, for:
+- the deployed 26M model (real weights);
+- each random-weight shape.
+
+`equal: false` anywhere prints a warning under the table.
+
+**Checked off the Pi (x86, 2026-12-31):** all equal. That covers:
+- the deployed 26M;
+- random 26M and 105M, INT8 and INT4;
+- old 1/3 threads, new 1/3 threads, threaded prefill.
+
+The 2-row NEON dot exists only on ARM, so the Pi run is the check that counts.
+
+**Decision rule for the 105M defaults:**
+- **mmap:** kept if load time and first-token latency are no worse in the median of 3, and PSS anon is lower.
+- **threaded prefill:** kept if first-token latency improves in the median of 3, and `kernel_check` is equal.
+- **The service is not changed by this run.**
+
+**Before the run:**
+- `get_throttled` should print `throttled=0x0`. If it does not, the table says so in its last column and in a
+  warning line.
+- Swap already in use is recorded at the start of each row. With about 1 GB swapped out before the first run,
+  load times mostly measure swap traffic. A reboot before the bench, or at least the swap figure in
+  `device.json`, keeps the runs comparable.
 
 **Not approved by this run:** any 105M deployment. Quality needs trained weights (the 250M-token milestone and
 its SFT comparison), and speed needs a run at a normal clock.
