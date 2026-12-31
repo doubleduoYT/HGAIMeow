@@ -1,0 +1,10 @@
+{
+  "purpose": "Next-generation 105.53M model (E-gqa7-896x10, 32K tokenizer, 8 languages): pretraining from scratch toward 2B tokens, in resumable sessions. Separate track: the 26.45M line, its releases and the Pi service are not touched; nothing is released or deployed. The V12 pi-ml corpus has 220.8M unique tokens, so 2B tokens would be about 9 passes; the epoch guard stops at 4 passes (about 883M tokens) until a larger corpus is packed, and the run resumes from its last session after that.",
+  "arch": "E-gqa7-896x10",
+  "target_tokens": 2000000000,
+  "max_epochs": 4.0,
+  "corpus": "release ckpt-archive-pi-ml-data-v12-49777148926 (220,814,530 unique tokens, same 32K tokenizer as the deployed model)",
+  "train": {"batch": 8, "block": 512, "lr": 0.0004, "warmup": 2000, "eval_every": 1000, "eval_batches": 16,
+            "keep_every_tokens": 250000000, "max_minutes": 280},
+  "resume": {}
+}
