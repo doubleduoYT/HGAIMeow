@@ -164,6 +164,73 @@ This needs the owner's go-ahead because it stops the current run between session
 - **Next:** the data release (pack, EvalGuard, deduplicate against the old corpus) waits until the current
   session reaches its guard. The running pretraining is not changed.
 
+**Packed: data v13** (corpus_pack.yml, run 52955853575, 2026-12-31; artifact `pi-ml-data-v13-pack`, 1.87 GB,
+kept to 2027-03-31; not released, not trained).
+
+**How it was built:**
+- **Old corpus unchanged.** The old training tokens (220,814,530) are copied first, unchanged, and the new
+  documents are appended after them.
+- **Validation unchanged.** Validation (1,099,696 tokens) is the same file.
+- **Same tokenizer.** The 32K tokenizer is checked by its hash.
+- **Korean first.** Korean was packed first, so when near-duplicates compete, the Korean document is kept.
+
+**Korean sources added for this pack:**
+- Korean Wikipedia, Wikisource and Wikibooks (CC BY-SA 4.0), from the current dumps.wikimedia.org dumps.
+  - The fetcher drops pages with the evaluation filter, the quality filter and the near-duplicate filter.
+  - It masks personal data, as in every build.
+- 240,000 more FineWeb-2 Korean documents (ODC-By 1.0, `scale` 6).
+- Wikinews was left out: its license was not checked.
+
+| lang | tokens | share | added |
+|---|---|---|---|
+| ko | 481,608,369 | 34.2% | 433,372,505 |
+| en | 100,539,651 | 7.1% | 56,527,603 |
+| ja | 129,495,148 | 9.2% | 107,287,738 |
+| zh-Hans | 165,226,961 | 11.7% | 138,566,680 |
+| zh-Hant | 105,914,145 | 7.5% | 83,717,823 |
+| ru | 168,358,743 | 12.0% | 146,240,209 |
+| es | 137,008,861 | 9.7% | 119,321,016 |
+| pt | 119,172,550 | 8.5% | 101,476,324 |
+| **total** | **1,407,324,428** | | **1,186,509,898** |
+
+| source (license) | docs in | kept | tokens kept |
+|---|---|---|---|
+| Korean Wikipedia (CC BY-SA 4.0) | 278,753 | 238,586 | 201.6M |
+| Korean Wikisource (CC BY-SA 4.0) | 6,281 | 5,857 | 22.6M |
+| Korean Wikibooks (CC BY-SA 4.0) | 957 | 860 | 1.3M |
+| FineWeb-2 Korean (ODC-By 1.0) | 320,000 | 223,932 | 207.8M |
+| FineWeb-2 / FineWeb2-HQ, ja zh-Hans zh-Hant ru es pt (ODC-By 1.0) | 902,065 | 748,940 | 696.6M |
+| FineWeb English (ODC-By 1.0) | 120,000 | 64,871 | 56.5M |
+| **total** | **1,628,056** | **1,283,046** | **1,186.5M** |
+
+**Dropped documents (345,010):**
+
+| reason | docs | what it means |
+|---|---|---|
+| mostly_in_old_corpus | 245,281 | ≥ 50% of its 16-token fingerprints already in the old corpus |
+| exact_duplicate | 68,771 | mostly the Korean FineWeb-2 rows fetched twice (step 1 and this fetch overlap) |
+| near_duplicate_new | 9,122 | another new document already kept |
+| overlaps_eval | 8,716 | text of an evaluation item |
+| overlaps_validation | 8,196 | more than 2 fingerprints in the validation set |
+| boilerplate, too_short, repetitive, date-heavy | 4,923 | quality filter |
+| wrong_language | 1 | |
+
+**Documents with more than 30% letters of another script** (kept):
+- zh-Hant FineWeb2-HQ 11.8%;
+- zh-Hans HQ 6.1%;
+- ja and ko up to 4%;
+- es, pt and en 0%.
+
+As in the audit, these are mostly Latin names inside CJK text.
+
+**Reading:**
+- **Passes.** 1.41B tokens put 2B tokens at 1.4 passes, well under the 4-pass guard. Korean is now the largest
+  language (34%).
+- **What is next.** Using v13 means releasing it as a data release and pointing a later pretraining session at
+  it. That is a separate step.
+- **Training not changed.** The running 105M pretraining (run 52868673463) still reads the v12 corpus.
+- **Attribution.** ATTRIBUTION.md and SHA256SUMS are in the artifact.
+
 ## 4. Milestones and the comparison with 26M
 
 **Milestones:**
