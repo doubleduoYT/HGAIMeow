@@ -1,0 +1,4 @@
+{
+  "purpose": "Read-only quality and duplication audit of the 105M pretraining corpus (V12 pi-ml, 220.8M unique tokens): exact and near duplicates, repeated 64-token spans, held-out leakage, simple quality signals per language. Input for the licensed data expansion plan (reports/nextgen105/DATA_PLAN.md).",
+  "release": "ckpt-archive-pi-ml-data-v12-49777148926"
+}

@@ -1,0 +1,56 @@
+name: 105M corpus audit (duplicates, held-out leakage, quality signals; read-only)
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['CORPUS_AUDIT.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hgaim-corpus-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy sentencepiece protobuf
+      - name: Corpus (the archive the 105M pretraining reads)
+        run: |
+          set -euo pipefail
+          T=$(python -c "import json; print(json.load(open('CORPUS_AUDIT.json'))['release'])")
+          gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
+          (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
+          mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
+          ls -la work/build
+      - name: Audit
+        run: |
+          set -euo pipefail
+          TOK=""; [ -f work/build/hgai11_spm.model ] && TOK="--tokenizer work/build/hgai11_spm.model"
+          python scripts/corpus_audit.py --data work/build/pretrain $TOK --out corpus_audit.json > /dev/null
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("corpus_audit.json"))
+          print(f"tokens {r['tokens']:,}, documents {r['documents']:,}, exact duplicate tokens {r['exact_dup_token_share']}, "
+                f"repeated 64-token chunks {r['repeated_chunks64_share']}, near-dup (sample) {r['near_dup_sample']}, "
+                f"val chunks in train {r['val_chunks64_in_train']}/{r['val_chunks64']}")
+          print()
+          print("| lang | tokens | share | exact dup | repeated 64 | near dup | short | repl. char docs | other script docs | repeated-line docs |")
+          print("|---|---|---|---|---|---|---|---|---|---|")
+          for L, c in r["by_lang"].items():
+              q = c.get("quality_sample") or {}
+              print(f"| {L} | {c['tokens']:,} | {c['token_share']} | {c['exact_dup_token_share']} | {c['repeated_chunks64_share']} | "
+                    f"{c['near_dup_share_sample']} | {c['short_docs_lt32']} | {q.get('docs_with_replacement_char')} | "
+                    f"{q.get('docs_other_script_gt_30pct')} | {q.get('docs_repeated_lines_gt_30pct')} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-audit
+          path: corpus_audit.json
+          retention-days: 90
