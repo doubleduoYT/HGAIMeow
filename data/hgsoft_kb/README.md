@@ -58,14 +58,63 @@ Facts updated from it:
 - **E-mail, accounts, server details and private conversations.**
 - **The website's own address**, which does not appear in the data.
 
+## Public repository survey (2026-12-31)
+
+**Read (public, 25 repositories):**
+- HigraOSg (README, CHANGELOG), HigraOSe;
+- Gunsaw_Mobile (README, MultiplayerPort, source layout);
+- HGCUServer, CU_Haptics, CU_Trollers, TextFX-Unknown, Casualties-3D, Casualties-Discord;
+- CUNeural, CUNeural_Navigator, CUNeural_Assist;
+- UniBlocks, ArenaSaw, KartSim_Mobile, customrom (Overuse Controller);
+- Kivyapp (HG OS 2 PyGame port), EntryMobile, entry-android-runner, apkapp, desksaw-android;
+- this repository.
+
+Payback3-Korean-Patch, cusrom, hgpurr and sep1 have no description, or are empty.
+
+**Not read (private, 13 repositories)**, such as HGAI, ChangedSE_Mobile, Casualties_Mobile and HigraOS-Godot. Only
+public material counts as verification, so what only those repositories hold stays pending.
+
+**Excluded from the data:** server host names and IP addresses that appear in source code.
+
+**Added (14 facts):**
+- HGAIM: model specification (context 512, 102.4M pretraining tokens, ~26 MB INT8, NumPy CPU runtime) and server
+  (JSON-lines streaming, deadlines, `finish_reason`, per-session memory-only history);
+- HG Account (only what HGAI Grow's documentation states);
+- HigraOSe versus HigraOSg and the move to Godot;
+- Gunsaw Mobile: multiplayer (Pan4ur's mod woven at build time, touch buttons, mod 0.5.3 → 0.5.5); mod loader,
+  HGHaptics V2, languages and aim assist (aim assist from the Devlog only);
+- HGCUServer, CU Haptics, CU Trollers, TextFX Unknown;
+- C:U 3D: the standalone remake is ended (Archive), and a mod that needs the original PC game is under review
+  (owner, 2026-12-31). The mod plan itself is pending.
+- HG OS 2's PyGame port, the Entry-on-Android experiments, desksaw-android.
+
+**Updated:** the HGAIM lineage (pi 16K, pi-ml 32K, NextGen 105M structure), HigraOSg, HG Plaza (its origin in
+HGCUServer, cross-game chat with Gunsaw Mobile), CUNeural Navigator.
+
+### Which source is newer
+
+The website is not assumed to be newer: each topic compares the last commit or tag with the page.
+
+| topic | public repository (last commit or tag) | website | used |
+|---|---|---|---|
+| HigraOS current version | HigraOSg v1.5.0g, CHANGELOG 2026-12-30, README 2026-12-31 | Projects: HigraOS Beta v0.4.3e | **Repository.** The Projects page shows the Entry line; the Godot line is newer. Both are kept, each named by its edition. |
+| HigraOSe status | HigraOSe README 2026-12-05: "bootstrap, baseline Beta v0.4.3e" | timeline 2026.12.05 | **HigraOSg README (2026-12-31)**: HigraOSe finished at v0.5.0e |
+| Gunsaw Mobile | source and tags v3.1.3 / v3.1.4, 2026-12-22 | Devlog v3.2.0, 2026-12-24 | **Website** for the version (mod 0.5.5, aim assist); repository for how it works |
+| KartSim Mobile | v0.1.0-alpha, 2026-12-06 | timeline 2026.12.17: v0.2.0-alpha backend | **Website** |
+| HGAI Grow | reports/v12/HGAI_GROW.md, 2026-12-18: "not deployed" | timeline 2026.12.19 public, Projects v1.0.2 | **Website** |
+| UniBlocks | tag v0.9.0, 2026-12-29 | v0.9.0 | same |
+| ArenaSaw | tag v0.1.0-alpha, 2026-12-22 | v0.1.0-alpha | same |
+| Overuse Controller | tag v0.6.0, 2026-11-29 | v0.6.0 | same |
+| C:U 3D | Casualties-3D README 2026-10-16: pre-production | Archive: ended; timeline 2026.12.19: mod switch under review | **Website + owner** for the status; README for the engine and concept |
+
 ## What is still missing (`pending.jsonl`, 6 items)
 
-- **HGDE**;
-- **XOPos HGSoft Edition**;
-- **C:U 3D**: the timeline mentions a "C:U 3D mode switch" under review on 2026-12-19, and the Archive lists
-  "Casualties: Unknown 3D" as ended. Whether these are the same project is not stated.
-- **HG Account** and **HGAI API**;
-- **the Status and Stats pages.**
+- **HGDE** and **XOPos HGSoft Edition**: no public repository or page mentions them.
+- **HGAI API**: this repository documents only the HGAIM server's local socket. Whether a public HGAI API exists,
+  and what it offers, is not stated anywhere public.
+- **The Status and Stats pages**: only their links are known.
+- **ChangedSE Mobile's native runtime, languages, multiplayer and emotes**: only in the private repository.
+- **The C:U 3D mod plan**: its contents, engine and schedule.
 
 Questions for the owner:
 - **The Archive page shows "undefined"** for Casualties: Unknown 3D's dates, version and downloads. That looks
@@ -75,7 +124,7 @@ Questions for the owner:
 
 ## SFT candidates and evaluation
 
-**Candidates:** 2,230 dialogues from 34 facts.
+**Candidates:** 3,006 dialogues from 48 facts. The per-kind counts below are from the 34-fact build; `BUILD.json` has the current counts.
 
 | kind | count |
 |---|---|
@@ -90,15 +139,15 @@ Questions for the owner:
 - Tones: cat voice, plain, and Korean formal (존댓말) when asked.
 - Answers never open with a self-introduction.
 
-**The 20,000 target is not met, on purpose.** There are 34 verified facts, and more rows would only repeat or
+**The 20,000 target is not met, on purpose.** There are 48 verified facts, and more rows would only repeat or
 translate the same sentences.
 
-**Evaluation:** `data/eval_release/hgsoft_kb_v1.jsonl`, 456 items, never trained on.
+**Evaluation:** `data/eval_release/hgsoft_kb_v1.jsonl`, 592 items, never trained on.
 - Held out:
   - the last question phrasing of every fact and language;
   - a comparison template of its own;
   - four premises;
-  - three of the unverified topics (HGDE, XOPos HGSoft Edition, HG Account);
+  - three of the unverified topics (HGDE, XOPos HGSoft Edition, HGAI API);
   - four invented project names.
 - The builder refuses to write the data if any evaluation question is in a training dialogue.
 - Scoring: `scripts/eval_rel10.py generate --sets hgsoft --mode raw|guarded|hybrid`, then `judge`.

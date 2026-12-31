@@ -1,40 +1,40 @@
 {
- "train_rows": 2230,
+ "train_rows": 3006,
  "by_kind": {
-  "qa": 1496,
-  "short": 272,
-  "compare": 208,
+  "qa": 2112,
+  "short": 384,
+  "compare": 256,
   "premise": 50,
   "unknown": 112,
   "multi": 60,
   "summary": 32
  },
  "by_lang": {
-  "ko": 528,
-  "en": 382,
-  "ja": 220,
-  "zh-Hans": 220,
-  "zh-Hant": 220,
-  "ru": 220,
-  "es": 220,
-  "pt": 220
+  "ko": 716,
+  "en": 514,
+  "ja": 296,
+  "zh-Hans": 296,
+  "zh-Hant": 296,
+  "ru": 296,
+  "es": 296,
+  "pt": 296
  },
  "by_tone": {
-  "cat": 1046,
-  "plain": 1038,
-  "formal": 146
+  "cat": 1397,
+  "plain": 1407,
+  "formal": 202
  },
- "eval_items": 456,
+ "eval_items": 592,
  "eval_by_kind": {
-  "qa": 272,
-  "compare": 104,
+  "qa": 384,
+  "compare": 128,
   "premise": 8,
   "unknown": 56,
   "summary": 8,
   "multi": 8
  },
- "facts": 34,
+ "facts": 48,
  "pending": 6,
- "sha256": "6d325a788bec4f33b1baf0a9084e02282c12e417a2264008e5be794a2a309d7f",
- "eval_sha256": "29a1625eeef608eeb5d5bd4c109bd903034c575245ba22de9f194147749a5817"
+ "sha256": "3a50c927ff3708e54b69323dedaaae409eb4bc1bf49d9c124fc05b540f2ccd2a",
+ "eval_sha256": "dfa4b610fbd2e13e3f75fe9a55e69d99e56d8f6f97915de45377d64ff70e7706"
 }

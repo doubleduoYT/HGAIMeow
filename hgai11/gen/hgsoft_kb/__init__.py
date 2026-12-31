@@ -46,7 +46,12 @@ NAME = {"hg-meaning": "HG", "hg-slogans": "HGSoft", "hgsoft-doubdu": "HGSoft", "
         # official website (2026-12-31)
         "hg-h": "HG H", "hg-phone": "HG 휴대폰", "hg-os": "HG OS", "higraos-versions": "HigraOS", "history": "HGSoft",
         "cu-mobile": "C:U Mobile", "hg-bot-2": "HG BOT 2", "hg-plaza": "HG Plaza", "arenasaw": "ArenaSaw",
-        "changedse-mobile": "ChangedSE Mobile", "looplab": "LoopLab Studio", "hgai-project": "HGAI"}
+        "changedse-mobile": "ChangedSE Mobile", "looplab": "LoopLab Studio", "hgai-project": "HGAI",
+        # public repositories (2026-12-31)
+        "hgaim-architecture": "HGAIM", "hgaim-server": "HGAIM", "hg-account": "HG Account", "higraose-vs-g": "HigraOSg",
+        "gunsaw-multiplayer": "Gunsaw Mobile", "gunsaw-features": "Gunsaw Mobile", "hgcuserver": "HGCUServer",
+        "cu-haptics": "CU Haptics", "cu-trollers": "CU Trollers", "textfx-unknown": "TextFX Unknown", "cu-3d": "C:U 3D",
+        "hg-os-2-pygame": "HG OS 2", "entry-android": "EntryMobile", "desksaw-android": "desksaw-android"}
 
 # --------------------------------------------------------------------------- templates (8 languages)
 def L(*xs):
@@ -63,7 +68,8 @@ COMPARE_EVAL = L("{a}하고 {b}, 둘이 어떻게 다른지 설명해 줄래?", 
 PAIRS = [("hgai-vs-hgaim", "hgai-grow"), ("higraose", "higraosg"), ("cuneural", "cuneural-navigator"), ("cuneural-navigator", "cuneural-assist"),
          ("higraos", "uniblocks"), ("gunsaw-mobile", "kartsim-mobile"), ("casualties-discord", "casualties-3d"), ("uniblocks", "overuse-controller"),
          ("hg-h", "hg-phone"), ("hg-os", "higraos-versions"), ("hg-bot-2", "hg-plaza"), ("cu-mobile", "gunsaw-mobile"),
-         ("arenasaw", "changedse-mobile")]
+         ("arenasaw", "changedse-mobile"), ("gunsaw-multiplayer", "hgcuserver"), ("cu-haptics", "cu-trollers"),
+         ("hgaim-architecture", "hgaim-server")]
 PAIR_NAME = {"hgai-vs-hgaim": "HGAIM", "hgai-grow": "HGAI Grow"}
 
 SHORT = L("한 문장으로 짧게: {q}", "In one short sentence: {q}", "一文で短く：{q}", "用一句话简单说：{q}", "用一句話簡單說：{q}",
@@ -120,7 +126,7 @@ UNKNOWN_A = [L("{x}에 대해서는 공식 자료로 확인한 내용이 아직 
 # Invented names: the model must not describe them. The evaluation's names are never used in training.
 FAKE_TRAIN = ["HG Rocket", "HigraOSz", "HGAI Turbo", "HG Nebula Engine", "UniBlocks Pro 3", "HG Watch", "CUNeural Racer", "HG Cloud Drive"]
 FAKE_EVAL = ["HG Quantum", "HigraOS X Ultra", "HGAI Vision 7", "HG Starlink Pad"]
-PENDING_EVAL = {"hgde", "xopos", "hg-account"}
+PENDING_EVAL = {"hgde", "xopos", "hgai-api"}
 
 # Wrong premises (ko and en hand-written; the reply corrects, then answers). (fact, question per lang, correction lead per lang)
 PREMISE_TRAIN = [

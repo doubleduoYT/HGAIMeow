@@ -499,3 +499,15 @@ FACTS += _SITE_NEW
 RESOLVED_BY_SITE = {"hg-h", "hg-phone", "hg-os-versions", "hg-os-advanced", "hg-os-2", "hg-os-console", "cu-mobile",
                     "changedse-mobile", "arenasaw", "looplab", "hg-bot-2", "hg-plaza", "history-2021"}
 PENDING = [p for p in PENDING if p["id"] not in RESOLVED_BY_SITE]
+
+# Public GitHub repositories (survey of 2026-12-31): more facts and updates; dates decide between sources.
+from .facts_repos import NEW as _REPO_NEW, PENDING_ADD as _REPO_PENDING_ADD, PENDING_DROP as _REPO_PENDING_DROP  # noqa: E402
+from .facts_repos import UPDATES as _REPO_UPDATES  # noqa: E402
+
+_ids = {f["id"]: f for f in FACTS}
+assert set(_REPO_UPDATES) <= set(_ids), set(_REPO_UPDATES) - set(_ids)
+for _k, _v in _REPO_UPDATES.items():
+    _ids[_k].update(_v)
+assert not {f["id"] for f in _REPO_NEW} & set(_ids)
+FACTS += _REPO_NEW
+PENDING = [p for p in PENDING if p["id"] not in _REPO_PENDING_DROP] + _REPO_PENDING_ADD
