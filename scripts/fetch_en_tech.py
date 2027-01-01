@@ -41,7 +41,8 @@ UA = {"User-Agent": "hgaim-data-builder/1.0"}
 REPOS = {
     "rust_book": {"repo": "https://github.com/rust-lang/book", "glob": "src/**/*.md",
                   "license_files": ["LICENSE-MIT", "LICENSE-APACHE"], "expect": ["Permission is hereby granted, free of charge", "Apache License"],
-                  "license": "MIT OR Apache-2.0", "url": "https://doc.rust-lang.org/book/"},
+                  "license": "MIT OR Apache-2.0", "url": "https://doc.rust-lang.org/book/",
+                  "extra_dirs": ["listings"]},   # the code that {{#include ...}} lines pull in
     "mdn": {"repo": "https://github.com/mdn/content", "glob": "files/en-us/**/index.md",
             "license_files": ["LICENSE.md"], "expect": ["Attribution-ShareAlike", "CC0"],
             "license": "prose CC BY-SA 2.5, code samples CC0", "url": "https://developer.mozilla.org/en-US/docs/"},
@@ -66,8 +67,31 @@ def sh(*cmd, cwd=None):
     return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def clean_md(t: str) -> str:
-    t = re.sub(r"\A---\n.*?\n---\n", "", t, flags=re.S)                  # front matter
+_FENCE = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.S | re.M)
+_INCLUDE = re.compile(r"\{\{#(?:rustdoc_)?include\s+([^}\s:]+)(?::([^}\s]+))?\s*\}\}")
+
+
+def resolve_includes(t: str, base: Path, root: Path) -> str:
+    """mdBook's {{#include file[:anchor]}} and {{#rustdoc_include ...}}: the listing's text (the part between
+    ANCHOR / ANCHOR_END when an anchor is named). A file outside the clone or missing leaves nothing."""
+    def one(m):
+        f = (base / m.group(1)).resolve()
+        if not f.is_file() or root.resolve() not in f.parents:
+            return ""
+        lines = f.read_text(errors="replace").splitlines()
+        a = m.group(2)
+        if a and not a[0].isdigit():
+            try:
+                i = next(k for k, l in enumerate(lines) if re.search(rf"ANCHOR:\s*{re.escape(a)}\b", l))
+                j = next(k for k, l in enumerate(lines) if k > i and re.search(rf"ANCHOR_END:\s*{re.escape(a)}\b", l))
+                lines = lines[i + 1:j]
+            except StopIteration:
+                pass
+        return "\n".join(l for l in lines if "ANCHOR" not in l)
+    return _INCLUDE.sub(one, t)
+
+
+def _clean_prose(t: str) -> str:
     t = re.sub(r'\{\{<\s*glossary_tooltip[^>]*?text="([^"]*)"[^>]*>\}\}', r"\1", t)  # Hugo glossary: keep the word
     t = re.sub(r"\{\{<[^>]*>\}\}|\{\{%[^%]*%\}\}", "", t)                 # other Hugo shortcodes
     t = re.sub(r'\{\{\s*\w+\(\s*["\']([^"\']+)["\'][^)]*\)\s*\}\}', r"\1", t)      # MDN reference macros: keep the name
@@ -77,7 +101,19 @@ def clean_md(t: str) -> str:
     t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)                        # links: keep the text
     t = re.sub(r"\[([^\]]+)\]\[[^\]]*\]", r"\1", t)
     t = re.sub(r"^\[[^\]]+\]:\s*\S+.*$", "", t, flags=re.M)                # link definitions
-    t = re.sub(r"\n{3,}", "\n\n", t)
+    return t
+
+
+def clean_md(t: str) -> str:
+    """Markup out of the prose; fenced code blocks are kept as written (HTML in an example is the example)."""
+    t = re.sub(r"\A---\n.*?\n---\n", "", t, flags=re.S)                  # front matter
+    out, pos = [], 0
+    for m in _FENCE.finditer(t):
+        out += [_clean_prose(t[pos:m.start()]), m.group(0)]
+        pos = m.end()
+    out.append(_clean_prose(t[pos:]))
+    t = "".join(out)
+    t = re.sub(r"\n[ \t]*\n([ \t]*\n)+", "\n\n", t)
     return t.strip()
 
 
@@ -105,7 +141,8 @@ def from_repo(name, spec, work: Path, checks, limit):
     if not d.exists():
         sh("git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", spec["repo"], str(d))
         top = spec["glob"].split("/**")[0]
-        sh("git", "sparse-checkout", "set", "--no-cone", f"/{top}/", *[f"/{f}" for f in spec["license_files"]], cwd=d)
+        sh("git", "sparse-checkout", "set", "--no-cone", f"/{top}/", *[f"/{x}/" for x in spec.get("extra_dirs", [])],
+           *[f"/{f}" for f in spec["license_files"]], cwd=d)
     commit = sh("git", "rev-parse", "HEAD", cwd=d)
     check_license("\n".join((d / f).read_text(errors="replace") for f in spec["license_files"]), spec["expect"], name, checks)
     checks[-1]["commit"] = commit
@@ -116,7 +153,7 @@ def from_repo(name, spec, work: Path, checks, limit):
         raw = p.read_text(errors="replace")
         m = re.search(r"^title:\s*[\"']?(.+?)[\"']?\s*$", raw, flags=re.M)
         title = m.group(1) if m else (re.search(r"^#\s+(.+)$", raw, flags=re.M) or [None, p.stem])[1]
-        yield {"title": title, "url": f"{spec['repo']}/blob/{commit[:12]}/{rel}", "text": clean_md(raw),
+        yield {"title": title, "url": f"{spec['repo']}/blob/{commit[:12]}/{rel}", "text": clean_md(resolve_includes(raw, p.parent, d)),
                "source": name, "license": spec["license"]}
 
 
