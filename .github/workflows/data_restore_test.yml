@@ -36,6 +36,18 @@ jobs:
           DV=v13 DATA_TAG=$(jq -r .v13_tag DATA_RESTORE_TEST.json) scripts/nextgen_session.sh corpus | tee corpus_v13.log
           grep -q "from the private data repository" corpus_v12.log
           grep -q "from the private data repository" corpus_v13.log
+      - name: The 26M SFT data from the private repository (what sft_ablation_session.yml reads)
+        env:
+          TRAINING_DATA_TOKEN: ${{ secrets.TRAINING_DATA_TOKEN }}
+          TRAINING_DATA_REPO: ${{ vars.TRAINING_DATA_REPO }}
+        run: |
+          set -euo pipefail
+          export TRAINING_DATA_REPO="${TRAINING_DATA_REPO:-$(jq -r .data_repo DATA_RESTORE_TEST.json)}"
+          mkdir -p report
+          scripts/fetch_private_release.sh ckpt-archive-pi-ml-data-v12-49777148926 sft_work | tee report/sft_data.txt
+          scripts/fetch_private_release.sh ckpt-archive-pi-ml-sft-data-v12-50010274852 sft_sftdata | tee -a report/sft_data.txt
+          test -s sft_work/build/pretrain.meta.json && test -s sft_sftdata/build/sft/train.jsonl
+          rm -rf sft_work sft_sftdata
       - name: V13 against the restored V12
         run: |
           set -euo pipefail
