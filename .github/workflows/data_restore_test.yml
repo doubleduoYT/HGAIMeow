@@ -1,0 +1,73 @@
+name: Training data restore and rollback test (private data repository; read-only token)
+# Started by committing DATA_RESTORE_TEST.json. Needs the Actions secret TRAINING_DATA_TOKEN (fine-grained,
+# Contents read-only, the private data repository only). Uploads only a small report: no data, no model.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['DATA_RESTORE_TEST.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy sentencepiece protobuf
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h .
+      - name: Download V12 and V13 from the private repository (the session script's own path)
+        env:
+          TRAINING_DATA_TOKEN: ${{ secrets.TRAINING_DATA_TOKEN }}
+          TRAINING_DATA_REPO: ${{ vars.TRAINING_DATA_REPO }}
+        run: |
+          set -euo pipefail
+          test -n "$TRAINING_DATA_TOKEN" || { echo "::error::secret TRAINING_DATA_TOKEN is not set"; exit 1; }
+          export TRAINING_DATA_REPO="${TRAINING_DATA_REPO:-$(jq -r .data_repo DATA_RESTORE_TEST.json)}"
+          DV=v12 scripts/nextgen_session.sh corpus | tee corpus_v12.log
+          DV=v13 DATA_TAG=$(jq -r .v13_tag DATA_RESTORE_TEST.json) scripts/nextgen_session.sh corpus | tee corpus_v13.log
+          grep -q "from the private data repository" corpus_v12.log
+          grep -q "from the private data repository" corpus_v13.log
+      - name: V13 against the restored V12
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          python scripts/verify_pack.py --data data_v13/pretrain --tokenizer data_v13/hgai11_spm.model \
+            --base data_v12/pretrain --report data_v13/pack_report.json --out report/verify.json
+      - name: Resume the 105M V12 checkpoint for 2 steps on V12 (rollback) and on V13 (switch)
+        run: |
+          set -euo pipefail
+          R=$(jq -r .checkpoint.run DATA_RESTORE_TEST.json); A=$(jq -r .checkpoint.artifact DATA_RESTORE_TEST.json)
+          gh run download "$R" -R "$GITHUB_REPOSITORY" -n "$A" -D ck
+          ARGS=$(python - <<'PY'
+          import json
+          c = json.load(open("NEXTGEN_PRETRAIN.json")); a = c["arch"]; t = c["train"]
+          print(f"--arch {a} --target-tokens {c['target_tokens']} --max-epochs {c['max_epochs']} --batch {t['batch']} --block {t['block']} "
+                f"--lr {t['lr']} --warmup {t['warmup']} --eval-every 1000000 --eval-batches 2 --keep-every-tokens 0 --lang-eval-batches 1 "
+                f"--max-steps-this-session 2 --max-minutes 60")
+          PY
+          )
+          python -m hgai12.pretrain --data data_v12/pretrain --out out12 --resume ck/hgai12_pretrain.last.pt $ARGS --data-version v12 | tail -2 | tee report/rollback_v12.txt
+          python -m hgai12.pretrain --data data_v13/pretrain --out out13 --resume ck/hgai12_pretrain.last.pt $ARGS --data-version v13 | tail -3 | tee report/switch_v13.txt
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          for name in ("out12", "out13"):
+              s = json.load(open(f"{name}/status.json"))
+              print(f"- {name}: step {s['step']:,}, tokens {s['tokens']:,}, data {s.get('data')}, stop {s['stop']}")
+          v = json.load(open("report/verify.json"))
+          print(f"- V13 against restored V12: {'ALL OK' if v['ok'] else 'FAILED'} ({v['train_tokens']:,} tokens)")
+          PY
+          rm -rf ck out12 out13 data_v12 data_v13
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-restore-test-report
+          path: report/
+          retention-days: 90

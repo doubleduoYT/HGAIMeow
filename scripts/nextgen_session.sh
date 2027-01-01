@@ -6,6 +6,22 @@
 set -euo pipefail
 case "$1" in
   corpus)
+    # 1) the private data repository (docs/TRAINING_DATA_STORAGE.md), when this job has its read-only token
+    REPO="${TRAINING_DATA_REPO:-doubleduoYT/HGAIM-TrainingData}"
+    case "$DV" in v12) TAG=ckpt-archive-pi-ml-data-v12-49777148926 ;; *) TAG="${DATA_TAG:-}" ;; esac
+    if [ -n "${TRAINING_DATA_TOKEN:-}" ] && [ -n "$TAG" ] \
+        && GH_TOKEN="$TRAINING_DATA_TOKEN" gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+      GH_TOKEN="$TRAINING_DATA_TOKEN" gh release download "$TAG" -R "$REPO" -D dl -p "$TAG.*"
+      (cd dl && sha256sum -c "$TAG.SHA256SUMS")
+      mkdir -p x && cat dl/"$TAG".tar.part* | tar -C x -x && rm -rf dl
+      if [ "$DV" = v12 ]; then mkdir -p data_v12 && mv x/build/pretrain.* data_v12/; else mv "x/data_$DV" .; fi
+      rm -rf x
+      echo "corpus $DV from the private data repository ($TAG)"
+      [ "$DV" = v12 ] || (cd "data_$DV" && sha256sum -c "../data/corpus/$DV/SHA256SUMS")
+      ls -la "data_$DV"
+      exit 0
+    fi
+    echo "::notice::corpus $DV: private data repository not used (no token in this job or no release $TAG)"
     if [ "$DV" = v12 ]; then
       # V12 pi-ml packed data, 32K tokenizer; permanent archive release
       T=ckpt-archive-pi-ml-data-v12-49777148926

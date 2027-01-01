@@ -49,6 +49,7 @@ jobs:
       data_cache_key: ${{ steps.c.outputs.data_cache_key }}
       data_artifact_run: ${{ steps.c.outputs.data_artifact_run }}
       data_artifact: ${{ steps.c.outputs.data_artifact }}
+      data_tag: ${{ steps.c.outputs.data_tag }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -74,6 +75,7 @@ jobs:
           print("data_cache_key=" + str(d.get("cache_key", "")))
           print("data_artifact_run=" + str(d.get("artifact_run", "")))
           print("data_artifact=" + str(d.get("artifact", "")))
+          print("data_tag=" + str(d.get("private_tag", "")))
           PY
           cat "$GITHUB_OUTPUT"
       - id: r
@@ -133,6 +135,10 @@ SESSION = """
       RESUME_RUN: ${{ needs.config.outputs.resume_run }}
       RESUME_ARTIFACT: ${{ needs.config.outputs.resume_artifact }}
       ARGS: ${{ needs.config.outputs.args }}
+      DATA_TAG: ${{ needs.config.outputs.data_tag }}
+      TRAINING_DATA_REPO: ${{ vars.TRAINING_DATA_REPO }}
+      TRAINING_DATA_TOKEN: ${{ secrets.TRAINING_DATA_TOKEN }}
+      PRIVATE_DATA: ${{ secrets.TRAINING_DATA_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -143,7 +149,7 @@ SESSION = """
           python -m pip install numpy sentencepiece protobuf
       - name: Corpus (the Actions cache of a verified release, docs/NEXTGEN_DATA_SWITCH.md)
         id: cache
-        if: ${{ needs.config.outputs.data_version != 'v12' }}
+        if: ${{ needs.config.outputs.data_version != 'v12' && env.PRIVATE_DATA != 'true' }}
         uses: actions/cache/restore@v4
         with:
           path: data_${{ needs.config.outputs.data_version }}
@@ -151,7 +157,7 @@ SESSION = """
       - run: scripts/nextgen_session.sh corpus
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
-      - if: ${{ needs.config.outputs.data_version != 'v12' && steps.cache.outputs.cache-hit != 'true' }}
+      - if: ${{ needs.config.outputs.data_version != 'v12' && env.PRIVATE_DATA != 'true' && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: data_${{ needs.config.outputs.data_version }}
