@@ -1,0 +1,6 @@
+{
+ "purpose": "Public development records of the owner's public repositories (releases, tags, recent commits, repository descriptions and topics) for the HGSoft knowledge base (data/hgsoft_kb). Only public metadata through the API; private repositories are not listed and not read. Server hosts and IP addresses found in the records are dropped, as for the knowledge base.",
+ "owner": "doubleduoYT",
+ "commits_per_repo": 40,
+ "round": 1
+}

@@ -1,0 +1,47 @@
+name: HGSoft public development records (releases, tags, commits of public repositories)
+# Started by committing HGSOFT_RECORDS.json. Reads only public metadata with the read-only workflow token
+# and prints it to the log and a small artifact; no repository content is copied.
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['HGSOFT_RECORDS.json']
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect
+        run: |
+          set -euo pipefail
+          O=$(jq -r .owner HGSOFT_RECORDS.json); N=$(jq -r .commits_per_repo HGSOFT_RECORDS.json)
+          gh api "users/$O/repos?per_page=100&type=owner&sort=pushed" \
+            --jq '[.[] | select(.private == false) | {name, description, topics, fork, archived, created_at, pushed_at, default_branch, homepage, language}]' > repos.json
+          echo "[]" > records.json
+          for r in $(jq -r '.[].name' repos.json); do
+            rel=$(gh api "repos/$O/$r/releases?per_page=30" --jq '[.[] | {tag_name, name, published_at, prerelease, draft, body: ((.body // "")[:1500]), assets: [.assets[].name]}]' || echo '[]')
+            tags=$(gh api "repos/$O/$r/tags?per_page=50" --jq '[.[].name]' || echo '[]')
+            com=$(gh api "repos/$O/$r/commits?per_page=$N" --jq '[.[] | {sha: .sha[:10], date: .commit.committer.date, msg: (.commit.message | split("\n")[0])[:200]}]' || echo '[]')
+            jq --arg r "$r" --argjson rel "$rel" --argjson tags "$tags" --argjson com "$com" '. + [{repo: $r, releases: $rel, tags: $tags, commits: $com}]' records.json > t && mv t records.json
+          done
+          # drop hosts and addresses (knowledge-base rule): IPv4, tailnet / onion / internal-looking hosts
+          python3 - <<'PY'
+          import json, re
+          pat = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b|\b[\w.-]+\.(?:ts\.net|onion|local|internal|lan)\b")
+          for f in ("repos.json", "records.json"):
+              s = json.dumps(json.load(open(f)), ensure_ascii=False)
+              n = len(pat.findall(s)); s = pat.sub("[host removed]", s)
+              json.dump(json.loads(s), open(f, "w"), ensure_ascii=False, indent=1)
+              print(f, "hosts removed:", n)
+          PY
+          jq -c '.[]' repos.json
+          echo "=== RECORDS"
+          jq -c '.[]' records.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hgsoft-public-records
+          path: '*.json'
+          retention-days: 30
