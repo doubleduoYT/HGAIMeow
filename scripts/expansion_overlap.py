@@ -28,8 +28,9 @@ MOD = 8
 MUL = np.uint64(1099511628211)
 
 
-def fingerprints(tokens: np.ndarray) -> np.ndarray:
-    """Hashes of the sampled 16-token windows of one token array (no window crosses an EOS of the array)."""
+def fingerprints(tokens: np.ndarray, keep: np.ndarray | None = None) -> np.ndarray:
+    """Hashes of the sampled 16-token windows of one token array (no window crosses an EOS of the array).
+    keep: optional bool per token; only windows that start on a kept token count."""
     n = len(tokens) - W + 1
     if n <= 0:
         return np.zeros(0, dtype=np.uint64)
@@ -41,19 +42,42 @@ def fingerprints(tokens: np.ndarray) -> np.ndarray:
         h ^= h >> np.uint64(29)
         h *= np.uint64(0xBF58476D1CE4E5B9)
         h ^= h >> np.uint64(32)
-    return h[(h % np.uint64(MOD)) == 0]
+    sel = (h % np.uint64(MOD)) == 0
+    if keep is not None:
+        sel &= keep[:n]
+    return h[sel]
 
 
-def old_set(prefix: str, step: int = 1 << 24) -> np.ndarray:
+def old_set(prefix: str, step: int = 1 << 24, lang: str | None = None) -> np.ndarray:
+    """Sorted unique fingerprints of the packed corpus. lang: only windows that start on that language's tokens
+    (<prefix>.<split>.lang.bin, one code per token), so a one-language candidate needs a fraction of the memory."""
+    code = None
+    if lang:
+        from hgai11.langs import LANGS
+        code = LANGS.index(lang)
     out = []
     for split in ("train", "val"):
         p = Path(f"{prefix}.{split}.bin")
         if not p.exists() or p.stat().st_size == 0:
             continue
         a = np.memmap(p, dtype=np.uint16, mode="r")
+        lp = Path(f"{prefix}.{split}.lang.bin")
+        lg = np.memmap(lp, dtype=np.uint8, mode="r") if code is not None and lp.exists() else None
         for s in range(0, len(a), step):
-            out.append(fingerprints(np.asarray(a[s:min(len(a), s + step + W - 1)])))
-    return np.unique(np.concatenate(out)) if out else np.zeros(0, dtype=np.uint64)
+            e = min(len(a), s + step + W - 1)
+            keep = None if lg is None else (np.asarray(lg[s:e]) == code)
+            if keep is not None and not keep.any():
+                continue
+            out.append(np.unique(fingerprints(np.asarray(a[s:e]), keep)))
+    if not out:
+        return np.zeros(0, dtype=np.uint64)
+    # One sort in place and a mask, not np.unique on a second copy: the peak stays near twice the set's size.
+    allf = np.concatenate(out)
+    del out
+    allf.sort()
+    if len(allf) < 2:
+        return allf
+    return allf[np.concatenate(([True], allf[1:] != allf[:-1]))]
 
 
 def main(argv=None) -> int:
@@ -62,10 +86,11 @@ def main(argv=None) -> int:
     ap.add_argument("--old", required=True, help="packed corpus prefix (<prefix>.train.bin / .val.bin)")
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--old-lang", default=None, help="compare only with this language's part of the old corpus")
     a = ap.parse_args(argv)
     from hgai11.tokenizer import Tokenizer
     tok = Tokenizer(a.tokenizer)
-    old = old_set(a.old)
+    old = old_set(a.old, lang=a.old_lang)
     seen_docs = set()
     st = defaultdict(lambda: defaultdict(float))
     for f in a.new:
@@ -96,7 +121,7 @@ def main(argv=None) -> int:
                     s["mostly_old_tokens"] += len(ids)
                     continue
             s["new_tokens"] += len(ids)
-    out = {"old_fingerprints": int(len(old)), "window": W, "sample_one_in": MOD, "files": a.new, "by_lang": {}}
+    out = {"old_fingerprints": int(len(old)), "old_lang": a.old_lang, "window": W, "sample_one_in": MOD, "files": a.new, "by_lang": {}}
     for lang, s in sorted(st.items()):
         out["by_lang"][lang] = {"docs": int(s["docs"]), "chars": int(s["chars"]), "tokens": int(s["tokens"]),
                                 "fingerprints_in_old_share": round(s["fingerprints_in_old"] / max(1, s["fingerprints"]), 4),
