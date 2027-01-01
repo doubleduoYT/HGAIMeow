@@ -69,6 +69,17 @@ class Runtime(unittest.TestCase):
             r = identity_answer(q, lang)
             self.assertEqual(r and r[0], "kb-higraos", q)
 
+    def test_release_details(self):
+        # Facts from public releases (detail_of an overview): asked for, they answer; too close to call, the overview does.
+        for q, lang, want in [("Gunsaw Mobile 라이선스가 뭐야?", "ko", "kb-gunsaw-licenses"),
+                              ("When did UniBlocks v0.9.0 come out?", "en", "kb-uniblocks-v090"),
+                              ("KartSim Mobile APK는 몇 종류야?", "ko", "kb-kartsim-preview"),
+                              ("How does Overuse Controller work?", "en", "kb-overuse-controller"),
+                              ("Can I play KartSim Mobile now?", "en", "kb-kartsim-mobile"),
+                              ("¿De qué género es ArenaSaw?", "es", "kb-arenasaw")]:
+            r = identity_answer(q, lang)
+            self.assertEqual(r and r[0], want, q)
+
     def test_switch_off(self):
         import os
         os.environ["HGAI_HGSOFT_KB"] = "0"

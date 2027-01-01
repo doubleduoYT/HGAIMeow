@@ -31,6 +31,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -48,7 +49,8 @@ REPOS = {
                  "license_files": ["LICENSE"], "expect": ["Attribution 4.0 International"],
                  "license": "CC BY 4.0", "url": "https://kubernetes.io/docs/"},
 }
-PY_DOCS = {"url": "https://docs.python.org/3/archives/python-3.13-docs-text.tar.bz2", "license_path": "license.txt",
+# The archive's file name carries the patch release (python-3.13.N-docs-text.tar.bz2): taken from the download page.
+PY_DOCS = {"page": "https://docs.python.org/3.13/download.html", "license_path": "license.txt",
            "expect": ["PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"], "license": "PSF License v2 (examples 0BSD)"}
 WIKI = {"base": "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.en/",
         "shards": 41, "license": "CC BY-SA 4.0 / GFDL (Wikipedia)"}
@@ -120,6 +122,12 @@ def from_repo(name, spec, work: Path, checks, limit):
 
 def from_python_docs(work: Path, checks, limit):
     f = work / "pydocs.tar.bz2"
+    if not f.exists() or "url" not in PY_DOCS:
+        page = urllib.request.urlopen(urllib.request.Request(PY_DOCS["page"], headers=UA), timeout=60).read().decode()
+        m = re.search(r'href="([^"]*python-3\.13[\d.]*-docs-text\.tar\.bz2)"', page)
+        if not m:
+            raise SystemExit("python_docs: no text archive on " + PY_DOCS["page"])
+        PY_DOCS["url"] = urllib.parse.urljoin(PY_DOCS["page"], m.group(1))
     if not f.exists():
         f.write_bytes(urllib.request.urlopen(urllib.request.Request(PY_DOCS["url"], headers=UA), timeout=300).read())
     with tarfile.open(f) as tf:

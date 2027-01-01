@@ -511,3 +511,9 @@ for _k, _v in _REPO_UPDATES.items():
 assert not {f["id"] for f in _REPO_NEW} & set(_ids)
 FACTS += _REPO_NEW
 PENDING = [p for p in PENDING if p["id"] not in _REPO_PENDING_DROP] + _REPO_PENDING_ADD
+
+# Public releases and commit history (records of 2027-01-01): release details; dates still decide between sources.
+from .facts_releases import NEW as _REL_NEW  # noqa: E402
+
+assert not {f["id"] for f in _REL_NEW} & {f["id"] for f in FACTS}
+FACTS += _REL_NEW

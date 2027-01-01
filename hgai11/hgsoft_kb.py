@@ -39,7 +39,8 @@ _TASK = re.compile(
     r"|이야기|소설|시\s*(써|지어)|동화|\bstory\b|\bpoem\b|物語|小説|故事|诗|詩|рассказ|стих|historia|poema|hist[oó]ria"
     r"|역할\s*극|role[- ]?play|ロールプレイ|角色扮演", re.I)
 _FORMAL = re.compile(r"(요|니까|세요|십시오|습니다)\s*[?？.!]*\s*$")
-_WORD = re.compile(r"[A-Za-z0-9]+|[가-힣]+|[\u3040-\u30ff\u4e00-\u9fff]+|[а-яё]+|[a-záéíóúâêôãõçñü]+", re.I)
+# Latin letters with the Spanish and Portuguese accents in one class, so "Qué" stays one word (not "Qu" + "é").
+_WORD = re.compile(r"[A-Za-z0-9áéíóúâêôãõçñüàÁÉÍÓÚÂÊÔÃÕÇÑÜÀ]+|[가-힣]+|[\u3040-\u30ff\u4e00-\u9fff]+|[а-яё]+", re.I)
 _CJK = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]+")
 
 
@@ -226,6 +227,16 @@ def _best(entry, q, lang):
     (s1, i1), (s2, _) = scored[0], scored[1]
     if s1 >= MIN_SCORE and s1 >= s2 * MARGIN:
         return facts[i1]
+    # A release detail too close to call against its overview ("What effects does TextFX Unknown have?"): judged
+    # again without the details, as before they were added; an entity left with one fact gets it.
+    ids = {f["id"] for f in facts}
+    rest = [(s, i) for s, i in scored if facts[i].get("detail_of") not in ids]
+    if len(rest) < len(scored):
+        if len(rest) == 1:
+            return facts[rest[0][1]]
+        (r1, j1), (r2, _) = rest[0], rest[1]
+        if r1 >= MIN_SCORE and r1 >= r2 * MARGIN:
+            return facts[j1]
     # A short question that points at no particular fact ("HG Company는 어떤 곳이야?"): the main description.
     # Anything longer is left to the other routes.
     if (primary is not None and s1 < MIN_SCORE and len(words) <= 2 and re.search(_ASK.get(lang) or _ASK["en"], q, re.I)

@@ -53,7 +53,10 @@ NAME = {"hg-meaning": "HG", "hg-slogans": "HGSoft", "hgsoft-doubdu": "HGSoft", "
         "hgaim-architecture": "HGAIM", "hgaim-server": "HGAIM", "hg-account": "HG Account", "higraose-vs-g": "HigraOSg",
         "gunsaw-multiplayer": "Gunsaw Mobile", "gunsaw-features": "Gunsaw Mobile", "hgcuserver": "HGCUServer",
         "cu-haptics": "CU Haptics", "cu-trollers": "CU Trollers", "textfx-unknown": "TextFX Unknown", "cu-3d": "C:U 3D",
-        "hg-os-2-pygame": "HG OS 2", "entry-android": "EntryMobile", "desksaw-android": "desksaw-android"}
+        "hg-os-2-pygame": "HG OS 2", "entry-android": "EntryMobile", "desksaw-android": "desksaw-android",
+        # public releases and commits (2027-01-01)
+        "arenasaw-alpha": "ArenaSaw", "uniblocks-v090": "UniBlocks", "overuse-controller-v060": "Overuse Controller",
+        "kartsim-preview": "KartSim Mobile", "gunsaw-licenses": "Gunsaw Mobile", "textfx-versions": "TextFX Unknown"}
 
 # --------------------------------------------------------------------------- templates (8 languages)
 def L(*xs):
@@ -400,7 +403,7 @@ def kb_records():
                       "public": True, "checked": CHECKED, "source": f["source"], "keys": f["keys"], "text": f["text"],
                       "formal_ko": f["formal_ko"], "entity": entity, "aliases": _alias_list(entity),
                       "primary": PRIMARY.get(entity, next(x["id"] for x in FACTS if (ENTITY.get(x["id"]) or NAME[x["id"]]) == entity)) == f["id"],
-                      "ask": {lg: f["q"][lg][:-1] for lg in LANGS}})
+                      "ask": {lg: f["q"][lg][:-1] for lg in LANGS}} | ({"detail_of": f["detail_of"]} if f.get("detail_of") else {}))
     pending = []
     for p in PENDING:
         names = {lg: (p.get("names") or {}).get(lg) or p["name"] for lg in LANGS}

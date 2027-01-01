@@ -102,10 +102,46 @@ The website is not assumed to be newer: each topic compares the last commit or t
 | Gunsaw Mobile | source and tags v3.1.3 / v3.1.4, 2026-12-22 | Devlog v3.2.0, 2026-12-24 | **Website** for the version (mod 0.5.5, aim assist); repository for how it works |
 | KartSim Mobile | v0.1.0-alpha, 2026-12-06 | timeline 2026.12.17: v0.2.0-alpha backend | **Website** |
 | HGAI Grow | reports/v12/HGAI_GROW.md, 2026-12-18: "not deployed" | timeline 2026.12.19 public, Projects v1.0.2 | **Website** |
-| UniBlocks | tag v0.9.0, 2026-12-29 | v0.9.0 | same |
+| UniBlocks | release v0.9.0, 2026-12-22 (README rewritten 2026-12-29) | v0.9.0 | same |
 | ArenaSaw | tag v0.1.0-alpha, 2026-12-22 | v0.1.0-alpha | same |
-| Overuse Controller | tag v0.6.0, 2026-11-29 | v0.6.0 | same |
+| Overuse Controller | release v0.6.0, 2026-11-08; v0.6.0-priv-app, 2026-11-29 | v0.6.0 | same |
 | C:U 3D | Casualties-3D README 2026-10-16: pre-production | Archive: ended; timeline 2026.12.19: mod switch under review | **Website + owner** for the status; README for the engine and concept |
+
+## Public releases and commit history (2027-01-01)
+
+**Collected by** `.github/workflows/hgsoft_records.yml` (run 53123807662), driven by `HGSOFT_RECORDS.json`.
+- It reads, through the public API, the metadata, releases, tags and recent commits of the 24 public repositories.
+- Host names and IP addresses are removed from what it logs; this run found none.
+- Each fact names the release tag, its publish date and the commit it was built from.
+- A release note is a developer's own record. Only what it states is used, and where the website is newer it still
+  wins: Gunsaw Mobile v3.2.0 (Devlog, 2026-12-24) against release v3.1.4 (2026-12-22), and KartSim Mobile's
+  v0.2.0-alpha work against the v0.1.0-alpha preview.
+
+**Added (6 facts, in `hgai11/gen/hgsoft_kb/facts_releases.py`).** Each is a detail of an older overview fact
+(`detail_of`). When a question is too close to call between the two, the runtime answers with the overview, as it did
+before these were added.
+
+| fact | source | what it adds |
+|---|---|---|
+| `arenasaw-alpha` | ArenaSaw release v0.1.0-alpha, 2026-12-22 (pre-release), commit 78fa367d4c | Windows x64 and Android ARM64; crouch and slide, dash, wall jump, a ragdoll you crawl out of; touch controls |
+| `uniblocks-v090` | UniBlocks release v0.9.0, 2026-12-22, commit e53bb425d6 | the UniBlocks Mobile app; Tailscale, same Wi-Fi or this PC only; build progress bar |
+| `overuse-controller-v060` | customrom releases v0.6.0 (2026-11-08, experimental) and v0.6.0-priv-app (2026-11-29, commit 671b2231b5) | Godot 4.5.2; stages 0–5; performance limits off by default, only for chosen programs (Windows) or rooted devices (Android) |
+| `kartsim-preview` | KartSim_Mobile release v0.1.0-alpha, 2026-12-06 | unofficial ARM64 preview; two APKs; real-device testing still pending |
+| `gunsaw-licenses` | Gunsaw_Mobile commits 428fbb77b9 and 26dabe3296, 2026-12-22 | HCRL v1.0 for HGSoft's code; the multiplayer part as GPLv3 corresponding source; the original game is not included |
+| `textfx-versions` | TextFX-Unknown, 14 previews v0.3.0 → v0.8.0, 2026-11-07 to 11-08, commit e349775969 | 50 effects in 5 families (v0.7.0); the safe renderer by default (v0.8.0) |
+
+**Routing check** (every training question of every fact, through the Hybrid runtime):
+- The older facts hit 1,013 of 1,339 questions, against 1,019 before.
+  - Five of the six that changed ask about TextFX Unknown's effects and now get `textfx-versions`, which lists them.
+  - Two Gunsaw multiplayer questions in Japanese and Chinese now get no knowledge-base answer.
+- The new facts hit 120 of 143.
+
+**Not used:**
+- Payback3-Korean-Patch: a patch built on a modified copy of someone else's game.
+- hgpurr, sep1, cusrom and apkapp: too little information.
+
+**Runtime fix.** The word splitter cut "Qué" into "Qu" + "é", which is how a new fact first broke "¿Qué es HigraOS?".
+Accented Latin letters are now one word class.
 
 ## What is still missing (`pending.jsonl`, 6 items)
 
