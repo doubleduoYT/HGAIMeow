@@ -3,5 +3,9 @@
  "data_repo": "doubleduoYT/HGAIM-TrainingData",
  "v12_tag": "ckpt-archive-pi-ml-data-v12-49777148926",
  "v13_tag": "pi-ml-data-v13-52955853575",
- "checkpoint": {"run": 52868673463, "artifact": "nextgen105-session-8"}
+ "checkpoint": {
+  "run": 52868673463,
+  "artifact": "nextgen105-session-8"
+ },
+ "round": 2
 }
