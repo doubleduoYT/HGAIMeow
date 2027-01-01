@@ -203,7 +203,22 @@ commit, so its next session would read V12 again.
   did not record their CPU model, so a slower machine cannot be ruled out.
 - The sampling code only adds a span choice per window, and the per-language evaluation adds 64 forward batches
   every 1,000 steps. Neither explains a 1.75× slowdown.
-- Session 2 will tell whether it persists. If it does, the next suspect is random reads of the 2.8 GB token file.
+- **Session 2 settled it: the machine.** Session 2 (18:45–23:28 UTC) ran on an Intel Xeon 6975P-C with 4 logical
+  CPUs, at 1,214 tokens/s and 4,955 steps. That is faster than any V12 session, on the same V13 data and code. The
+  data path is not the cause. The hosted runner pool mixes machines, and session 1 got the slower one.
+
+**Session 2** (step 24,662 → 29,617; 121,311,232 cumulative tokens):
+
+| step | learning rate | train loss | val loss | val bpb |
+|---|---|---|---|---|
+| 25,000 | 0.000398 | 4.613 | 4.5629 | 1.7223 |
+| 26,000 | 0.0003978 | 4.327 | 4.5636 | 1.7225 |
+| 27,000 | 0.0003977 | 4.758 | 4.5685 | 1.7244 |
+| 28,000 | 0.0003975 | 4.525 | 4.5410 | 1.7140 |
+| 29,000 | 0.0003973 | 4.131 | 4.5426 | 1.7146 |
+
+Validation reached a new best (4.541 at step 28,000). The corpus again came from the public artifact, with every
+checksum matching; the token still cannot reach the private repository.
 
 ## 7. English technical and programming knowledge (review; not in V13)
 
