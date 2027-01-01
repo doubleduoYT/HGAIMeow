@@ -1,10 +1,30 @@
 {
-  "purpose": "Next-generation 105.53M model (E-gqa7-896x10, 32K tokenizer, 8 languages): pretraining from scratch toward 2B tokens, in resumable sessions. Separate track: the 26.45M line, its releases and the Pi service are not touched; nothing is released or deployed. The V12 pi-ml corpus has 220.8M unique tokens, so 2B tokens would be about 9 passes; the epoch guard stops at 4 passes (about 883M tokens) until a larger corpus is packed, and the run resumes from its last session after that.",
+  "purpose": "Next-generation 105.53M model (E-gqa7-896x10, 32K tokenizer, 8 languages): pretraining toward 2B cumulative tokens in resumable sessions. From 2027-01-01 on the V13 corpus (1,407,324,428 training tokens; V12 + Korean Wikimedia + FineWeb-2/HQ + FineWeb English; validation unchanged), continuing the V12 run 52868673463 from its latest session: model, optimizer, step, tokens, learning-rate schedule and RNG carry over (docs/NEXTGEN_DATA_SWITCH.md). Separate track: the 26.45M line, its releases and the Pi service are not touched; nothing is released or deployed.",
   "arch": "E-gqa7-896x10",
   "target_tokens": 2000000000,
   "max_epochs": 4.0,
-  "corpus": "release ckpt-archive-pi-ml-data-v12-49777148926 (220,814,530 unique tokens, same 32K tokenizer as the deployed model)",
-  "train": {"batch": 8, "block": 512, "lr": 0.0004, "warmup": 2000, "eval_every": 1000, "eval_batches": 16,
-            "keep_every_tokens": 250000000, "max_minutes": 280},
-  "resume": {}
+  "corpus": "V13 (verified, run 53118185074; not a public release): from the private data repository when the sessions have its read-only token (docs/TRAINING_DATA_STORAGE.md), until then the Actions cache pi-ml-data-v13-52955853575 or the pack run's artifact; every session checks data/corpus/v13/SHA256SUMS. V12 kept for rollback in the private data repository.",
+  "train": {
+    "batch": 8,
+    "block": 512,
+    "lr": 0.0004,
+    "warmup": 2000,
+    "eval_every": 1000,
+    "eval_batches": 16,
+    "keep_every_tokens": 250000000,
+    "max_minutes": 280,
+    "lang_eval_batches": 8
+  },
+  "resume": {
+    "run": 52868673463,
+    "artifact": "latest"
+  },
+  "data": {
+    "version": "v13",
+    "cache_key": "pi-ml-data-v13-52955853575",
+    "artifact_run": 52955853575,
+    "artifact": "pi-ml-data-v13-pack",
+    "balance": "passes",
+    "private_tag": "pi-ml-data-v13-52955853575"
+  }
 }
