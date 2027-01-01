@@ -175,4 +175,50 @@ so technical and programming coverage is thin.
 - **Amount:** 60–100M English technical tokens from the first four sources. That lifts English to about 10% and
   keeps Korean above 30%.
 - **Cost:** it needs a new pack and a second switch (`apply_data` extended for a second expansion).
-- **Not started:** nothing is fetched yet.
+- **Status (2027-01-01):** the candidate is built and reviewed below. It is not packed into any corpus.
+
+### 7.1 The candidate (private release `en-tech-candidate-53131235356`)
+
+**How it was built:**
+- Built by `scripts/fetch_en_tech.py` at commit ab12590, in the private data repository's `build_en_tech.yml`.
+- It uses the corpus tokenizer, with its sha256 checked.
+- It is stored only there, in the private repository.
+
+| source | license (checked in the fetched files) | docs kept | tokens |
+|---|---|---|---|
+| Python 3.13 docs (text archive from docs.python.org) | PSF License v2, examples 0BSD | 456 / 512 | 5,076,154 |
+| The Rust Programming Language (rust-lang/book, commit 0dc9b6b) | MIT or Apache-2.0 | 107 / 112 | 454,152 |
+| MDN Web Docs (mdn/content, commit 7dedd04) | prose CC BY-SA 2.5, code samples CC0 | 13,908 / 14,826 | 19,098,521 |
+| Kubernetes docs (kubernetes/website, commit 03dcb4c) | CC BY 4.0 | 1,073 / 1,792 | 4,595,889 |
+| English Wikipedia, technical articles (wikimedia/wikipedia 20231101.en, 8 shards) | CC BY-SA 4.0 / GFDL | 6,790 / 6,798 | 12,542,774 |
+| **total** | | 22,334 | **41,767,490** |
+
+**License check.**
+- Each source's license file is read from what was fetched, and the build stops if the expected text is missing.
+- For Wikipedia, the dataset card is what states the license.
+- All four licenses allow redistribution with attribution; the two CC BY-SA sources (MDN prose, Wikipedia) also
+  require that copies stay under the same license.
+- `ATTRIBUTION.md` in the release lists each source and its commit.
+- This candidate is the first English data whose public release terms are clear, unlike FineWeb.
+
+**Quality review.** A sample of every source was read, and two problems were fixed (commit ab12590):
+- MDN's HTML examples had lost their tags. The HTML cleaner had run inside code blocks; code blocks are now kept as
+  written.
+- 76 of the Rust book's 107 chapters had `{{#rustdoc_include ...}}` lines where their code listings belong. The
+  listings are now included.
+- Still in the text: the Python docs' ASCII tables and some fence labels, such as MDN's `live-sample___...`. Both are
+  harmless.
+- Filters: short pages, link-list pages and near duplicates were dropped (counts in `report.json`).
+
+**Overlap with V13.**
+- 0.05% of the candidate's 16-token fingerprints are already in V13's English part (12.6M fingerprints).
+- No document is mostly old, so 41.75M tokens are new.
+- The check ran against the English part only (`expansion_overlap.py --old-lang en`), because the whole-corpus set
+  does not fit the private runner's 7 GB.
+
+**Effect if it were added** (not decided):
+- English would go from 100.5M to about 142M training tokens, that is from 7.1% to about 9.8% of about 1.45B.
+- Korean would stay above 33%.
+- 60–100M tokens, as proposed, would take more Wikipedia shards (8 of 41 were read, about 1.6M tokens each).
+
+**Not done without a decision:** packing it (a V14), a second switch, and any public release.

@@ -11,7 +11,7 @@
 | place | who can read it | data there (2027-01-01) | status |
 |---|---|---|---|
 | **Release assets** | anyone, without signing in | V12 pretraining corpus `ckpt-archive-pi-ml-data-v12-49777148926`, V12 SFT data `ckpt-archive-pi-ml-sft-data-v12-50010274852`, the earlier corpus `ckpt-archive-pi-ml-data-49260992753` | withdrawn after the private backup and the rollback test (§3) |
-| **Workflow artifacts** | any signed-in GitHub user, until they expire | `pi-ml-data-v13-pack` (V13 tokens); raw V13 text `corpus-expansion-*`; `ml-training-data`, `ml-sft-data` (V12; read by the SFT workflows); `nextgen-data` | `corpus-pack-korean` deleted on 2027-01-01 after a dependency check; the rest after migration (§3) |
+| **Workflow artifacts** | any signed-in GitHub user, until they expire | `pi-ml-data-v13-pack` (V13 tokens); raw V13 text `corpus-expansion-*`; `ml-training-data`, `ml-sft-data` (V12; read by the SFT workflows); `nextgen-data` | `corpus-pack-korean` deleted on 2027-01-01 after a dependency check; `corpus-expansion-*` deleted after the private copy passed its checks; the rest after migration (§3) |
 | **Actions cache** (`pi-ml-data-v13-52955853575`) | any workflow run on the same branch; a pull request's run, including one from a fork, when the PR targets that branch or the default branch | V13 tokens | **not private**: deleted once the sessions read the private repository (§4) |
 | **Workflow logs** | anyone | file lists, checksums, counts; no document text | kept |
 | **Repository files** | anyone | no corpus text; `data/corpus/v13/SHA256SUMS` and licenses only | kept |
@@ -63,6 +63,28 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
    - the V12 data artifacts, once the SFT workflows read the private copy;
    - the data assets of the three data releases. Model and checkpoint releases stay.
 6. Delete the V13 Actions cache once the 105M sessions read the private repository.
+
+**Status (2027-01-01, 12:00 UTC):**
+- **Step 1:** done.
+- **Step 2:** done.
+  - All five releases were copied; migrate run 53123723613 copied the V13 release's last parts.
+  - Restore test run 53127628270 downloaded every release again, and every part's and every file's sha256
+    matched: 31 + 16 + 24 + 19 + 27 files.
+  - verify_pack, run on V13 restored from the private copy against the restored V12, passed every check: ALL OK,
+    1,407,324,428 tokens, the V12 part and validation identical, token counts by language matching the metadata.
+  - The first run of that check failed before it started: it checked out HGAIMeow's default branch, which has no
+    `verify_pack.py`.
+- **Steps 3 and 4:** waiting for the token.
+- **Deleted early.** The raw V13 text artifacts (`corpus-expansion-*` of run 52933781695, eight artifacts, about
+  1.08 GB) were deleted after step 2 alone, not after steps 2 and 4 as this list says.
+  - Step 4 tests what training reads, and no training path reads these artifacts.
+  - Only `corpus_pack.yml`, which has already built V13, used them.
+  - Their private copy passed the checks above.
+- **Still public:**
+  - `pi-ml-data-v13-pack`, kept until the first V13 session has read its data, so the switch does not depend on the
+    cache alone;
+  - the V12 data artifacts;
+  - the three data releases.
 
 ## 4. Workflows that need data
 
