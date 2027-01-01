@@ -1,0 +1,7 @@
+{
+ "purpose": "Restore and rollback test of the private training data (docs/TRAINING_DATA_STORAGE.md, step 4): download V12 and V13 from the private data repository with the read-only token, check the checksums, verify V13 against V12, and resume the 105M V12 checkpoint for 2 steps on each (V12 = rollback, V13 = switch). Nothing is uploaded but a small report; no data, no model.",
+ "data_repo": "doubleduoYT/HGAIM-TrainingData",
+ "v12_tag": "ckpt-archive-pi-ml-data-v12-49777148926",
+ "v13_tag": "pi-ml-data-v13-52955853575",
+ "checkpoint": {"run": 52868673463, "artifact": "nextgen105-session-8"}
+}
