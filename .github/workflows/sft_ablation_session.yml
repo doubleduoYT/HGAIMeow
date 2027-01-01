@@ -50,15 +50,34 @@ jobs:
         with:
           name: ablation-generated-sft
           path: gen
-      - uses: actions/download-artifact@v4
+      # The V12 data from the private data repository (docs/TRAINING_DATA_STORAGE.md) when this job has its
+      # read-only token (the caller passes secrets: inherit) and the config names the two runs copied there; the
+      # copies were checked file by file against these artifacts. Otherwise the artifacts, as before.
+      - name: V12 data from the private data repository
+        id: priv
         if: steps.before.outputs.complete != 'true'
+        env:
+          TRAINING_DATA_TOKEN: ${{ secrets.TRAINING_DATA_TOKEN }}
+          TRAINING_DATA_REPO: ${{ vars.TRAINING_DATA_REPO }}
+        run: |
+          set -euo pipefail
+          if [ "$(jq -r .data_run <<< "$C")" != 49777148926 ] || [ "$(jq -r .sft_data_run <<< "$C")" != 50010274852 ]; then
+            echo "::notice::data runs other than the copied ones: artifacts"; exit 0
+          fi
+          rc=0; scripts/fetch_private_release.sh ckpt-archive-pi-ml-data-v12-49777148926 work || rc=$?
+          if [ "$rc" = 3 ]; then echo "::notice::private data repository not used (no token or no release): artifacts"; exit 0; fi
+          [ "$rc" = 0 ]
+          scripts/fetch_private_release.sh ckpt-archive-pi-ml-sft-data-v12-50010274852 sftdata
+          echo "private=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.before.outputs.complete != 'true' && steps.priv.outputs.private != 'true'
         with:
           name: ml-training-data
           path: work
           run-id: ${{ fromJSON(inputs.c).data_run }}
           github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
-        if: steps.before.outputs.complete != 'true'
+        if: steps.before.outputs.complete != 'true' && steps.priv.outputs.private != 'true'
         with:
           name: ml-sft-data
           path: sftdata

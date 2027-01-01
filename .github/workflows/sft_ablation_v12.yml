@@ -111,6 +111,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}
@@ -124,6 +125,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}
@@ -137,6 +139,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}
@@ -150,6 +153,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}
@@ -163,6 +167,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}
@@ -176,6 +181,7 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
     uses: ./.github/workflows/sft_ablation_session.yml
+    secrets: inherit   # the private data repository's read-only token, if set
     with:
       c: ${{ needs.config.outputs.c }}
       variant: ${{ matrix.variant }}

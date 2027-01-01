@@ -91,7 +91,8 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
 | workflow | data | after the migration |
 |---|---|---|
 | nextgen_pretrain.yml (105M) | V13 (V12 for rollback) | private repository when `TRAINING_DATA_TOKEN` is set (checked every session), else cache/artifact |
-| sft_ablation_session.yml (26M SFT experiments) | `ml-training-data`, `ml-sft-data` artifacts (expire 2027-01-15/16) | to be switched to the private releases before the artifacts expire |
+| sft_ablation_session.yml (26M SFT experiments; called through sft_ablation_v12, sft_rel_next, sft_rel_v12, pretrain_auto_v12, all with `secrets: inherit`) | `ml-training-data`, `ml-sft-data` artifacts (expire 2027-01-15/16) | **switched:** reads the private releases `ckpt-archive-pi-ml-data-v12-49777148926` and `ckpt-archive-pi-ml-sft-data-v12-50010274852` (`scripts/fetch_private_release.sh`: parts and every file checked) when the token is set and the config names those two runs; else the artifacts. Before the switch, `compare_artifacts.yml` in the private repository found both artifacts identical to the releases (31 and 16 files, every sha256 equal). |
+| older experiments: arch_pilot_v12, build_v12_data / build_v12_sft, continue_pi_ml, nextgen_compare, nextgen_sft_compare, pi_ml_pretrain_session(_auto), pi_ml_sft_eval, sft_data_record, tokenizer_study, train_pi_ml_extended | the same V12 artifacts (or `nextgen-data`) | not switched: finished experiments. Once the artifacts expire or are deleted they cannot run unchanged; to run one again, fetch the private releases as sft_ablation_session.yml does. |
 | corpus_expansion / corpus_pack / corpus_release / corpus_audit | build new corpora; their artifacts hold text | new data builds run in the private repository (first: the English technical candidate); the public copies are not used for data again |
 
 ## 5. Credentials

@@ -54,6 +54,7 @@ jobs:
   ablation:
     needs: guard
     uses: ./.github/workflows/sft_ablation_v12.yml
+    secrets: inherit   # passed on to sft_ablation_session.yml (private data token, if set)
     with:
       config: SFT_REL_NEXT.json
       pretrain_run: '50320693420'
