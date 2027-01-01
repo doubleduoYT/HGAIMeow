@@ -171,10 +171,33 @@ class TokenBinData:
             raise ValueError(f"{lp} does not match {prefix}.train.bin; pack again")
         self.meta_path = f"{prefix}.meta.json"
         self.seen = np.zeros(256, dtype=np.int64)  # tokens trained on, by language code
+        self.regions = None   # optional weighted spans of train (set_regions); None = uniform over the whole file
+        self.seen_region = None
+
+    def set_regions(self, spans, weights):
+        """Sample training windows span by span: span i = train[start:end] is chosen with probability weights[i],
+        then a window uniformly inside it (no window crosses a span boundary). Used after a corpus expansion so
+        the old part and the appended part reach the same number of passes (hgai12/pretrain.py)."""
+        spans = [(int(a), int(b)) for a, b in spans]
+        w = np.asarray(weights, dtype=np.float64)
+        if len(spans) != len(w) or w.min() < 0 or w.sum() <= 0:
+            raise ValueError("one non-negative weight per span")
+        if any(b - a <= self.block + 1 or a < 0 or b > len(self.train) for a, b in spans):
+            raise ValueError(f"spans must lie in the corpus and hold more than one block: {spans}")
+        self.regions = (np.array([a for a, _ in spans], dtype=np.int64),
+                        np.array([b - a - self.block - 1 for a, b in spans], dtype=np.int64), w / w.sum())
+        if self.seen_region is None or len(self.seen_region) != len(spans):
+            self.seen_region = np.zeros(len(spans), dtype=np.int64)
 
     def batch(self, split, bs, rng: np.random.Generator):
         data = self.train if split == "train" or self.val_is_train else self.val
-        ix = rng.integers(0, len(data) - self.block - 1, size=bs)
+        if split == "train" and self.regions is not None and data is self.train:
+            starts, highs, p = self.regions
+            r = rng.choice(len(p), size=bs, p=p)
+            ix = starts[r] + rng.integers(0, highs[r])
+            self.seen_region += np.bincount(r, minlength=len(p)) * self.block
+        else:
+            ix = rng.integers(0, len(data) - self.block - 1, size=bs)
         x = np.stack([data[i:i + self.block] for i in ix]).astype(np.int64)
         y = np.stack([data[i + 1:i + 1 + self.block] for i in ix]).astype(np.int64)
         if split == "train" and self.lang is not None:

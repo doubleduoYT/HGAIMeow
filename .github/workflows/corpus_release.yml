@@ -1,0 +1,96 @@
+name: Corpus data release (verify a packed corpus; training copy in the Actions cache; no public release)
+# Started by committing CORPUS_RELEASE.json. Verifies the pack (checksums, tokenizer, token ids, documents,
+# languages, the base corpus and validation unchanged) and its licenses, then stores the verified files in the
+# Actions cache under "cache_key", where the 105M pretraining sessions restore them. Nothing is published: the
+# only artifact is the verification report (no text, no tokens).
+on:
+  push:
+    branches: [ccr-f27b1a57-lk8ug6]
+    paths: ['CORPUS_RELEASE.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hgaim-corpus-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install sentencepiece protobuf numpy
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h .
+      - id: c
+        name: Config
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          c = json.load(open("CORPUS_RELEASE.json"))
+          assert c["public_release"] is False, "this workflow never publishes a corpus"
+          for k in ("version", "pack_run", "pack_artifact", "base_release", "cache_key", "expect_train_tokens"):
+              print(f"{k}={c[k]}")
+          PY
+          cat "$GITHUB_OUTPUT"
+      - name: Base corpus (V12 archive release)
+        run: |
+          set -euo pipefail
+          T='${{ steps.c.outputs.base_release }}'
+          gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
+          (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
+          mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
+          ls -la work/build
+      - name: Packed corpus (artifact of the pack run) and its checksums
+        run: |
+          set -euo pipefail
+          V='${{ steps.c.outputs.version }}'
+          gh run download '${{ steps.c.outputs.pack_run }}' -R "$GITHUB_REPOSITORY" -n '${{ steps.c.outputs.pack_artifact }}' -D "data_$V"
+          ls -la "data_$V"
+          (cd "data_$V" && sha256sum -c SHA256SUMS && cat SHA256SUMS)
+          cmp "data_$V/hgai11_spm.model" work/build/hgai11_spm.model
+      - name: Verify (tokenizer, sizes, token ids, documents, languages, base and validation unchanged)
+        run: |
+          set -euo pipefail
+          V='${{ steps.c.outputs.version }}'
+          mkdir -p report
+          python scripts/verify_pack.py --data "data_$V/pretrain" --tokenizer "data_$V/hgai11_spm.model" \
+            --base work/build/pretrain --report "data_$V/pack_report.json" --out report/verify.json
+          python -c "import json,sys; r=json.load(open('report/verify.json')); sys.exit(0 if r['train_tokens'] == ${{ steps.c.outputs.expect_train_tokens }} else 1)"
+      - name: Licenses (every source in the manifest; public release only if all allow it)
+        run: |
+          set -euo pipefail
+          V='${{ steps.c.outputs.version }}'
+          python scripts/check_corpus_licenses.py --report "data_$V/pack_report.json" --licenses "data/corpus/$V/LICENSES.json" \
+            --out report/licenses.json | tee -a "$GITHUB_STEP_SUMMARY"
+          cp "data_$V"/SHA256SUMS "data_$V"/pretrain.meta.json "data_$V"/pack_report.json "data_$V"/ATTRIBUTION.md report/
+          (cd "data_$V" && sha256sum pretrain.val* > ../report/SHA256SUMS.val)
+          (cd work/build && sha256sum pretrain.val* > ../../report/SHA256SUMS.val.base)
+          rm -rf work
+      - name: Training copy (Actions cache of this branch; not downloadable from outside the workflows)
+        uses: actions/cache/save@v4
+        with:
+          path: data_${{ steps.c.outputs.version }}
+          key: ${{ steps.c.outputs.cache_key }}
+      - name: Summary
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("report/verify.json"))
+          print(f"\nverification: {'ALL OK' if r['ok'] else 'FAILED'}; train tokens {r['train_tokens']:,} "
+                f"(base {r['base_train_tokens']:,} + {r['added_train_tokens']:,}), documents appended {r['documents_appended']:,}, "
+                f"max id {r['max_id']} < {r['vocab']}\n")
+          for k, v in r["checks"].items():
+              print(f"- {'ok' if v['ok'] else 'FAIL'} {k}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-release-${{ steps.c.outputs.version }}-report
+          path: report/
+          retention-days: 90

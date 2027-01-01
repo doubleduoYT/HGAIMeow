@@ -39,6 +39,8 @@ on:
       - "hgai11/gen/rel15/**"
       - scripts/audit_copy_pipeline.py
       - test_hgai12_pretrain.py
+      - test_nextgen_data_switch.py
+      - scripts/verify_pack.py
       - hgai12/pretrain.py
       - hgai11/calc_words.py
       - "data/sft_v12/rel1*"

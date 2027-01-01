@@ -1,0 +1,26 @@
+{
+ "_doc": "Sources of the V13 pretraining corpus (data/corpus/v13/README.md): license, redistribution conditions and whether the packed tokens may be published. Packed tokens decode back to the text with the public tokenizer, so publishing them is publishing the text. scripts/check_corpus_licenses.py refuses a pack report that names a source missing here.",
+ "sources": {
+  "fineweb2": {"name": "FineWeb-2 (HuggingFaceFW/fineweb-2)", "license": "ODC-By 1.0",
+               "conditions": "ODC-By licenses the database (attribution). The text of each page stays its author's and the CommonCrawl terms of use apply; no license to republish the page text is granted.",
+               "public_release": "unclear"},
+  "fineweb2_hq": {"name": "FineWeb2-HQ (epfml/FineWeb2-HQ)", "license": "ODC-By 1.0", "conditions": "as fineweb2",
+                  "public_release": "unclear"},
+  "fineweb_en": {"name": "FineWeb (HuggingFaceFW/fineweb, sample-10BT)", "license": "ODC-By 1.0", "conditions": "as fineweb2",
+                 "public_release": "unclear"},
+  "kowiki": {"name": "Korean Wikipedia (dumps.wikimedia.org)", "license": "CC BY-SA 4.0",
+             "conditions": "attribution (contributors, link to the source and license), share-alike: a redistributed derivative stays CC BY-SA 4.0; Wikimedia Terms of Use",
+             "public_release": "yes, with attribution and under CC BY-SA 4.0"},
+  "kowikisource": {"name": "Korean Wikisource", "license": "CC BY-SA 4.0 (public-domain texts among them)", "conditions": "as kowiki",
+                   "public_release": "yes, with attribution and under CC BY-SA 4.0"},
+  "kowikibooks": {"name": "Korean Wikibooks", "license": "CC BY-SA 4.0", "conditions": "as kowiki",
+                  "public_release": "yes, with attribution and under CC BY-SA 4.0"},
+  "gutenberg": {"name": "Project Gutenberg (authors who died in 1953 or earlier)", "license": "public domain",
+                "conditions": "Project Gutenberg header and footer (trademark) removed", "public_release": "yes"},
+  "python_tutorial": {"name": "The Python Tutorial (docs.python.org)", "license": "PSF License v2 (examples 0BSD)",
+                      "conditions": "keep the PSF copyright notice", "public_release": "yes, with the PSF notice"},
+  "v12_base": {"name": "V12 pi-ml corpus (release ckpt-archive-pi-ml-data-v12-49777148926)",
+               "license": "mixed: FineWeb-2 / FineWeb2-HQ / FineWeb (ODC-By 1.0), Wikipedia (CC BY-SA), Project Gutenberg (public domain), Python tutorial (PSF)",
+               "conditions": "contains FineWeb text", "public_release": "unclear (contains FineWeb text)"}
+ }
+}

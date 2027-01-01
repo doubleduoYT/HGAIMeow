@@ -1,0 +1,10 @@
+{
+ "purpose": "Data release of the V13 pretraining corpus for the 105M track: verify the pack and store the training copy where only this repository's workflows can read it (Actions cache, branch ccr-f27b1a57-lk8ug6). No public GitHub release: the corpus holds FineWeb text, whose redistribution right is unclear (data/corpus/v13/LICENSES.json).",
+ "version": "v13",
+ "pack_run": 52955853575,
+ "pack_artifact": "pi-ml-data-v13-pack",
+ "base_release": "ckpt-archive-pi-ml-data-v12-49777148926",
+ "cache_key": "pi-ml-data-v13-52955853575",
+ "expect_train_tokens": 1407324428,
+ "public_release": false
+}
