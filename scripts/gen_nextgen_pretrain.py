@@ -44,7 +44,11 @@ jobs:
     outputs:
       args: ${{ steps.c.outputs.args }}
       resume_run: ${{ steps.c.outputs.resume_run }}
-      resume_artifact: ${{ steps.c.outputs.resume_artifact }}
+      resume_artifact: ${{ steps.r.outputs.resume_artifact }}
+      data_version: ${{ steps.c.outputs.data_version }}
+      data_cache_key: ${{ steps.c.outputs.data_cache_key }}
+      data_artifact_run: ${{ steps.c.outputs.data_artifact_run }}
+      data_artifact: ${{ steps.c.outputs.data_artifact }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -59,12 +63,47 @@ jobs:
                                     f"--warmup {int(p['warmup'])}", f"--eval-every {int(p['eval_every'])}",
                                     f"--eval-batches {int(p['eval_batches'])}", f"--keep-every-tokens {float(p['keep_every_tokens'])}",
                                     f"--max-epochs {float(c['max_epochs'])}", f"--max-minutes {float(p['max_minutes'])}"]
-                                   + [f"--{k.replace('_', '-')} {p[k]}" for k in ("threads", "micro_batch", "amp") if p.get(k)]))
+                                   + [f"--{k.replace('_', '-')} {p[k]}" for k in ("threads", "micro_batch", "amp", "lang_eval_batches") if p.get(k)]
+                                   + [f"--data-version {(c.get('data') or {}).get('version', 'v12')}",
+                                      f"--balance {(c.get('data') or {}).get('balance', 'passes')}"]))
           r = c.get("resume") or {}
           print("resume_run=" + str(r.get("run", "")))
-          print("resume_artifact=" + str(r.get("artifact", "")))
+          print("resume_artifact_wanted=" + str(r.get("artifact", "")))
+          d = c.get("data") or {"version": "v12"}
+          print("data_version=" + d["version"])
+          print("data_cache_key=" + str(d.get("cache_key", "")))
+          print("data_artifact_run=" + str(d.get("artifact_run", "")))
+          print("data_artifact=" + str(d.get("artifact", "")))
           PY
           cat "$GITHUB_OUTPUT"
+      - id: r
+        name: Resume artifact ("latest" = the highest nextgen105-session-N of the resume run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          R='${{ steps.c.outputs.resume_run }}'; A='${{ steps.c.outputs.resume_artifact_wanted }}'
+          if [ -n "$R" ] && [ "$A" = latest ]; then
+            A=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$R/artifacts?per_page=100" --jq \
+                '[.artifacts[] | select(.expired == false) | .name | select(test("^nextgen105-session-[0-9]+$"))
+                  | sub("nextgen105-session-"; "") | tonumber] | max | "nextgen105-session-\\(.)"')
+          fi
+          echo "resume_artifact=$A" | tee -a "$GITHUB_OUTPUT"
+      - name: Keep the checkpoint this run starts from (rollback point; 90 days)
+        if: ${{ steps.c.outputs.resume_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download '${{ steps.c.outputs.resume_run }}' -R "$GITHUB_REPOSITORY" -n '${{ steps.r.outputs.resume_artifact }}' -D start
+          ls -la start
+          test -f start/hgai12_pretrain.last.pt
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.c.outputs.resume_run != '' }}
+        with:
+          name: nextgen105-start-checkpoint
+          path: start/
+          retention-days: 90
       - name: Refuse to overlap another 105M pretraining run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,14 +134,40 @@ SESSION = """
       - run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install numpy sentencepiece protobuf
-      - name: Corpus (V12 pi-ml packed data, 32K tokenizer; permanent archive release)
+      - name: Corpus V12 (pi-ml packed data, 32K tokenizer; permanent archive release)
+        if: ${{ needs.config.outputs.data_version == 'v12' }}
         run: |
           set -euo pipefail
           T=ckpt-archive-pi-ml-data-v12-49777148926
           gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
           (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
           mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
-          ls -la work/build | head -20
+          mkdir -p "data_v12" && mv work/build/pretrain.* "data_v12/"
+          ls -la data_v12 | head -20
+      - name: Corpus (Actions cache written by corpus_release.yml; not a public release)
+        id: cache
+        if: ${{ needs.config.outputs.data_version != 'v12' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: data_${{ needs.config.outputs.data_version }}
+          key: ${{ needs.config.outputs.data_cache_key }}
+      - name: Corpus, when the cache was evicted (the pack run's artifact), and its checksums
+        if: ${{ needs.config.outputs.data_version != 'v12' }}
+        run: |
+          set -euo pipefail
+          V='${{ needs.config.outputs.data_version }}'
+          if [ '${{ steps.cache.outputs.cache-hit }}' != true ]; then
+            gh run download '${{ needs.config.outputs.data_artifact_run }}' -R "$GITHUB_REPOSITORY" -n '${{ needs.config.outputs.data_artifact }}' -D "data_$V"
+          fi
+          # the checksums the verified release recorded (data/corpus/<version>/SHA256SUMS), every session
+          (cd "data_$V" && sha256sum -c "../data/corpus/$V/SHA256SUMS")
+          ls -la "data_$V"
+      - name: Store the corpus again (after a cache miss)
+        if: ${{ needs.config.outputs.data_version != 'v12' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: data_${{ needs.config.outputs.data_version }}
+          key: ${{ needs.config.outputs.data_cache_key }}
       - name: Previous session
         run: |
           set -euo pipefail
@@ -125,14 +190,16 @@ SESSION = """
           mkdir -p out
           cp ck/pretrain.log.jsonl out/ 2>/dev/null || true
           cp ck/hgai12_pretrain.pt out/ 2>/dev/null || true
+          cp ck/milestones.jsonl out/ 2>/dev/null || true
           R=""; [ -f ck/hgai12_pretrain.last.pt ] && R="--resume ck/hgai12_pretrain.last.pt"
-          python -m hgai12.pretrain --data work/build/pretrain --out out $R ${{ needs.config.outputs.args }}
+          python -m hgai12.pretrain --data "data_${{ needs.config.outputs.data_version }}/pretrain" --out out $R ${{ needs.config.outputs.args }}
           rm -rf ck
           python -c "import json; s=json.load(open('out/status.json')); print('done=' + str(s['done']).lower())" >> "$GITHUB_OUTPUT"
           python -c "import json; s=json.load(open('out/status.json')); print('### session __K__'); print(); print('```'); print(json.dumps(s, ensure_ascii=False, indent=1)); print('```')" >> "$GITHUB_STEP_SUMMARY"
       - name: Milestones (model only, bf16; kept 90 days)
         run: |
           mkdir -p ms && mv out/hgai12_pretrain.tokens*M.pt ms/ 2>/dev/null || true
+          cp out/milestones.jsonl ms/ 2>/dev/null || true
           ls -la ms
       - uses: actions/upload-artifact@v4
         if: ${{ hashFiles('ms/*.pt') != '' }}

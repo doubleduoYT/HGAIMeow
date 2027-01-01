@@ -1,0 +1,178 @@
+# 105M pretraining: switching from the V12 to the V13 corpus (2027-01-01)
+
+**Approved by the owner on 2027-01-01.** Nothing here touches the 26.45M line, its releases or the Pi service. No
+105M model is released or deployed.
+
+## 1. The corpus
+
+**V13** (corpus_pack.yml, run 52955853575):
+- **Tokens:** 1,407,324,428 training tokens. The first 220,814,530 are the V12 corpus, byte for byte; 1,186,509,898
+  were appended.
+- **Validation:** unchanged (1,099,696 tokens, the same files as V12).
+- **Tokenizer:** the same 32K SentencePiece model.
+
+**Verification** (`scripts/verify_pack.py`, run by `corpus_release.yml`; any failure stops the release):
+
+| check | what must hold |
+|---|---|
+| checksums | every file matches the pack's SHA256SUMS; the committed copy (`data/corpus/v13/SHA256SUMS`) is checked again at the start of every training session |
+| tokenizer | same sha256 as the V12 corpus and as V13's meta.json |
+| sizes | train.bin holds exactly 1,407,324,428 uint16 tokens; train.lang.bin one byte per token; meta.json agrees |
+| token ids | every id below the vocabulary size (32,000) |
+| base unchanged | the first 220,814,530 tokens and language codes are byte-identical to V12; every validation file is identical |
+| document boundaries | the appended part ends with EOS; its EOS count equals the 1,283,046 kept documents; no empty document; the language code changes only right after an EOS |
+| languages | only the 8 language codes; per-language counts equal meta.json |
+
+Results (all ok, run 53118185074): `reports/nextgen105/V13_RELEASE.md`.
+
+## 2. Licenses and where the data is kept
+
+Full table: `data/corpus/v13/LICENSES.json`; `scripts/check_corpus_licenses.py` refuses a source missing from it.
+
+| source | tokens in V13 | license | public redistribution |
+|---|---|---|---|
+| FineWeb-2, FineWeb2-HQ, FineWeb English | 961.0M added (and part of V12) | ODC-By 1.0 (the database) | **unclear**: the page text stays its authors'; CommonCrawl terms |
+| Korean Wikipedia, Wikisource, Wikibooks | 225.5M added | CC BY-SA 4.0 | yes, with attribution, under CC BY-SA 4.0 |
+| V12 base | 220.8M | mixed; contains FineWeb text | **unclear** |
+
+**Packed tokens are the text.** Packed tokens decode back to the text with the public tokenizer, so publishing
+them is publishing the text. V13 is therefore **not** a public GitHub release.
+
+**Where the training copy lives:**
+- **Main copy:** the Actions cache of the development branch (key `pi-ml-data-v13-52955853575`). Only this
+  repository's workflows can read it.
+- **Fallback:** the pack run's artifact.
+
+**Exposure that exists today** (not changed by this switch; the owner decides):
+- The V12 archive releases (`ckpt-archive-pi-ml-data-v12-49777148926` and the earlier `…-49260992753`) are
+  public pre-releases and contain FineWeb text as tokens.
+- The artifacts `pi-ml-data-v13-pack` (tokens) and `corpus-pack-korean` (raw FineWeb and Wikimedia text) of run
+  52955853575 can be downloaded by any signed-in GitHub user, because the repository is public. They expire on
+  2027-03-31.
+
+**Cache limits:**
+- The cache is evicted after 7 days without use, or when the repository's caches pass 10 GB.
+- A session that misses it downloads the artifact, checks it and stores it again. That works until the artifact
+  expires (2027-03-31).
+- For durable private storage, a private repository (or other private storage) is needed; the owner decides.
+- The Korean Wikimedia dumps are "latest", so a rebuild would not reproduce V13 byte for byte.
+
+## 3. Switching without restarting the run
+
+`hgai12/pretrain.py --data-version v13` on a V12 checkpoint
+(`apply_data`; tests in `test_nextgen_data_switch.py`).
+
+**Carried over unchanged:**
+- model weights and AdamW state;
+- step and cumulative tokens;
+- the plan: learning rate, warmup, `total_steps` (cosine schedule to 2B tokens), batch and block;
+- both RNG states (numpy and torch);
+- tokens trained per language.
+
+**Refused:**
+- a corpus that does not extend the checkpoint's: meta.json `expansion.base_train_tokens` must equal the old
+  size;
+- a changed corpus without a new `--data-version`;
+- a second expansion: it needs `apply_data` extended first.
+
+**Recorded in the plan:**
+- `data_history`: V12 with the step and token count where it ended.
+- `data`: V13 with:
+  - the switch step and tokens;
+  - the spans and their weights;
+  - the tokens per language at the switch.
+
+### Sampler and RNG state when the data length changes
+
+**Why there is nothing to reposition.** The sampler keeps no position, epoch or permutation state. Every window
+start is drawn from the numpy generator (`rng.integers`), and the checkpoint stores that generator's state.
+
+**What the restored generator does.** It draws over the longer file: a different window sequence than V12
+would have given, but the same sequence on every resume. A split resume after the switch gives bit-identical
+weights to one uninterrupted session (tested).
+
+**What does not apply.** No epoch counter or shuffled index has to be rebuilt, so the length change cannot skip
+or repeat a planned part of an epoch.
+
+**Epoch guard.** `--max-epochs 4` now counts against 1.407B unique tokens (cap 5.6B tokens), above the 2B target.
+
+### Balanced sampling of old and new data
+
+**Why not uniform.** Uniform sampling over V13 would give the V12 part 15.7% of the draws. But V12 was already
+trained on for the first ~80M tokens, so at 2B it would have had more passes than the new data.
+
+**The weights.** The switch fixes two span weights so both reach the same expected passes at the target:
+
+    P = target / (old + new)          (2B / 1.407B = 1.421 passes)
+    w_old = (P × old − trained_so_far) / (target − trained_so_far),   w_new = 1 − w_old
+
+- **Estimate.** With ~79M tokens trained at the switch, w_old ≈ 0.122 and w_new ≈ 0.878. Both parts reach 1.421
+  passes.
+- **Stored.** The weights are stored in the plan and reused by every later session.
+- **No mixing at the boundary.** A window never crosses the old/new boundary.
+
+**Expected share of the remaining ~1.92B tokens by language** (estimate; the log records the real counts):
+
+| ko | en | ja | zh-Hans | zh-Hant | ru | es | pt |
+|---|---|---|---|---|---|---|---|
+| 34.7% | 6.6% | 9.2% | 11.7% | 7.4% | 12.0% | 9.8% | 8.5% |
+
+Korean stays the largest language, as planned.
+
+## 4. What is recorded
+
+**Tokens** (every evaluation line of `pretrain.log.jsonl` and `status.json`):
+- `tokens_by_lang`: cumulative, V12 part included;
+- `tokens_by_lang_since_switch`;
+- `tokens_by_span`: V12 part vs appended part, since the switch.
+
+**Per-language evaluation** (`milestones.jsonl`, also inside each milestone file):
+- **When:** once at the switch, before any V13 step, then at every 250M cumulative tokens.
+- **What:** held-out loss per language, on the fixed V12/V13 validation files (`val.<lang>.bin`). The windows are
+  the same every time (seed 1234).
+- **Milestone models:** bf16, kept 90 days as `nextgen105-milestones-N`.
+
+**Target:** 2B cumulative tokens, unchanged.
+
+## 5. Rollback
+
+**What is kept:**
+- **V12 corpus:** the archive release, not changed.
+- **V12 checkpoint the new run starts from:** re-uploaded by the new run as `nextgen105-start-checkpoint` (90
+  days). The old run's session artifacts are kept 30 days.
+
+**To roll back:** set `data.version` to `v12` in NEXTGEN_PRETRAIN.json and resume from that artifact. A V13
+checkpoint is refused on V12, by design.
+
+## 6. How the switch was made
+
+**The constraint.** The running run (52868673463) chains its sessions inside one workflow run, fixed at its start
+commit, so its next session would read V12 again.
+
+**The procedure:**
+1. Wait until its session 8 finishes and uploads its checkpoint.
+2. Cancel the run while session 9 is still setting up, before any training step. Nothing trained is lost.
+3. The new run (NEXTGEN_PRETRAIN.json: `data.version` v13, `resume` = run 52868673463, artifact `latest`)
+   resumes from session 8.
+
+## 7. English technical and programming knowledge (review; not in V13)
+
+**The gap.** English is 7.1% of V13 and about 6.6% of the remaining draws. English FineWeb is general web text,
+so technical and programming coverage is thin.
+
+**Candidates for a later V14:**
+
+| source | license | public redistribution | note |
+|---|---|---|---|
+| English Wikipedia, computing / science / mathematics | CC BY-SA 4.0 | yes, with attribution | the same dump pipeline as the Korean wikis |
+| Python documentation (beyond the tutorial already in) | PSF 2.0 | yes, with the notice | |
+| The Rust Programming Language book | MIT / Apache-2.0 | yes | |
+| MDN Web Docs | prose CC BY-SA 2.5, code CC0 | yes, with attribution | |
+| FineWeb-Edu (English, educational filter) | ODC-By 1.0 | unclear (as FineWeb) | training only; no public release |
+| The Stack v2 / permissive code | per-file licenses; gated terms | unclear in packed form | needs the per-file notices; not recommended yet |
+
+**Proposal.**
+- **Amount:** 60–100M English technical tokens from the first four sources. That lifts English to about 10% and
+  keeps Korean above 30%.
+- **Cost:** it needs a new pack and a second switch (`apply_data` extended for a second expansion).
+- **Not started:** nothing is fetched yet.
