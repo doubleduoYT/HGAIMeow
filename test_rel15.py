@@ -93,9 +93,21 @@ class Mix(unittest.TestCase):
         self.assertLess(sum(m.values()), 1.0)
         self.assertGreater(m["rel14-tone"], MIX_PRESETS["rel14"]["rel14-tone"])   # Korean cat chat up
 
+    def test_rel15b(self):
+        from hgai11.sft_data import MIX_PRESETS
+        m = MIX_PRESETS["rel15b"]
+        self.assertEqual({k: v for k, v in m.items() if not k.startswith("rel15-")}, MIX_PRESETS["rel12"])   # REL12A's mix as replay
+        self.assertLess(m["rel15-copy"], MIX_PRESETS["rel15"]["rel15-copy"])
+        c = json.loads((ROOT / "SFT_REL_NEXT.json").read_text())
+        if "REL15B" in c["variants"]:
+            v = c["variants"]["REL15B"]
+            self.assertEqual(v["sft_init_from"]["artifact"], "ablation-REL15A-unapproved")
+            self.assertEqual(v["merge"][-2:], ["--mix-preset", "rel15b"])
+            self.assertIn("data/sft_v12/rel15_20260101.jsonl", v["merge"])
+
     def test_plan(self):
         c = json.loads((ROOT / "SFT_REL15.json").read_text())
-        self.assertEqual(c, json.loads((ROOT / "SFT_REL_NEXT.json").read_text()))   # the config the training workflow reads
+        # SFT_REL_NEXT.json (the config the training workflow reads) has moved on to later rounds (KB-SFT, REL15B)
         self.assertLessEqual(c["sft_steps"], 3000)   # not more steps than REL-14
         self.assertEqual(c["keep_every"], 1000)
         for v in c["variants"].values():

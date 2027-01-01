@@ -1,5 +1,5 @@
 {
- "purpose": "HGSoft knowledge SFT, a separate experiment (not REL-15; started only after the REL-15 run finished, because the SFT workflow refuses to overlap another SFT run). Four variants from the deployed REL12A (32,000 cumulative SFT steps), 1,000 more steps each on the REL-12 mix it was trained on: KB0 (control: the same mix without knowledge rows, measures what the extra steps alone change), KB1 / KB3 / KB6 (the verified HGSoft knowledge rows, data/hgsoft_kb/sft_candidates_20261231.jsonl, at 1, 3 and 6% of the batches). Snapshots at 500 and 1,000, scored in Raw on the HGSoft knowledge set (held-out phrasings: knowledge learned by the model itself) and on rel10-rel15 and the core sets (general skills: chat, code, translation, story, arithmetic, multilingual). Nothing is released, approved or deployed; the knowledge rows are verified facts only (data/hgsoft_kb/README.md), no private data.",
+ "purpose": "REL15B (reports/release/rel15b/PLAN.md): REL15A@3000 (39,000 cumulative SFT steps; best copy and context of REL-15, but greetings 0.739 -> 0.609, rel10 code 0.188 -> 0 and the Korean cat voice 0.50 -> 0.42 against REL12A) + 1,500 steps on REL12A's own mix as replay, with the REL-15 copy and tone rows kept at 3% and 2% (preset rel15b). Snapshots at 500, 1,000 and 1,500, scored in Raw on rel10-rel15 and the core sets against REL12A and REL15A@3000. Goal: keep the copy gain and win back greetings, code and the cat voice. Nothing is released, approved or deployed; the deployed REL12A service is not changed.",
  "pretrain_run": 50320693420,
  "pretrain_artifact": "auto-pretrain-1",
  "data_run": 49777148926,
@@ -15,53 +15,19 @@
   "artifact": "ablation-REL12A-unapproved",
   "sha256": "efaccdb034ce46054e1d08aa6025745422dbd191db1fbc1f0d6d21ff076fcff3"
  },
- "sft_steps": 1000,
+ "sft_steps": 1500,
  "sft_lr": 0.0001,
  "keep_every": 500,
- "snapshot_sets": "hgsoft,rel10,rel11,rel12,rel13,rel14,rel15",
+ "snapshot_sets": "rel10,rel11,rel12,rel13,rel14,rel15",
  "variants": {
-  "KB0": {
-   "note": "REL12A + 1,000 steps on the REL-12 mix (control, no knowledge rows)",
-   "merge": [
-    "--add",
-    "data/sft_v12/persona_20261216.jsonl",
-    "--add",
-    "data/sft_v12/halluc_20261218.jsonl",
-    "--add",
-    "data/sft_rel/release_20261221.jsonl",
-    "--add",
-    "data/sft_v12/inputs_20261218.jsonl:15000",
-    "--add",
-    "data/sft_v12/state_20261218.jsonl:6000",
-    "--add",
-    "data/sft_rel/arith_steps_20261221.jsonl",
-    "--add",
-    "data/sft_rel/emotion_20261221.jsonl:500",
-    "--add",
-    "data/sft_rel/persona_multi_20261223.jsonl:400",
-    "--add",
-    "data/sft_v12/rel10_20261227.jsonl",
-    "--add",
-    "data/sft_v12/rel11_20261228.jsonl",
-    "--add",
-    "data/sft_v12/rel12_20261229.jsonl",
-    "--math-share",
-    "0.15",
-    "--drop-foreign-identity",
-    "--drop-direct-arith",
-    "--tone-policy",
-    "--mix-preset",
-    "rel12"
-   ],
+  "REL15B": {
+   "note": "REL15A@3000 (39,000 cumulative SFT steps) + up to 1,500 steps on the REL-12 mix with rel15-copy 3% and rel15-tone 2%; snapshots at 500-1,500 (39,500-40,500 cumulative)",
    "sft_init_from": {
-    "run": 52474148790,
-    "artifact": "ablation-REL12A-unapproved",
+    "run": 52921565582,
+    "artifact": "ablation-REL15A-unapproved",
     "file": "hgai11_sft.last.pt"
    },
-   "sft_lr": 0.0001
-  },
-  "KB1": {
-   "note": "REL12A + 1,000 steps on the REL-12 mix with the HGSoft knowledge rows at 1% of the batches",
+   "sft_lr": 0.0001,
    "merge": [
     "--add",
     "data/sft_v12/persona_20261216.jsonl",
@@ -86,105 +52,15 @@
     "--add",
     "data/sft_v12/rel12_20261229.jsonl",
     "--add",
-    "data/hgsoft_kb/sft_candidates_20261231.jsonl",
+    "data/sft_v12/rel15_20260101.jsonl",
     "--math-share",
     "0.15",
     "--drop-foreign-identity",
     "--drop-direct-arith",
     "--tone-policy",
     "--mix-preset",
-    "kb1"
-   ],
-   "sft_init_from": {
-    "run": 52474148790,
-    "artifact": "ablation-REL12A-unapproved",
-    "file": "hgai11_sft.last.pt"
-   },
-   "sft_lr": 0.0001
-  },
-  "KB3": {
-   "note": "REL12A + 1,000 steps on the REL-12 mix with the HGSoft knowledge rows at 3% of the batches",
-   "merge": [
-    "--add",
-    "data/sft_v12/persona_20261216.jsonl",
-    "--add",
-    "data/sft_v12/halluc_20261218.jsonl",
-    "--add",
-    "data/sft_rel/release_20261221.jsonl",
-    "--add",
-    "data/sft_v12/inputs_20261218.jsonl:15000",
-    "--add",
-    "data/sft_v12/state_20261218.jsonl:6000",
-    "--add",
-    "data/sft_rel/arith_steps_20261221.jsonl",
-    "--add",
-    "data/sft_rel/emotion_20261221.jsonl:500",
-    "--add",
-    "data/sft_rel/persona_multi_20261223.jsonl:400",
-    "--add",
-    "data/sft_v12/rel10_20261227.jsonl",
-    "--add",
-    "data/sft_v12/rel11_20261228.jsonl",
-    "--add",
-    "data/sft_v12/rel12_20261229.jsonl",
-    "--add",
-    "data/hgsoft_kb/sft_candidates_20261231.jsonl",
-    "--math-share",
-    "0.15",
-    "--drop-foreign-identity",
-    "--drop-direct-arith",
-    "--tone-policy",
-    "--mix-preset",
-    "kb3"
-   ],
-   "sft_init_from": {
-    "run": 52474148790,
-    "artifact": "ablation-REL12A-unapproved",
-    "file": "hgai11_sft.last.pt"
-   },
-   "sft_lr": 0.0001
-  },
-  "KB6": {
-   "note": "REL12A + 1,000 steps on the REL-12 mix with the HGSoft knowledge rows at 6% of the batches",
-   "merge": [
-    "--add",
-    "data/sft_v12/persona_20261216.jsonl",
-    "--add",
-    "data/sft_v12/halluc_20261218.jsonl",
-    "--add",
-    "data/sft_rel/release_20261221.jsonl",
-    "--add",
-    "data/sft_v12/inputs_20261218.jsonl:15000",
-    "--add",
-    "data/sft_v12/state_20261218.jsonl:6000",
-    "--add",
-    "data/sft_rel/arith_steps_20261221.jsonl",
-    "--add",
-    "data/sft_rel/emotion_20261221.jsonl:500",
-    "--add",
-    "data/sft_rel/persona_multi_20261223.jsonl:400",
-    "--add",
-    "data/sft_v12/rel10_20261227.jsonl",
-    "--add",
-    "data/sft_v12/rel11_20261228.jsonl",
-    "--add",
-    "data/sft_v12/rel12_20261229.jsonl",
-    "--add",
-    "data/hgsoft_kb/sft_candidates_20261231.jsonl",
-    "--math-share",
-    "0.15",
-    "--drop-foreign-identity",
-    "--drop-direct-arith",
-    "--tone-policy",
-    "--mix-preset",
-    "kb6"
-   ],
-   "sft_init_from": {
-    "run": 52474148790,
-    "artifact": "ablation-REL12A-unapproved",
-    "file": "hgai11_sft.last.pt"
-   },
-   "sft_lr": 0.0001
+    "rel15b"
+   ]
   }
  }
 }

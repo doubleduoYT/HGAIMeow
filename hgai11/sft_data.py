@@ -412,8 +412,11 @@ REL14_MIX = REL13_MIX | {"v12-inputs": 0.02, "v12-state": 0.015, "rel10-identity
 # REL-15: the copy curriculum and tone-with-task rows; REL-14's Korean cat chat, clarification, identity, code
 # and Japanese kept as replay (Korean first); REL-14's context rows give way to the curriculum.
 REL15_MIX = REL14_MIX | {"rel14-context": 0.02, "rel14-tone": 0.05, "rel15-copy": 0.06, "rel15-tone": 0.04}
+# REL15B (reports/release/rel15b): REL15A@3000 won copy and context but lost greetings, code and the Korean cat voice
+# that REL12A had; a short round on REL12A's own mix as replay, with the REL-15 copy and tone rows kept smaller.
+REL15B_MIX = REL12_MIX | {"rel15-copy": 0.03, "rel15-tone": 0.02}
 MIX_PRESETS = {"rel9": ADDED_MIX, "rel10": REL10_MIX, "rel11": REL11_MIX, "rel12": REL12_MIX, "rel13": REL13_MIX, "rel14": REL14_MIX,
-               "rel15": REL15_MIX}
+               "rel15": REL15_MIX, "rel15b": REL15B_MIX}
 for _k in ADDED_MIX | REL15_MIX:
     FAMILY[_k] = _k
 # HGSoft knowledge SFT (a separate experiment, reports/release/kbsft/PLAN.md): the REL-12 mix of the deployed REL12A
