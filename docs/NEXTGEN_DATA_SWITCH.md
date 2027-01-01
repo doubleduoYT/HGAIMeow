@@ -155,6 +155,56 @@ commit, so its next session would read V12 again.
 3. The new run (NEXTGEN_PRETRAIN.json: `data.version` v13, `resume` = run 52868673463, artifact `latest`)
    resumes from session 8.
 
+**Done on 2027-01-01:**
+- Session 8 ended at 13:57 UTC with the checkpoint `nextgen105-session-8`.
+- Run 52868673463 was cancelled at 13:58:49, while session 9 was still installing torch.
+- The new run **53148518042** started at 13:59. Its config resolved `latest` to `nextgen105-session-8`.
+
+### 6.1 The first V13 session (run 53148518042, s1: 14:00–18:45 UTC)
+
+| check | result |
+|---|---|
+| corpus source | the public artifact `pi-ml-data-v13-pack`. The stored token cannot reach the private repository (404; TRAINING_DATA_STORAGE §3). All 14 files matched `data/corpus/v13/SHA256SUMS`. |
+| resume | from step 22,904, 93,814,784 tokens: exactly where V12 session 8 ended |
+| learning rate | 0.0003983 at step 23,000, against 0.0003986 at 21,000 in session 8: the same cosine schedule, continuing |
+| weights at the switch | V12 part 0.1154, appended part 0.8846, as planned (about 0.12 / 0.88) |
+| sampled since the switch | 7,200,768 tokens: V12 part 11.6%, appended part 88.4% |
+| session end | step 24,662, 101,015,552 cumulative tokens; stopped on time (280 minutes); s2 started at 18:45 |
+
+**Tokens by language since the switch** (sampled, against the plan in §3):
+
+| language | tokens | share | planned |
+|---|---|---|---|
+| ko | 2,554,427 | 35.5% | 34.7% |
+| en | 508,312 | 7.1% | 6.6% |
+| ja | 617,940 | 8.6% | 9.2% |
+| zh-Hans | 836,078 | 11.6% | 11.7% |
+| zh-Hant | 536,043 | 7.4% | 7.4% |
+| ru | 835,880 | 11.6% | 12.0% |
+| es | 716,851 | 10.0% | 9.8% |
+| pt | 595,237 | 8.3% | 8.5% |
+
+**Validation (the same V12 validation set):**
+
+| when | val loss | val bpb |
+|---|---|---|
+| V12, session 8, step 21,000 | 4.5532 | |
+| V13, step 23,000 | 4.5443 | 1.7152 |
+| V13, step 24,000 | 4.5562 | 1.7197 |
+
+- **Validation held steady.** Training loss rose (4.48 → 4.76 over the session) because the new text is new to the
+  model; validation stayed within ±0.01.
+- **Per language, at the switch step** (the V12 model): ko 4.736, en 3.790, ja 4.402, zh-Hans 5.143, zh-Hant 5.042,
+  ru 4.249, es 4.213, pt 4.315. This is the baseline for the 250M-token milestones.
+
+**Speed: to watch.**
+- This session ran at 436 tokens/s (1,758 steps). V12 sessions ran at 765–1,010 tokens/s (s4 784, s7 1,010, s8 765).
+- Same torch (2.16.0), threads (2) and batch. The machine was an AMD EPYC 9V74 with 4 logical CPUs; the V12 sessions
+  did not record their CPU model, so a slower machine cannot be ruled out.
+- The sampling code only adds a span choice per window, and the per-language evaluation adds 64 forward batches
+  every 1,000 steps. Neither explains a 1.75× slowdown.
+- Session 2 will tell whether it persists. If it does, the next suspect is random reads of the 2.8 GB token file.
+
 ## 7. English technical and programming knowledge (review; not in V13)
 
 **The gap.** English is 7.1% of V13 and about 6.6% of the remaining draws. English FineWeb is general web text,
