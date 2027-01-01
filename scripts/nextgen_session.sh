@@ -12,8 +12,9 @@ case "$1" in
     if [ -n "${TRAINING_DATA_TOKEN:-}" ] && [ -n "$TAG" ] \
         && GH_TOKEN="$TRAINING_DATA_TOKEN" gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
       GH_TOKEN="$TRAINING_DATA_TOKEN" gh release download "$TAG" -R "$REPO" -D dl -p "$TAG.*"
-      (cd dl && sha256sum -c "$TAG.SHA256SUMS")
-      mkdir -p x && cat dl/"$TAG".tar.part* | tar -C x -x && rm -rf dl
+      # the list covers the parts (and, for the copied V12 release, the joined tar)
+      (cd dl && cat "$TAG".tar.part* > "$TAG.tar" && sha256sum -c "$TAG.SHA256SUMS")
+      mkdir -p x && tar -C x -xf "dl/$TAG.tar" && rm -rf dl
       if [ "$DV" = v12 ]; then mkdir -p data_v12 && mv x/build/pretrain.* data_v12/; else mv "x/data_$DV" .; fi
       rm -rf x
       echo "corpus $DV from the private data repository ($TAG)"
