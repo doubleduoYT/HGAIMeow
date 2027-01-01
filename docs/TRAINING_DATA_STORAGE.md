@@ -74,7 +74,12 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
     1,407,324,428 tokens, the V12 part and validation identical, token counts by language matching the metadata.
   - The first run of that check failed before it started: it checked out HGAIMeow's default branch, which has no
     `verify_pack.py`.
-- **Steps 3 and 4:** waiting for the token.
+- **Steps 3 and 4:** the secret `TRAINING_DATA_TOKEN` is stored, but it cannot reach the private repository.
+  - Restore test runs 53149273199 and 53149618970: the API answers 404 for the repository, its releases and the
+    V13 tag. The token is valid (an invalid one gets 401) but does not include HGAIM-TrainingData.
+  - So every workflow falls back to the public copies. The 105M V13 run 53148518042 reads the artifact
+    `pi-ml-data-v13-pack`: with a token set, the cache step is skipped.
+  - That artifact stays until the token reaches the repository and a session has read V13 from there.
 - **Deleted early.** The raw V13 text artifacts (`corpus-expansion-*` of run 52933781695, eight artifacts, about
   1.08 GB) were deleted after step 2 alone, not after steps 2 and 4 as this list says.
   - Step 4 tests what training reads, and no training path reads these artifacts.
