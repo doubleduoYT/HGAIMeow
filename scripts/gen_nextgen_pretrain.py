@@ -126,6 +126,13 @@ SESSION = """
       done: ${{ steps.t.outputs.done }}
     env:
       GH_TOKEN: ${{ github.token }}
+      K: "__K__"
+      DV: ${{ needs.config.outputs.data_version }}
+      DATA_RUN: ${{ needs.config.outputs.data_artifact_run }}
+      DATA_ARTIFACT: ${{ needs.config.outputs.data_artifact }}
+      RESUME_RUN: ${{ needs.config.outputs.resume_run }}
+      RESUME_ARTIFACT: ${{ needs.config.outputs.resume_artifact }}
+      ARGS: ${{ needs.config.outputs.args }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -134,73 +141,24 @@ SESSION = """
       - run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install numpy sentencepiece protobuf
-      - name: Corpus V12 (pi-ml packed data, 32K tokenizer; permanent archive release)
-        if: ${{ needs.config.outputs.data_version == 'v12' }}
-        run: |
-          set -euo pipefail
-          T=ckpt-archive-pi-ml-data-v12-49777148926
-          gh release download "$T" -R "$GITHUB_REPOSITORY" -D dl
-          (cd dl && cat $T.tar.part* > $T.tar && sha256sum -c --ignore-missing $T.SHA256SUMS)
-          mkdir -p work && tar -C work -xf dl/$T.tar && rm -rf dl
-          mkdir -p "data_v12" && mv work/build/pretrain.* "data_v12/"
-          ls -la data_v12 | head -20
-      - name: Corpus (Actions cache written by corpus_release.yml; not a public release)
+      - name: Corpus (the Actions cache of a verified release, docs/NEXTGEN_DATA_SWITCH.md)
         id: cache
         if: ${{ needs.config.outputs.data_version != 'v12' }}
         uses: actions/cache/restore@v4
         with:
           path: data_${{ needs.config.outputs.data_version }}
           key: ${{ needs.config.outputs.data_cache_key }}
-      - name: Corpus, when the cache was evicted (the pack run's artifact), and its checksums
-        if: ${{ needs.config.outputs.data_version != 'v12' }}
-        run: |
-          set -euo pipefail
-          V='${{ needs.config.outputs.data_version }}'
-          if [ '${{ steps.cache.outputs.cache-hit }}' != true ]; then
-            gh run download '${{ needs.config.outputs.data_artifact_run }}' -R "$GITHUB_REPOSITORY" -n '${{ needs.config.outputs.data_artifact }}' -D "data_$V"
-          fi
-          # the checksums the verified release recorded (data/corpus/<version>/SHA256SUMS), every session
-          (cd "data_$V" && sha256sum -c "../data/corpus/$V/SHA256SUMS")
-          ls -la "data_$V"
-      - name: Store the corpus again (after a cache miss)
-        if: ${{ needs.config.outputs.data_version != 'v12' && steps.cache.outputs.cache-hit != 'true' }}
+      - run: scripts/nextgen_session.sh corpus
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      - if: ${{ needs.config.outputs.data_version != 'v12' && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
         with:
           path: data_${{ needs.config.outputs.data_version }}
           key: ${{ needs.config.outputs.data_cache_key }}
-      - name: Previous session
-        run: |
-          set -euo pipefail
-          mkdir -p ck
-          if [ "__K__" = 1 ]; then
-            R='${{ needs.config.outputs.resume_run }}'; A='${{ needs.config.outputs.resume_artifact }}'
-            [ -z "$R" ] || gh run download "$R" -R "$GITHUB_REPOSITORY" -n "$A" -D ck
-          else
-            gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -n nextgen105-session-__PK__ -D ck
-          fi
-          ls -la ck
-      - name: Machine (CPU, threads, bf16; recorded per session)
-        run: |
-          lscpu | grep -E 'Model name|^CPU.s.:|Thread|Core|Socket' || true
-          grep -o -w -E 'avx512_bf16|amx_bf16' /proc/cpuinfo | sort -u || echo "no native bf16"
-      - name: Train (<= max_minutes)
-        id: t
-        run: |
-          set -euo pipefail
-          mkdir -p out
-          cp ck/pretrain.log.jsonl out/ 2>/dev/null || true
-          cp ck/hgai12_pretrain.pt out/ 2>/dev/null || true
-          cp ck/milestones.jsonl out/ 2>/dev/null || true
-          R=""; [ -f ck/hgai12_pretrain.last.pt ] && R="--resume ck/hgai12_pretrain.last.pt"
-          python -m hgai12.pretrain --data "data_${{ needs.config.outputs.data_version }}/pretrain" --out out $R ${{ needs.config.outputs.args }}
-          rm -rf ck
-          python -c "import json; s=json.load(open('out/status.json')); print('done=' + str(s['done']).lower())" >> "$GITHUB_OUTPUT"
-          python -c "import json; s=json.load(open('out/status.json')); print('### session __K__'); print(); print('```'); print(json.dumps(s, ensure_ascii=False, indent=1)); print('```')" >> "$GITHUB_STEP_SUMMARY"
-      - name: Milestones (model only, bf16; kept 90 days)
-        run: |
-          mkdir -p ms && mv out/hgai12_pretrain.tokens*M.pt ms/ 2>/dev/null || true
-          cp out/milestones.jsonl ms/ 2>/dev/null || true
-          ls -la ms
+      - run: scripts/nextgen_session.sh previous
+      - id: t
+        run: scripts/nextgen_session.sh train
       - uses: actions/upload-artifact@v4
         if: ${{ hashFiles('ms/*.pt') != '' }}
         with:
