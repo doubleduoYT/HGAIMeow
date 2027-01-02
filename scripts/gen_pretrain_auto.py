@@ -105,6 +105,7 @@ ABLATION = """
     needs: [config, {sessions}]
     if: ${{{{ !cancelled() && needs.config.result == 'success' && needs.config.outputs.ablation == 'true' }}}}
     uses: ./.github/workflows/sft_ablation_v12.yml
+    secrets: inherit   # passed on to sft_ablation_session.yml (private data token, if set)
     with:
       config: ${{{{ needs.config.outputs.ablation_config }}}}
       pretrain_run: ${{{{ needs.config.outputs.pretrain == 'true' && format('{{0}}', github.run_id) || needs.config.outputs.source_run }}}}

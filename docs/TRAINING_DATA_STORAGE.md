@@ -64,7 +64,7 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
    - the data assets of the three data releases. Model and checkpoint releases stay.
 6. Delete the V13 Actions cache once the 105M sessions read the private repository.
 
-**Status (2027-01-02, 05:06 UTC):**
+**Status (2027-01-02, 07:15 UTC):**
 - **Step 1:** done.
 - **Step 2:** done.
   - All five releases were copied; migrate run 53123723613 copied the V13 release's last parts.
@@ -75,7 +75,7 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
   - The first run of that check failed before it started: it checked out HGAIMeow's default branch, which has no
     `verify_pack.py`.
 - **Steps 3 and 4:** the Actions token can see the repository but cannot read its releases.
-  - Run 53250192101 (both attempts): repository metadata returned 200. The release list and V13 tag returned
+  - Runs 53250192101 (both attempts) and 53264800244: repository metadata returned 200. The release list and V13 tag returned
     403 (Resource not accessible by personal access token). Check Contents read access on the token stored
     as `TRAINING_DATA_TOKEN`. The private restore and rollback check is still pending.
   - All nine public assets across the three data releases match the private assets by name, size and SHA-256
