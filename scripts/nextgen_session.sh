@@ -22,6 +22,10 @@ case "$1" in
       ls -la "data_$DV"
       exit 0
     fi
+    if [ "${REQUIRE_PRIVATE_DATA:-}" = true ]; then
+      echo "::error::Cannot read $REPO release $TAG. Check TRAINING_DATA_TOKEN repository access and Contents read permission."
+      exit 1
+    fi
     echo "::notice::corpus $DV: private data repository not used (no token in this job or no release $TAG)"
     if [ "$DV" = v12 ]; then
       # V12 pi-ml packed data, 32K tokenizer; permanent archive release

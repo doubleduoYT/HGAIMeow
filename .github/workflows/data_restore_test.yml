@@ -41,6 +41,7 @@ jobs:
           done
           GH_TOKEN="$TRAINING_DATA_TOKEN" gh api -i "repos/$TRAINING_DATA_REPO" 2>&1 | grep -i -E "^HTTP|x-accepted-github-permissions|x-oauth|github-authentication-token-expiration" || true
           GH_TOKEN="$TRAINING_DATA_TOKEN" gh release view "$(jq -r .v13_tag DATA_RESTORE_TEST.json)" -R "$TRAINING_DATA_REPO" --json tagName 2>&1 | head -3 || true
+          export REQUIRE_PRIVATE_DATA=true
           DV=v12 scripts/nextgen_session.sh corpus | tee corpus_v12.log
           DV=v13 DATA_TAG=$(jq -r .v13_tag DATA_RESTORE_TEST.json) scripts/nextgen_session.sh corpus | tee corpus_v13.log
           grep -q "from the private data repository" corpus_v12.log
