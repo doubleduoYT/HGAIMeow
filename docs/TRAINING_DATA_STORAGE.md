@@ -64,7 +64,7 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
    - the data assets of the three data releases. Model and checkpoint releases stay.
 6. Delete the V13 Actions cache once the 105M sessions read the private repository.
 
-**Status (2027-01-02, 07:15 UTC):**
+**Status (2027-01-02, 07:27 UTC):**
 - **Step 1:** done.
 - **Step 2:** done.
   - All five releases were copied; migrate run 53123723613 copied the V13 release's last parts.
@@ -74,27 +74,25 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
     1,407,324,428 tokens, the V12 part and validation identical, token counts by language matching the metadata.
   - The first run of that check failed before it started: it checked out HGAIMeow's default branch, which has no
     `verify_pack.py`.
-- **Steps 3 and 4:** the Actions token can see the repository but cannot read its releases.
-  - Runs 53250192101 (both attempts) and 53264800244: repository metadata returned 200. The release list and V13 tag returned
-    403 (Resource not accessible by personal access token). Check Contents read access on the token stored
-    as `TRAINING_DATA_TOKEN`. The private restore and rollback check is still pending.
-  - All nine public assets across the three data releases match the private assets by name, size and SHA-256
-    in the GitHub API. This comparison used a separate credential.
-  - Restore test runs 53149273199 and 53149618970: the API previously answered 404 for the repository, its releases and the
-    V13 tag. Repository access has since changed.
-  - So every workflow falls back to the public copies. The 105M V13 run 53148518042 reads the artifact
-    `pi-ml-data-v13-pack`: with a token set, the cache step is skipped.
-  - That artifact stays until the token reaches the repository and a session has read V13 from there.
+- **Steps 3 and 4 passed.** After earlier 404 and 403 responses, round 6 (53265335331) read both
+  private releases with TRAINING_DATA_TOKEN. The SFT fetch script verified 31 and 16 files.
+  V13 passed all checks against V12 (1,407,324,428 training tokens). Starting from the same 105M
+  checkpoint, both two-step sessions reached step 22,906 (93,822,976 tokens).
+- **Steps 5 and 6.** Removed nine data assets after comparing their names, sizes and SHA-256 with
+  the private copies. The three release records remain empty. Removed artifacts 17013058263,
+  17097737116, 18344260613 and 16745012672 and cache 13064091933. API checks returned zero
+  matching artifacts, assets and caches. No model weights or checkpoints were removed.
+  The private read was verified in the 105M restore sessions using the training script. Session s4
+  of run 53148518042 had already loaded its corpus before the permission change. Future sessions
+  need the private token because the public fallback is gone.
 - **Deleted early.** The raw V13 text artifacts (`corpus-expansion-*` of run 52933781695, eight artifacts, about
   1.08 GB) were deleted after step 2 alone, not after steps 2 and 4 as this list says.
   - Step 4 tests what training reads, and no training path reads these artifacts.
   - Only `corpus_pack.yml`, which has already built V13, used them.
   - Their private copy passed the checks above.
-- **Still public:**
-  - `pi-ml-data-v13-pack`, kept until the first V13 session has read its data, so the switch does not depend on the
-    cache alone;
-  - the V12 data artifacts;
-  - the three data releases.
+- **Still public:** comparison artifact nextgen-data (17637580418, run 51272375216, expires
+  2027-01-22). Its source is backed up as V12 run 49777148926. No identical backup of this
+  derived artifact was verified.
 
 ## 4. Workflows that need data
 
@@ -111,7 +109,7 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
 - **Type:** a fine-grained personal access token.
 - **Repository access:** only `HGAIM-TrainingData`.
 - **Permissions:** Contents read-only. Metadata read-only is added automatically; nothing else.
-- **Expiry:** 90 days.
+- **Recommended expiry:** 90 days. The owner reported no expiry before the permission update.
 - **Stored as:** the Actions secret `TRAINING_DATA_TOKEN` of this repository.
 
 **Who creates it:** the owner. This session cannot create it and never sees it.
