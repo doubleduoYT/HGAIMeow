@@ -64,7 +64,7 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
    - the data assets of the three data releases. Model and checkpoint releases stay.
 6. Delete the V13 Actions cache once the 105M sessions read the private repository.
 
-**Status (2027-01-01, 12:00 UTC):**
+**Status (2027-01-02, 05:06 UTC):**
 - **Step 1:** done.
 - **Step 2:** done.
   - All five releases were copied; migrate run 53123723613 copied the V13 release's last parts.
@@ -74,9 +74,14 @@ minutes. A full V13 rebuild took about 650 of the 2,000 monthly minutes.
     1,407,324,428 tokens, the V12 part and validation identical, token counts by language matching the metadata.
   - The first run of that check failed before it started: it checked out HGAIMeow's default branch, which has no
     `verify_pack.py`.
-- **Steps 3 and 4:** the secret `TRAINING_DATA_TOKEN` is stored, but it cannot reach the private repository.
-  - Restore test runs 53149273199 and 53149618970: the API answers 404 for the repository, its releases and the
-    V13 tag. The token is valid (an invalid one gets 401) but does not include HGAIM-TrainingData.
+- **Steps 3 and 4:** the Actions token can see the repository but cannot read its releases.
+  - Run 53250192101 (both attempts): repository metadata returned 200. The release list and V13 tag returned
+    403 (Resource not accessible by personal access token). Check Contents read access on the token stored
+    as `TRAINING_DATA_TOKEN`. The private restore and rollback check is still pending.
+  - All nine public assets across the three data releases match the private assets by name, size and SHA-256
+    in the GitHub API. This comparison used a separate credential.
+  - Restore test runs 53149273199 and 53149618970: the API previously answered 404 for the repository, its releases and the
+    V13 tag. Repository access has since changed.
   - So every workflow falls back to the public copies. The 105M V13 run 53148518042 reads the artifact
     `pi-ml-data-v13-pack`: with a token set, the cache step is skipped.
   - That artifact stays until the token reaches the repository and a session has read V13 from there.
