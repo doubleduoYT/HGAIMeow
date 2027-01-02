@@ -217,7 +217,29 @@ commit, so its next session would read V12 again.
 | 28,000 | 0.0003975 | 4.525 | 4.5410 | 1.7140 |
 | 29,000 | 0.0003973 | 4.131 | 4.5426 | 1.7146 |
 
-Validation reached a new best (4.541 at step 28,000). The corpus again came from the public artifact, with every
+Validation reached a new best (4.541 at step 28,000).
+
+**Session 3** (23:28–04:13 UTC) ran on an AMD EPYC 7763, which has no native bf16, so it trained in fp32 as designed.
+It reached 234 tokens/s and 956 steps (step 30,573; 125,227,008 cumulative tokens), with val loss 4.5286 at step
+30,000, a new best.
+
+**The machine decides the pace** (same code, data, torch and threads):
+
+| CPU | tokens/s | tokens in one 280-minute session |
+|---|---|---|
+| Intel Xeon 6975P-C (AMX bf16) | 1,214 | about 20M |
+| AMD EPYC 9V74 (AVX-512 bf16) | 436 | about 7M |
+| AMD EPYC 7763 (fp32) | 234 | about 4M |
+
+- **Projection.** At the three V13 sessions' average (about 10M tokens a session), the remaining 1.87B tokens to
+  2B would take about 180 sessions. That is more than this run's 120, so a further run would resume with
+  `latest`.
+- **Options, none taken** (the run is fixed at its commit, so any change applies to the next run):
+  - Skip the slowest machine: end a session at once on a CPU without native bf16 and let the next job draw
+    another machine. It costs a few minutes a draw, and the gain depends on the pool's mix, which three sessions
+    do not show.
+  - A larger or paid runner. That needs the owner's approval.
+  - A smaller goal per stage: the 250M milestones (at 250M, 500M, ...) are recorded either way. The corpus again came from the public artifact, with every
 checksum matching; the token still cannot reach the private repository.
 
 ## 7. English technical and programming knowledge (review; not in V13)
